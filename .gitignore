@@ -1,0 +1,27 @@
+# Roblox
+*.rbxl.lock
+*.rbxlx.lock
+*.rbxl
+*.rbxlx
+sourcemap.json
+
+# Dependencies
+Packages/
+ServerPackages/
+node_modules/
+
+# System
+.DS_Store
+Thumbs.db
+
+# Secrets
+.env
+.env.*
+
+# Obsidian (état local et préférences personnelles)
+/docs/.obsidian/workspace*.json
+/docs/.obsidian/app.json
+/docs/.obsidian/appearance.json
+/docs/.obsidian/cache/
+/docs/.trash/
+/docs/Notes personnelles/

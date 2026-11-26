@@ -1,0 +1,79 @@
+--!strict
+-- Contrat réseau : tous les remotes sont déclarés ici et rangés dans
+-- ReplicatedStorage.Remotes. Le serveur les crée, le client les attend.
+-- Chaque handler serveur doit valider types, bornes, permissions et cadence.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local FOLDER_NAME = "Remotes"
+
+local declarations: { [string]: "RemoteEvent" | "RemoteFunction" | "UnreliableRemoteEvent" } = {
+	-- Clean the Floor : positions de frottement échantillonnées (client -> serveur),
+	-- ouverture de la vue de nettoyage (serveur -> client).
+	CleanFloorStroke = "RemoteEvent",
+	-- Departments : lecture du classement d'un département.
+	GetDepartmentBoard = "RemoteFunction",
+	-- Tâches à geste : le serveur ouvre l'interface (TaskPrompt), le client
+	-- renvoie le résultat (TaskAction), le serveur le valide.
+	TaskPrompt = "RemoteEvent",
+	TaskAction = "RemoteEvent",
+	-- Notifications au joueur (gains, promotion, refus).
+	Notify = "RemoteEvent",
+	-- Proposition de promotion vers un nouveau département.
+	PromotionOffer = "RemoteEvent",
+	-- Changement d'affectation demandé par le joueur.
+	ChangeDepartment = "RemoteFunction",
+	-- Paramètres du joueur : lecture au démarrage, sauvegarde sur « Appliquer ».
+	GetSettings = "RemoteFunction",
+	SaveSettings = "RemoteEvent",
+	-- Dev Tool (réservé aux comptes de GameConfig.isDev, vérifié côté serveur).
+	DevAction = "RemoteFunction",
+}
+
+local Remotes = {}
+
+local function folder(): Folder
+	if RunService:IsServer() then
+		local existing = ReplicatedStorage:FindFirstChild(FOLDER_NAME)
+		if existing and existing:IsA("Folder") then
+			return existing
+		end
+		local created = Instance.new("Folder")
+		created.Name = FOLDER_NAME
+		created.Parent = ReplicatedStorage
+		return created
+	end
+	return ReplicatedStorage:WaitForChild(FOLDER_NAME) :: Folder
+end
+
+-- Serveur uniquement : crée tous les remotes déclarés.
+function Remotes.setup()
+	assert(RunService:IsServer(), "Remotes.setup est réservé au serveur")
+	local parent = folder()
+	for name, className in declarations do
+		if not parent:FindFirstChild(name) then
+			local remote = Instance.new(className)
+			remote.Name = name
+			remote.Parent = parent
+		end
+	end
+end
+
+local function get(name: string, className: string): Instance
+	assert(declarations[name] == className, `Remote non déclaré ou mauvais type : {name}`)
+	local parent = folder()
+	local remote = if RunService:IsServer() then parent:FindFirstChild(name) else parent:WaitForChild(name)
+	assert(remote and remote.ClassName == className, `Remote introuvable : {name}`)
+	return remote
+end
+
+function Remotes.event(name: string): RemoteEvent
+	return get(name, "RemoteEvent") :: RemoteEvent
+end
+
+function Remotes.func(name: string): RemoteFunction
+	return get(name, "RemoteFunction") :: RemoteFunction
+end
+
+return Remotes
