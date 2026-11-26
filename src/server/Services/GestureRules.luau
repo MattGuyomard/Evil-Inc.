@@ -286,6 +286,105 @@ function Rules.package(spotX: number, spotY: number, content: number)
 	end
 end
 
+-- Supplies : objets affichés dans Pack an Order (index partagé avec le client).
+Rules.PackItems = { "Stapler", "Death Ray Battery", "Paper Ream", "Coffee Mug", "Rubber Duck",
+	"Mind-Control Helmet", "Pen Box", "Floppy Disk" }
+
+-- Pack an Order : "drop:N" (N = position 1..#shown) dépose un objet ; un intrus
+-- est refusé. Tous les objets demandés posés : scotch de gauche à droite comme le
+-- colis suspect ({ s = "tape", x, y }, |y - 0,5| ≤ 0,08).
+function Rules.packOrder(shown: { number }, wanted: { number })
+	local need: { [number]: boolean } = {}
+	for _, item in wanted do need[item] = true end
+	local packed, left = {}, #wanted
+	local taped = 0
+	return function(input: any, dt: number): (boolean, any?)
+		if typeof(input) == "string" then
+			local slot = tonumber(string.match(input, "^drop:(%d+)$"))
+			if not slot or left == 0 or packed[slot] or not shown[slot] then return false end
+			if need[shown[slot]] then
+				packed[slot] = true
+				left -= 1
+				return false, { packed = slot, left = left }
+			end
+			return false, { wrong = slot }
+		end
+		if left > 0 or typeof(input) ~= "table" or input.s ~= "tape" then return false end
+		local x, y = input.x, input.y
+		if typeof(x) ~= "number" or typeof(y) ~= "number" or not (finite(x) and finite(y)) then return false end
+		if math.abs(y - 0.5) > 0.08 then
+			if taped > 0 then taped = 0 return false, { taped = 0, slipped = true } end
+			return false
+		end
+		if x > taped and x - taped <= math.max(dt, 1 / 60) * 1.5 + 0.03 then
+			taped = x
+		end
+		return taped >= 0.95, { taped = taped }
+	end
+end
+
+-- Weigh Packages : "add:N" / "rem:N" (N ∈ 1, 2, 5) puis "ok". Juste poids : validé.
+function Rules.weigh(target: number)
+	local counts = { [1] = 0, [2] = 0, [5] = 0 }
+	local function total(): number return counts[1] + counts[2] * 2 + counts[5] * 5 end
+	return function(input: any, _: number): (boolean, any?)
+		if typeof(input) ~= "string" then return false end
+		if input == "ok" then
+			if total() == target then return true, { total = total() } end
+			return false, { wrong = true, total = total() }
+		end
+		local action, weight = string.match(input, "^(%a+):(%d)$")
+		local w = tonumber(weight)
+		if not w or counts[w] == nil then return false end
+		if action == "add" and total() + w <= 40 then
+			counts[w] += 1
+		elseif action == "rem" and counts[w] > 0 then
+			counts[w] -= 1
+		else
+			return false
+		end
+		return false, { total = total(), counts = { counts[1], counts[2], counts[5] } }
+	end
+end
+
+-- Count the Inventory (et code de l'expédition secrète) : "key:D", "clear",
+-- "enter". Bonne valeur : validé ; mauvaise : remise à zéro.
+function Rules.count(answer: number)
+	local typed = ""
+	local expected = tostring(answer)
+	return function(input: any, _: number): (boolean, any?)
+		if typeof(input) ~= "string" then return false end
+		if input == "clear" then typed = "" return false, { typed = "" } end
+		if input == "enter" then
+			if typed == expected then return true, { typed = typed } end
+			typed = ""
+			return false, { wrong = true, typed = "" }
+		end
+		local digit = string.match(input, "^key:(%d)$")
+		if digit and #typed < 4 then
+			typed ..= digit
+			return false, { typed = typed }
+		end
+		return false
+	end
+end
+
+-- Prepare a Secret Shipment : emballer, peser puis taper le code, dans l'ordre.
+function Rules.secretShipment(shown: { number }, wanted: { number }, weight: number, code: number)
+	local phases = { Rules.packOrder(shown, wanted), Rules.weigh(weight), Rules.count(code) }
+	local phase = 1
+	return function(input: any, dt: number): (boolean, any?)
+		local done, snapshot = phases[phase](input, dt)
+		if done then
+			if phase == #phases then return true, snapshot end
+			phase += 1
+			return false, { phase = phase }
+		end
+		if snapshot then snapshot.phase = phase end
+		return false, snapshot
+	end
+end
+
 -- Dépoussiérage en panneau 2D : écran (10 × 8 cellules) et clavier (10 × 3),
 -- coordonnées du panneau (unités, origine au centre, Y vers le haut).
 Rules.DustLayout = table.freeze({

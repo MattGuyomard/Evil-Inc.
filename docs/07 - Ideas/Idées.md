@@ -31,7 +31,7 @@ Plus tard : Make coffee, Collect newspapers, Refill soap dispensers, Unclog the 
 
 ### Supplies (rangs 11 à 20)
 
-Déjà en jeu : Sort the Pneumatic Mail (Sort incoming mail), Restock Evil Cola (Restock the vending machines), ✅ Deliver Internal Files (rang 12, fait le 26/11), ✅ Inspect Suspicious Packages (rang 15, fait le 26/11). Le reste plus tard.
+Déjà en jeu : Sort the Pneumatic Mail (Sort incoming mail), Restock Evil Cola (Restock the vending machines), ✅ Deliver Internal Files (rang 12, fait le 26/11), ✅ Inspect Suspicious Packages (rang 15, fait le 26/11), ✅ Pack an Order (13), ✅ Weigh Packages (14), ✅ Unload a Delivery (16), ✅ Count the Inventory (17), ✅ Deliver Classified Equipment (19), ✅ Prepare a Secret Shipment (20) — tous faits le 26/11. Supplies couvre les rangs 11 à 20 (18 sans tâche dédiée). Plus tard : Restock office supplies, Restock the paper racks, Label packages, Organize the stockroom, Dispatch trucks, Process supply request, Order new stock (ordinateur rétro).
 
 ### Sales, Accounts, Legal, HR, Management (rangs 21 à 70)
 

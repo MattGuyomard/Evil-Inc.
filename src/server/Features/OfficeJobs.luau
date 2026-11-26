@@ -10,6 +10,7 @@ local Notify = require(Services.Notify)
 local Guide = require(Services.Guide)
 local Tasks = require(Services.Tasks)
 local TaskCatalog = require(ReplicatedStorage.Shared.TaskCatalog)
+local GameConfig = require(ReplicatedStorage.Shared.GameConfig)
 local Assets = require(ReplicatedStorage.Shared.Assets)
 
 local PLAN = "facilities.erase_plan"
@@ -23,6 +24,12 @@ local BLAST = "facilities.repair_blast_door"
 local GENERATOR = "facilities.calibrate_generator"
 local FILES = "supplies.deliver_files"
 local PACKAGE = "supplies.inspect_package"
+local PACK = "supplies.pack_order"
+local WEIGH = "supplies.weigh_package"
+local UNLOAD = "supplies.unload_delivery"
+local COUNT = "supplies.count_inventory"
+local CLASSIFIED = "supplies.deliver_classified"
+local SHIPMENT = "supplies.secret_shipment"
 local BRASS = Color3.fromRGB(173, 133, 70)
 local METAL = Color3.fromRGB(47, 55, 52)
 local RED = Color3.fromRGB(146, 43, 38)
@@ -33,6 +40,7 @@ local OfficeJobs = {}
 
 function OfficeJobs.handles(taskId: string): boolean
 	return taskId == PLAN or taskId == FEED or taskId == MAIL or taskId == COLA or taskId == JAM or taskId == TUBE or taskId == CAMS or taskId == BLAST or taskId == GENERATOR or taskId == FILES or taskId == PACKAGE
+		or taskId == PACK or taskId == WEIGH or taskId == UNLOAD or taskId == COUNT or taskId == CLASSIFIED or taskId == SHIPMENT
 end
 
 function OfficeJobs.devStart(player: Player, taskId: string): boolean
@@ -861,6 +869,287 @@ local function setupPackage(runtime: Folder, map: Instance)
 		end)
 end
 
+-- Supplies, rangs 13 à 20 ------------------------------------------------------
+
+-- Repère devant un meuble, tourné vers lui (côté centre du Stockage).
+local function frontOf(model: Model, center: Vector3, distance: number): CFrame
+	local position = model:GetPivot().Position
+	local flat = Vector3.new(center.X - position.X, 0, center.Z - position.Z)
+	local dir = if flat.Magnitude > 0.1 then flat.Unit else Vector3.zAxis
+	local at = Vector3.new(position.X, center.Y + 3.2, position.Z) + dir * distance
+	return CFrame.lookAt(at, Vector3.new(position.X, at.Y, position.Z))
+end
+
+local function pickWanted(): ({ number }, { number })
+	local pool = {}
+	for i = 1, #GestureRules.PackItems do table.insert(pool, i) end
+	for i = #pool, 2, -1 do
+		local j = random:NextInteger(1, i)
+		pool[i], pool[j] = pool[j], pool[i]
+	end
+	local shown = { pool[1], pool[2], pool[3], pool[4], pool[5], pool[6] }
+	return shown, { shown[1], shown[3], shown[5] }
+end
+
+local function setupStockroomPanels(runtime: Folder, map: Instance, office: Instance)
+	local stockroom = find(map, "Supplies", "Stockroom")
+	local floor = zoneFloor(office, "Stockage")
+	if not stockroom or not floor then
+		warn("[OfficeJobs] Stockroom not found for Supplies panels")
+		return
+	end
+	local shelves: { Model } = {}
+	for _, child in stockroom:GetChildren() do
+		if child:IsA("Model") and child.Name == "Shelving" then table.insert(shelves, child) end
+	end
+	if #shelves == 0 then
+		warn("[OfficeJobs] No Shelving in the Stockroom")
+		return
+	end
+	local center = floor.Position + Vector3.yAxis * (floor.Size.Y / 2)
+	local function shelf(i: number): Model return shelves[(i - 1) % #shelves + 1] end
+
+	-- 13 : table d'emballage
+	do
+		local cf = frontOf(shelf(1), center, 3.5)
+		local model, anchor = station(runtime, "PackingTable", cf, 7)
+		local carton = prop(model, "Carton", Vector3.new(1.6, 1.1, 1.3), cf * CFrame.new(0, -1.6, -0.6), Color3.fromRGB(190, 146, 92))
+		local shown, wanted = pickWanted()
+		setupFocus(PACK, model, anchor, "Pack the order", 45, NumberRange.new(60, 100),
+			function() shown, wanted = pickWanted() end,
+			function(active) carton.Transparency = if active then 0 else 1 end,
+			function() return { model = model, shown = shown, wanted = wanted }, GestureRules.packOrder(shown, wanted) end)
+	end
+	-- 14 : balance
+	do
+		local cf = frontOf(shelf(2), center, 3.5)
+		local model, anchor = station(runtime, "PackageScale", cf, 7)
+		local scale = prop(model, "Scale", Vector3.new(1.8, 0.3, 1.8), cf * CFrame.new(0, -2.2, -0.6), Color3.fromRGB(120, 124, 130))
+		local parcel = prop(model, "Parcel", Vector3.new(1.2, 0.9, 1), cf * CFrame.new(0, -1.6, -0.6), Color3.fromRGB(190, 146, 92))
+		local target = 12
+		setupFocus(WEIGH, model, anchor, "Weigh the package", 55, NumberRange.new(60, 100),
+			function() target = random:NextInteger(7, 26) end,
+			function(active) parcel.Transparency = if active then 0 else 1 end,
+			function() return { model = model, target = target }, GestureRules.weigh(target) end)
+		local _ = scale
+	end
+	-- 17 : étagère en désordre
+	do
+		local cf = frontOf(shelf(3), center, 3.5)
+		local model, anchor = station(runtime, "InventoryShelf", cf, 7)
+		local clipboard = prop(model, "Clipboard", Vector3.new(0.8, 1.1, 0.1), cf * CFrame.new(0.9, -0.8, -0.4), Color3.fromRGB(150, 110, 60))
+		local count = 10
+		setupFocus(COUNT, model, anchor, "Count the inventory", 65, NumberRange.new(70, 110),
+			function() count = random:NextInteger(8, 19) end,
+			function(active) clipboard.Transparency = if active then 0 else 1 end,
+			function() return { model = model, count = count, seed = random:NextInteger(1, 1000000) }, GestureRules.count(count) end)
+	end
+	-- 20 : poste d'expédition secrète
+	do
+		local cf = frontOf(shelf(4), center, 3.5)
+		local model, anchor = station(runtime, "SecretShipping", cf, 7)
+		local crate = prop(model, "SecretCrate", Vector3.new(1.8, 1.4, 1.4), cf * CFrame.new(0, -1.5, -0.6), Color3.fromRGB(40, 40, 44))
+		label(prop(model, "Stencil", Vector3.new(1.6, 0.5, 0.05), cf * CFrame.new(0, -1.3, 0.12), Color3.fromRGB(40, 40, 44)), "TOP SECRET", Color3.fromRGB(150, 30, 30))
+		local shown, wanted = pickWanted()
+		local weight, code = 15, 1234
+		setupFocus(SHIPMENT, model, anchor, "Prepare the shipment", 80, NumberRange.new(90, 140),
+			function()
+				shown, wanted = pickWanted()
+				weight, code = random:NextInteger(9, 28), random:NextInteger(1000, 9999)
+			end,
+			function(active) crate.Transparency = if active then 0 else 1 end,
+			function()
+				return { model = model, shown = shown, wanted = wanted, target = weight, code = code },
+					GestureRules.secretShipment(shown, wanted, weight, code)
+			end)
+	end
+end
+
+-- Transport générique (Unload a Delivery, Deliver Classified Equipment).
+type CarryJob = {
+	id: string, name: string, source: CFrame, toolName: string, toolColor: Color3, toolSize: Vector3,
+	trips: number, destination: () -> CFrame, destLabel: string, firstDelay: number, noRun: boolean,
+	takeText: string, deliverText: string, stepText: (trip: number) -> string, returnText: string,
+}
+local function setupCarry(runtime: Folder, job: CarryJob)
+	local pickupModel, source = station(runtime, job.name .. "Pickup", job.source, 7)
+	local pile = prop(pickupModel, "Pile", job.toolSize * 1.3, job.source * CFrame.new(0, -2.4, -0.5), job.toolColor)
+	local _, destination = station(runtime, job.name .. "Drop", job.source, 7)
+	local pickup = promptAt(source, "Pickup", job.takeText, job.id)
+	local deliver = promptAt(destination, "Deliver", job.deliverText, job.id)
+	type Run = { player: Player, tool: Tool?, trip: number, startedAt: number, occurrence: {}, leaving: RBXScriptConnection? }
+	local run: Run? = nil
+	local available = false
+	local function setAvailable(value: boolean)
+		available = value
+		pickup.Enabled = value
+		pile.Transparency = if value then 0 else 1
+	end
+	local function finish(current: Run, completed: boolean)
+		if run ~= current then return end
+		run = nil
+		if current.leaving then current.leaving:Disconnect() end
+		if current.tool then current.tool:Destroy() end
+		Guide.clear(current.player)
+		deliver.Enabled = false
+		setAvailable(false)
+		task.delay(if completed then random:NextNumber(70, 120) else 4, function()
+			if source:IsDescendantOf(workspace) and not run then setAvailable(true) end
+		end)
+	end
+	local function giveTool(current: Run): boolean
+		local character = current.player.Character
+		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+		local backpack = current.player:FindFirstChildOfClass("Backpack")
+		if not humanoid or not backpack then return false end
+		local tool = Instance.new("Tool")
+		tool.Name = job.toolName
+		tool.CanBeDropped = false
+		tool.Grip = CFrame.new(0, -0.3, -0.6)
+		local handle = prop(tool, "Handle", job.toolSize, CFrame.identity, job.toolColor)
+		handle.Anchored = false
+		handle.Massless = true
+		tool.Parent = backpack
+		humanoid:EquipTool(tool)
+		current.tool = tool
+		destination.CFrame = job.destination()
+		deliver.Enabled = true
+		pickup.Enabled = false
+		Guide.show(current.player, destination, job.destLabel, { taskId = job.id, step = job.stepText(current.trip),
+			onCancel = function() finish(current, false) end })
+		return true
+	end
+	local function take(player: Player): boolean
+		local current = run
+		if current and current.player == player and not current.tool then
+			-- voyage suivant
+			if not admit(player, pickup, source, job.id) then return false end
+			return giveTool(current)
+		end
+		if current or not available or not admit(player, pickup, source, job.id) then return false end
+		local fresh: Run = { player = player, trip = 1, startedAt = os.clock(), occurrence = {} }
+		run = fresh
+		fresh.leaving = player.CharacterRemoving:Connect(function() finish(fresh, false) end)
+		pile.Transparency = 0
+		if not giveTool(fresh) then
+			finish(fresh, false)
+			return false
+		end
+		local text = job.stepText(1)
+		Notify.send(player, "info", if string.match(text, "[%.!?]$") then text else text .. ".")
+		task.delay(240, function() finish(fresh, false) end)
+		return true
+	end
+	pickup.Triggered:Connect(take)
+	deliver.Triggered:Connect(function(player)
+		local current = run
+		if not current or current.player ~= player or not current.tool or not admit(player, deliver, destination, job.id) then return end
+		if current.tool.Parent ~= player.Character then
+			Notify.send(player, "denied", "Equip it to hand it over.")
+			return
+		end
+		current.tool:Destroy()
+		current.tool = nil
+		deliver.Enabled = false
+		Assets.play("bagDrop", destination, 0.5)
+		if current.trip < job.trips then
+			current.trip += 1
+			pickup.Enabled = true
+			Guide.show(player, source, "Delivery pallet", { taskId = job.id,
+				step = `{job.returnText} ({current.trip}/{job.trips})`, onCancel = function() finish(current, false) end })
+			return
+		end
+		if os.clock() - current.startedAt < 3 * job.trips then return end
+		if Tasks.complete(player, job.id, current.occurrence) then
+			finish(current, true)
+		end
+	end)
+	if job.noRun then
+		-- règle de la mallette : courir avec déclenche l'alarme
+		local threshold = GameConfig.Movement.walkSpeed + 1.5
+		task.spawn(function()
+			while source.Parent do
+				task.wait(0.2)
+				local current = run
+				local character = current and current.tool and current.player.Character
+				local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+				local root = humanoid and humanoid.RootPart
+				if current and root and humanoid.FloorMaterial ~= Enum.Material.Air then
+					local v = root.AssemblyLinearVelocity
+					if Vector2.new(v.X, v.Z).Magnitude > threshold then
+						Assets.play("denied", root, 0.8, 0.7)
+						Assets.play("steamHiss", root, 0.5, 1.6, 1)
+						Notify.send(current.player, "denied", "ALARM! You ran with classified equipment. The case was recalled.")
+						finish(current, false)
+					end
+				end
+			end
+		end)
+	end
+	Players.PlayerRemoving:Connect(function(player)
+		local current = run
+		if current and current.player == player then finish(current, false) end
+	end)
+	setAvailable(false)
+	task.delay(job.firstDelay, function() if not run then setAvailable(true) end end)
+	starters[job.id] = function(player)
+		if run then return false end
+		setAvailable(true)
+		approach(player, source)
+		return take(player)
+	end
+end
+
+local function setupSupplyCarries(runtime: Folder, map: Instance, office: Instance)
+	local pallet = partAt(map, "Supplies", "Stockroom", "Pallet")
+	local stockroom = find(map, "Supplies", "Stockroom")
+	local approvals = find(map, "BranchManagement", "Approvals")
+	if not pallet or not stockroom then
+		warn("[OfficeJobs] Stockroom pallet not found for carry jobs")
+		return
+	end
+	local shelves: { Model } = {}
+	for _, child in stockroom:GetChildren() do
+		if child:IsA("Model") and child.Name == "Shelving" then table.insert(shelves, child) end
+	end
+	local floor = zoneFloor(office, "Stockage")
+	local center = if floor then floor.Position + Vector3.yAxis * (floor.Size.Y / 2) else pallet.Position
+	local cubbies = partAt(map, "Supplies", "Mailroom", "Cubbies")
+	local classifiedSource = if cubbies then CFrame.new(cubbies.Position + Vector3.new(2.2, -1, -3.5))
+		else CFrame.new(pallet.Position + Vector3.new(0.5, 2.4, -6))
+	setupCarry(runtime, {
+		id = UNLOAD, name = "Unload", source = CFrame.new(pallet.Position + Vector3.new(-2.6, 2.4, 1.2)),
+		toolName = "Delivery Box", toolColor = Color3.fromRGB(176, 132, 82), toolSize = Vector3.new(1.4, 1.1, 1.2),
+		trips = 3, firstDelay = 30, noRun = false, destLabel = "Stockroom shelf",
+		destination = function()
+			if #shelves == 0 then return CFrame.new(center + Vector3.yAxis * 3) end
+			-- sur le côté de l'étagère (l'avant accueille les postes à panneau)
+			return frontOf(shelves[random:NextInteger(1, #shelves)], center, 2.2) * CFrame.new(3.8, 0, 0)
+		end,
+		takeText = "Take a box", deliverText = "Shelve the box",
+		stepText = function(trip) return `Shelve the delivery box ({trip}/3)` end,
+		returnText = "Grab the next box from the pallet",
+	})
+	setupCarry(runtime, {
+		-- au Mailroom, loin des prompts de la palette (cola, déchargement, colis)
+		id = CLASSIFIED, name = "Classified", source = classifiedSource,
+		toolName = "Classified Case", toolColor = Color3.fromRGB(30, 30, 34), toolSize = Vector3.new(1.3, 0.9, 0.3),
+		trips = 1, firstDelay = 70, noRun = true, destLabel = "Branch Management",
+		destination = function()
+			if approvals and approvals:IsA("Model") then
+				local table_ = approvals:FindFirstChild("Table")
+				local at = if table_ and table_:IsA("Model") then table_:GetPivot().Position
+					elseif table_ and table_:IsA("BasePart") then table_.Position else approvals:GetPivot().Position
+				return CFrame.new(at + Vector3.yAxis * 1)
+			end
+			return CFrame.new(center + Vector3.yAxis * 3)
+		end,
+		takeText = "Take the case", deliverText = "Hand over the case",
+		stepText = function() return "Walk the case to Branch Management. Don't run!" end,
+		returnText = "",
+	})
+end
+
 function OfficeJobs.start()
 	local office = workspace:FindFirstChild("Office")
 	local map = office and office:FindFirstChild("Map")
@@ -882,6 +1171,8 @@ function OfficeJobs.start()
 	setupGenerator(runtime, office)
 	setupFiles(runtime, map)
 	setupPackage(runtime, map)
+	setupStockroomPanels(runtime, map, office)
+	setupSupplyCarries(runtime, map, office)
 end
 
 return OfficeJobs

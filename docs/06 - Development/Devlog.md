@@ -371,3 +371,9 @@ Tests Play (Studio MCP, Dev Tool) : porte blindée, 6 coups de pompe, code 4762 
 Catalogue (Supplies 12 et 15), stations `setupFiles` et `setupPackage` dans `OfficeJobs`, règle `GestureRules.package`, panneau `package.luau`. Voir [[Système de tâches]] et [[Idées]].
 
 Tests Play (Studio MCP, compte développeur, Dev Tool) : dossiers pris (outil, notification, fiche « Deliver Internal Files », chemin), remise au poste tiré, crédit observé (+60 XP), chemin et fiche effacés. Colis : balayage au stéthoscope jusqu'à trouver le bruit (croix affichée), découpe complète, contenu révélé, crédit observé (+70 XP, +10 E$, passage au rang 12 sur le profil Studio). Correction : le tampon masquait le texte du contenu, révélation déplacée sous le colis (non revérifiée en jeu). Aucune erreur console nouvelle. Non testés : abandon par la croix, glissade hors du scotch, refus sous les rangs 12 et 15 (compte développeur exempté), tactile.
+
+## 2026-11-26 — Six tâches Supplies (rangs 13 à 20)
+
+Catalogue, règles `packOrder`, `weigh`, `count`, `secretShipment`, postes du Stockroom, moteur de transport `setupCarry`, panneaux `pack_order`, `weigh`, `count_inventory`, `secret_shipment`. Voir [[Système de tâches]].
+
+Tests Play (Studio MCP, compte développeur) : Weigh (refus à 0 kg, 25 kg scellé, +66 XP) ; Count (14 canettes, +80 XP) ; Pack (canard intrus renvoyé, 3 objets, scotch, +64 XP) ; Unload (3 voyages, +76 XP, après correction des prompts superposés) ; Classified (alarme en courant, puis livraison à pied, +90 XP) ; Secret Shipment (3 phases enchaînées, « SHIPPED! », passage au rang 13 sur le profil Studio). Aucune erreur console nouvelle. Non testés : apparition naturelle, abandon par la croix des transports, tactile, refus sous les rangs (compte développeur exempté).

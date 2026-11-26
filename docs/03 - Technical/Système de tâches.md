@@ -127,3 +127,18 @@ Supplies, dans `Features/OfficeJobs.luau`.
 
 - `supplies.deliver_files` (rang 12, Mailroom, 60 XP, 8 E$) : pile de dossiers aux casiers du Mailroom ; « Take the files » donne l'outil « Internal Files » et désigne un poste tiré au hasard parmi les ordinateurs taggés `OfficeComputer` (repère `FileDesk` déplacé dessus). Chemin guidé, fiche avec croix d'abandon (`onCancel` → dossier repris, pile réapparaît 3 s plus tard), délai maximal 150 s, remise au moins 3 s après la prise, crédit par `Tasks.complete`.
 - `supplies.inspect_package` (rang 15, Stockroom, 70 XP, 10 E$) : colis sur la palette du Stockage qui tremble et fait du bruit. Panneau `package.luau` : stéthoscope à promener (le battement accélère selon l'intensité envoyée par le serveur ; le point de bruit n'est jamais envoyé), 1 s dessus pour le trouver ; puis découpe du scotch au cutter de gauche à droite sans quitter la bande (sinon on repart de zéro), vitesse bornée ; contenu absurde tiré par le serveur (`GestureRules.PackageContents`). Règle : `GestureRules.package`.
+
+## Supplies, rangs 13 à 20 (26 novembre 2026)
+
+Dans `Features/OfficeJobs.luau`. Les quatre postes à panneau sont devant les 4 étagères `Shelving` du Stockroom (`setupStockroomPanels`) ; les deux transports passent par un moteur commun `setupCarry` (voyages multiples, chemin guidé et fiche à chaque étape, abandon par la croix, option « interdit de courir »).
+
+| Rang | Tâche | Panneau / mécanique | Règle serveur |
+| --- | --- | --- | --- |
+| 13 | `supplies.pack_order` | `pack_order.luau` : bon de commande, 6 objets, glisser les 3 demandés dans le carton (intrus renvoyé), scotch de gauche à droite | `GestureRules.packOrder` (`PackItems` partagés) |
+| 14 | `supplies.weigh_package` | `weigh.luau` : contrepoids +1/+2/+5 (clic sur un poids posé = retrait), SEAL | `GestureRules.weigh` (poids 7 à 26 kg) |
+| 16 | `supplies.unload_delivery` | Transport : 3 cartons de la palette vers le côté d'une étagère tirée au hasard | `setupCarry`, 3 voyages, au moins 9 s |
+| 17 | `supplies.count_inventory` | `count_inventory.luau` : canettes rouges (8 à 19) parmi des tasses, clavier, OK | `GestureRules.count` |
+| 19 | `supplies.deliver_classified` | Transport : mallette du Mailroom à la table Approvals de Branch Management ; courir (vitesse > marche + 1,5) déclenche l'alarme et rappelle la mallette | `setupCarry` avec `noRun` |
+| 20 | `supplies.secret_shipment` | `secret_shipment.luau` enchaîne `pack_order`, `weigh` puis `count_inventory` en mode code (mémo TOP SECRET), « SHIPPED! » | `GestureRules.secretShipment` (champ `phase`) |
+
+Correction pendant les tests : des prompts se superposaient (dépôt du déchargement devant les postes à panneau, mallette près de la palette d'Evil Cola) ; le dépôt est maintenant sur le côté de l'étagère et la mallette au Mailroom.

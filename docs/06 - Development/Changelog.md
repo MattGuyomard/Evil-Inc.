@@ -113,6 +113,7 @@ type: historique
 - Map reconstruite d'après le plan de référence : accueil avec banque face à l'entrée, open space à îlots en croix, lounge, Facilities, Creature Care, Branch Management, Meeting, Laboratoire, Break Room, People Office, Printing, Supplies, ville tout autour. Voir [[ADR-0004 - Reconstruction de la map (plan de référence)]].
 - Empty the Trash en panneaux 2D façon Among Us (corbeille, installation du sac) et chemin en pointillés entre les étapes. Voir [[Système de tâches]].
 - Toutes les tâches existantes passent en panneaux 2D façon Among Us ; chemins guidés pour le balai, l'arrosoir et la caisse Evil Cola.
+- Supplies rangs 13 à 20 : Pack an Order, Weigh Packages, Unload a Delivery, Count the Inventory, Deliver Classified Equipment, Prepare a Secret Shipment. Voir [[Système de tâches]].
 - Nouvelles tâches Supplies : Deliver Internal Files (rang 12) et Inspect Suspicious Packages (rang 15). Voir [[Système de tâches]].
 - Nouvelles tâches Facilities rang 9 et 10 : Repair the Blast Doors et Calibrate the Backup Generator ; Facilities couvre désormais les rangs 1 à 10. Voir [[Système de tâches]].
 - Nouvelle tâche Facilities rang 8 : Fix the Security Cameras (6 caméras dans le bureau). Voir [[Système de tâches]].
