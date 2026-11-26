@@ -1,22 +1,21 @@
 --!strict
--- Tâches d'entretien (Facilities · Custodial), jouées en mode focus :
--- * Empty the Trash : une corbeille déborde (papiers froissés visibles de tous).
--- * Water the Plants : une plante a soif (feuilles tombantes et jaunies).
--- * Clean the Tank Glass : un panneau de la vitre du bassin est sale (buée, ventouses).
--- * Dust a Computer : l'écran et le clavier d'un poste sont couverts de poussière.
--- Les objets sont repérés par tags (TrashBin, OfficePlant, TankPanel, OfficeComputer).
--- Le serveur fait apparaître l'incident, ouvre le geste et valide le résultat ;
--- l'état visible (sale / propre) est toujours décidé ici.
+-- Incidents d'arrosage, de vitrage et de poussière. Les modèles Studio sont repérés par tags.
 
+local TweenService = game:GetService("TweenService")
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
 local TaskCatalog = require(ReplicatedStorage.Shared.TaskCatalog)
+local Assets = require(ReplicatedStorage.Shared.Assets)
 local Tasks = require(ServerScriptService.Server.Services.Tasks)
+local GestureRules = require(ServerScriptService.Server.Services.GestureRules)
 
-local TRASH = "facilities.empty_trash"
+local Rules = require(ServerScriptService.Server.Services.CustodialRules)
+local Equipment = require(ServerScriptService.Server.Services.CustodialEquipment)
+local Notify = require(ServerScriptService.Server.Services.Notify)
+local Guide = require(ServerScriptService.Server.Services.Guide)
 local PLANTS = "facilities.water_plants"
 local GLASS = "facilities.clean_tank_glass"
 local DUST = "facilities.dust_computer"
@@ -29,7 +28,8 @@ type Kind = {
 	action: string,
 	delay: NumberRange,
 	max: number,
-	minElapsed: number,
+	step: (model: Model, payload: { [string]: any }, player: Player) -> ((any, number) -> (boolean, any?))?,
+	ready: ((player: Player) -> boolean)?,
 	holder: (model: Model) -> BasePart?,
 	dirty: (model: Model) -> (),
 	clean: (model: Model) -> (),
@@ -89,60 +89,94 @@ local function teleportTo(player: Player, model: Model)
 end
 
 ----------------------------------------------------------------------------
--- Corbeilles
-----------------------------------------------------------------------------
-local PAPER = { Color3.fromRGB(238, 232, 214), Color3.fromRGB(226, 220, 196), Color3.fromRGB(246, 236, 170), Color3.fromRGB(214, 226, 236) }
-local trash: Kind = {
-	taskId = TRASH,
-	tag = "TrashBin",
-	action = "Vider la corbeille",
-	delay = NumberRange.new(35, 80),
-	max = 3,
-	minElapsed = 4,
-	holder = function(model)
-		return model:FindFirstChild("Basket") :: BasePart?
-	end,
-	dirty = function(model)
-		local old = model:FindFirstChild("Overflow")
-		if old then
-			old:Destroy()
-		end
-		local overflow = Instance.new("Model")
-		overflow.Name = "Overflow"
-		local rim = model:FindFirstChild("Rim") :: BasePart?
-		local top = if rim then rim.Position else model:GetPivot().Position
-		local out = flat(model:GetPivot().LookVector)
-		for i = 1, 11 do
-			local d = random:NextNumber(0.35, 0.6)
-			local a = random:NextNumber(0, math.pi * 2)
-			local r = random:NextNumber(0, 0.6)
-			local pos = top + Vector3.new(math.cos(a) * r, random:NextNumber(-0.1, 0.5) + (if i > 7 then 0.35 else 0), math.sin(a) * r)
-			local ball = part(overflow, "Paper", Vector3.new(d, d, d), CFrame.new(pos) * CFrame.Angles(random:NextNumber(0, 6), random:NextNumber(0, 6), 0), PAPER[random:NextInteger(1, #PAPER)], Enum.Material.SmoothPlastic, { Shape = Enum.PartType.Ball })
-			ball:SetAttribute("Inside", true)
-		end
-		-- quelques papiers tombés à côté
-		for _ = 1, 3 do
-			local a = random:NextNumber(-1.2, 1.2)
-			local dir = CFrame.fromAxisAngle(Vector3.yAxis, a):VectorToWorldSpace(out)
-			local pos = top + dir * random:NextNumber(1.1, 1.7) - Vector3.new(0, 2.1 - 0.2, 0)
-			part(overflow, "Paper", Vector3.new(0.4, 0.4, 0.4), CFrame.new(pos), PAPER[random:NextInteger(1, #PAPER)], Enum.Material.SmoothPlastic, { Shape = Enum.PartType.Ball })
-		end
-		overflow.Parent = model
-	end,
-	clean = function(model)
-		local overflow = model:FindFirstChild("Overflow")
-		if overflow then
-			overflow:Destroy()
-		end
-	end,
-	payload = function()
-		return {}
-	end,
-}
-
-----------------------------------------------------------------------------
 -- Plantes
 ----------------------------------------------------------------------------
+local CAPACITY = 6
+local wateringCans: {[Player]: Tool} = {}
+-- Chemin guidé de l'arrosage : arrosoir → robinet → plante en attente.
+local waterPoint: { can: BasePart?, tap: BasePart? } = {}
+local pendingPlant: {[Player]: BasePart} = {}
+local soilStates: {[Model]: {Rules.Soil}} = {}
+
+local function equippedCan(player: Player): Tool?
+	local can = wateringCans[player]
+	return if can and player.Character and can.Parent == player.Character then can else nil
+end
+
+local function waterLeft(can: Tool): number
+	local value = can:GetAttribute("Water")
+	return if typeof(value) == "number" then value else 0
+end
+
+local function setupWaterStation()
+	local office = workspace:FindFirstChild("Office")
+	local map = office and office:FindFirstChild("Map")
+	local facilities = map and map:FindFirstChild("Facilities")
+	local maintenance = facilities and facilities:FindFirstChild("Maintenance")
+	local bench = maintenance and maintenance:FindFirstChild("BenchTop")
+	if not bench or not bench:IsA("BasePart") or not maintenance then
+		warn("[Custodial] Watering can workbench not found")
+		return
+	end
+	local station = Instance.new("Model")
+	station.Name = "WaterStation"
+	station.Parent = maintenance
+	local shelf = bench.Position + Vector3.new(-2, bench.Size.Y / 2 + 0.48, -0.58)
+	local green = Color3.fromRGB(70, 118, 105)
+	local metal = Color3.fromRGB(133, 152, 145)
+	local body = Equipment.part(station, "Can", Vector3.new(1.34, 0.86, 0.79), CFrame.new(shelf), green)
+	Equipment.part(station, "Spout", Vector3.new(1.07, 0.22, 0.22),
+		CFrame.new(shelf + Vector3.new(0.94, 0.17, 0)) * CFrame.Angles(0, 0, math.rad(26)), green)
+	local tapAt = shelf + Vector3.new(5, 0.1, 0)
+	Equipment.part(station, "Basin", Vector3.new(2.4, 0.21, 1.55), CFrame.new(tapAt - Vector3.yAxis * 0.42), metal)
+	Equipment.part(station, "Faucet", Vector3.new(0.22, 0.86, 0.22), CFrame.new(tapAt + Vector3.new(0, 0.18, 0.46)), metal)
+	local spout = Equipment.part(station, "TapSpout", Vector3.new(0.22, 0.22, 0.76),
+		CFrame.new(tapAt + Vector3.new(0, 0.56, 0.14)), metal)
+	waterPoint.can, waterPoint.tap = body, spout
+	local take = Equipment.prompt(body, "Take the watering can", "Maintenance")
+	local refill = Equipment.prompt(spout, "Fill the watering can", "Faucet")
+	refill.HoldDuration = 0.85
+	take.Triggered:Connect(function(player)
+		if not take.Enabled or not Equipment.near(player, body.Position, 9) then return end
+		local backpack = player:FindFirstChildOfClass("Backpack")
+		local previous = wateringCans[player]
+		if not backpack or (previous and (previous.Parent == backpack or previous.Parent == player.Character)) then return end
+		if previous then previous:Destroy() end
+		local tool, handle = Equipment.tool("Watering Can", Vector3.new(1.25, 0.78, 0.8), green)
+		Equipment.attach(tool, handle, "Spout", Vector3.new(0.9, 0.21, 0.21),
+			CFrame.new(0.92, 0.16, 0) * CFrame.Angles(0, 0, math.rad(26)), green)
+		Equipment.attach(tool, handle, "Loop", Vector3.new(0.62, 0.16, 0.32), CFrame.new(-0.33, 0.51, 0), green)
+		tool:SetAttribute("Water", 0)
+		tool.ToolTip = "Fill the watering can at the Maintenance faucet."
+		wateringCans[player] = tool
+		tool.Parent = backpack
+		local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+		if humanoid then humanoid:EquipTool(tool) end
+		Assets.play("snap", body, 0.5)
+		Notify.send(player, "info", "Watering can taken. Fill it at the faucet.")
+		Guide.show(player, spout, "Faucet", {taskId = "facilities.water_plants", step = "Fill the watering can at the Maintenance faucet",
+			onCancel = function() pendingPlant[player] = nil end})
+	end)
+	refill.Triggered:Connect(function(player)
+		if not refill.Enabled or not Equipment.near(player, spout.Position, 9) then return end
+		local can = equippedCan(player)
+		if not can then
+			Notify.send(player, "denied", "Equip the watering can to fill it.")
+			return
+		end
+		can:SetAttribute("Water", CAPACITY)
+		Assets.play("pour", spout, 0.6, 1, 1.2)
+		local target = pendingPlant[player]
+		if target and target.Parent then
+			Notify.send(player, "info", "Watering can full! Go water the plant.")
+			Guide.show(player, target, "Thirsty plant", {taskId = "facilities.water_plants", step = "Go water the thirsty plant"})
+		else
+			Notify.send(player, "info", "Watering can full.")
+			Guide.clear(player, spout)
+		end
+	end)
+end
+
 type LeafState = { part: BasePart, cf: CFrame, color: Color3 }
 local healthy: { [Model]: { LeafState } } = {}
 local DRY = Color3.fromRGB(156, 140, 74)
@@ -172,11 +206,20 @@ end
 
 local plants: Kind = {
 	taskId = PLANTS,
+	ready = function(player) return equippedCan(player) ~= nil end,
+	step = function(model, payload, player)
+		local can = equippedCan(player)
+		local zones = soilStates[model]
+		if not can or not zones then return nil end
+		payload.water = waterLeft(can)
+		payload.capacity = CAPACITY
+		return Rules.water(zones, function() return waterLeft(can) end,
+			function(value) can:SetAttribute("Water", value) end)
+	end,
 	tag = "OfficePlant",
-	action = "Arroser la plante",
+	action = "Water the plant",
 	delay = NumberRange.new(40, 90),
 	max = 3,
-	minElapsed = 3,
 	holder = function(model)
 		return model:FindFirstChild("Pot") :: BasePart?
 	end,
@@ -205,13 +248,24 @@ local plants: Kind = {
 		if soil then
 			soil.Color = Color3.fromRGB(150, 118, 84)
 		end
-		model.WorldPivot = aimPivot(center, openDirection(model, center), 38)
-		model:SetAttribute("FocusDistance", 6.5)
+		local zones: {Rules.Soil} = {}
+		local rotation = random:NextNumber(0, math.pi * 2)
+		for i = 1, 7 do
+			local angle = rotation + i * math.pi / 3
+			local point = if i == 7 then Vector2.zero else Vector2.new(math.cos(angle), math.sin(angle)) * 0.62
+			local target = random:NextNumber(0.42, 0.7)
+			local moisture = if random:NextNumber() < 0.22 then target + 0.04 else random:NextNumber(0.02, 0.26)
+			table.insert(zones, {point = point, moisture = moisture, target = target})
+		end
+		zones[7].moisture = 0.06
+		soilStates[model] = zones
+		model.WorldPivot = aimPivot(center, openDirection(model, center), 62)
+		model:SetAttribute("FocusDistance", 5.3)
 	end,
 	clean = function(model)
 		for _, s in healthy[model] or {} do
-			s.part.CFrame = s.cf
-			s.part.Color = s.color
+			TweenService:Create(s.part, TweenInfo.new(0.75, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+				{CFrame = s.cf, Color = s.color}):Play()
 		end
 		local soil = model:FindFirstChild("Soil") :: BasePart?
 		if soil then
@@ -223,21 +277,54 @@ local plants: Kind = {
 		for _, s in healthy[model] or {} do
 			table.insert(leaves, { part = s.part, cf = s.cf, color = s.color })
 		end
-		return { leaves = leaves, zone = { 0.62, 0.82 } }
+		local soil = model:FindFirstChild("Soil")
+		local rim = model:FindFirstChild("Rim")
+		local center = plantCenter(model)
+		local rimTop = if rim and rim:IsA("BasePart") then rim.Position.Y + rim.Size.X / 2 else center.Y
+		local soilTop = if soil and soil:IsA("BasePart") then soil.Position.Y + soil.Size.X / 2 else center.Y
+		local top = math.max(center.Y, rimTop, soilTop) + 0.048
+		return { leaves = leaves, zones = soilStates[model], compact = true,
+			soilCenter = Vector3.new(center.X, top, center.Z),
+			soilRadius = if soil and soil:IsA("BasePart") then soil.Size.Z / 2 else 0.8 }
+
 	end,
 }
 
 ----------------------------------------------------------------------------
 -- Vitre du bassin
 ----------------------------------------------------------------------------
-local panelMarks: { [Model]: { { number } } } = {}
+local function glassLayout(size: {number}, marks: {{number}})
+	local cells: {Rules.GlassCell} = {}
+	for column = 0, 13 do
+		for row = 0, 13 do
+			local point = Vector2.new((column + 0.5) * size[1] / 14 - size[1] / 2, (row + 0.5) * size[2] / 14 - size[2] / 2)
+			local kind = if random:NextNumber() < 0.15 then 3 else 0
+			for index, mark in marks do
+				local distance = (point - Vector2.new(mark[1], mark[2])).Magnitude
+				if distance <= mark[3] + 0.34 then
+					kind = if index % 2 == 0 then 1 else 2
+					break
+				end
+			end
+			table.insert(cells, {point = point, dirt = if kind == 1 then 2 elseif kind > 0 then 1 else 0, wet = false, foam = false, kind = kind})
+		end
+	end
+	return cells
+end
+
+local glassStates: {[Model]: { cells: {Rules.GlassCell}, event: {fired: boolean, threshold: number, point: Vector2} }} = {}
+
 local glass: Kind = {
 	taskId = GLASS,
+	step = function(model, payload)
+		local state = glassStates[model]
+		if not state then return nil end
+		return Rules.glass(state.cells, state.event, payload.size[1], payload.size[2])
+	end,
 	tag = "TankPanel",
-	action = "Nettoyer la vitre",
+	action = "Clean the glass",
 	delay = NumberRange.new(60, 140),
 	max = 1,
-	minElapsed = 4,
 	holder = function(model)
 		return model:FindFirstChild("Surface") :: BasePart?
 	end,
@@ -261,7 +348,9 @@ local glass: Kind = {
 			local ring = part(grime, "SuckerMark", Vector3.new(0.04, r * 2, r * 2), face * CFrame.new(x, y, -0.03) * CFrame.Angles(0, math.rad(90), 0), Color3.fromRGB(150, 156, 140), Enum.Material.SmoothPlastic, { Shape = Enum.PartType.Cylinder, Transparency = 0.25 })
 			part(grime, "SuckerCore", Vector3.new(0.05, r * 1.3, r * 1.3), ring.CFrame, Color3.fromRGB(196, 206, 184), Enum.Material.SmoothPlastic, { Shape = Enum.PartType.Cylinder, Transparency = 0.4 })
 		end
-		panelMarks[model] = marks
+		local cells = glassLayout({w, h}, marks)
+		glassStates[model] = {cells = cells, event = {fired = false, threshold = 7,
+			point = Vector2.new(random:NextNumber(-w * 0.32, w * 0.32), random:NextNumber(-h * 0.32, h * 0.32))}}
 		grime.Parent = model
 	end,
 	clean = function(model)
@@ -272,7 +361,14 @@ local glass: Kind = {
 	end,
 	payload = function(model)
 		local surface = model:FindFirstChild("Surface") :: BasePart
-		return { marks = panelMarks[model] or {}, size = { surface.Size.X, surface.Size.Y } }
+		local state = glassStates[model]
+		local pivot = model:GetPivot()
+		local distance = model:GetAttribute("FocusDistance")
+		local eye = pivot.Position + pivot.LookVector * (if typeof(distance) == "number" then distance else 7)
+		return {cells = state and state.cells or {}, size = {surface.Size.X, surface.Size.Y}, compact = true, focusFov = 67,
+			camera = CFrame.lookAt(eye, pivot.Position + Vector3.yAxis * 0.68),
+			face = surface.CFrame * CFrame.new(0, 0, -surface.Size.Z / 2),
+			eventPoint = state and state.event.point}
 	end,
 }
 
@@ -282,11 +378,13 @@ local glass: Kind = {
 local DUST_COLOR = Color3.fromRGB(150, 140, 120)
 local dust: Kind = {
 	taskId = DUST,
+	step = function()
+		return GestureRules.dust()
+	end,
 	tag = "OfficeComputer",
-	action = "Dépoussiérer l'ordinateur",
+	action = "Dust the computer",
 	delay = NumberRange.new(45, 100),
 	max = 2,
-	minElapsed = 3,
 	holder = function(model)
 		return model:FindFirstChild("Body") :: BasePart?
 	end,
@@ -349,7 +447,7 @@ local function setup(kind: Kind)
 				local prompt = Instance.new("ProximityPrompt")
 				prompt.Name = "TaskPrompt"
 				prompt.ActionText = kind.action
-				prompt.ObjectText = `{definition.department} · Rang {definition.minRank}+`
+				prompt.ObjectText = `{definition.department} · Rank {definition.minRank}+`
 				prompt.KeyboardKeyCode = Enum.KeyCode.E
 				prompt.MaxActivationDistance = if kind.tag == "TankPanel" then 11 else 8
 				prompt.RequiresLineOfSight = false
@@ -363,7 +461,7 @@ local function setup(kind: Kind)
 		end
 	end
 	if #entries == 0 then
-		warn(`[Custodial] Aucun objet tagué {kind.tag}`)
+		warn(`[Custodial] No object tagged {kind.tag}`)
 		return
 	end
 
@@ -383,22 +481,41 @@ local function setup(kind: Kind)
 				return
 			end
 		end
+		if kind.ready and not kind.ready(player) then
+			-- Il manque l'arrosoir (ou de l'eau) : chemin vers le poste d'entretien.
+			local can = wateringCans[player]
+			local holder = kind.holder(entry.model)
+			if holder then pendingPlant[player] = holder end
+			if can and can.Parent == player:FindFirstChildOfClass("Backpack") then
+				Notify.send(player, "denied", "Take your watering can out of your inventory.")
+			elseif can and can.Parent and waterPoint.tap then
+				Notify.send(player, "denied", "The watering can is empty! Fill it at the faucet.")
+				Guide.show(player, waterPoint.tap, "Faucet", {taskId = "facilities.water_plants", step = "Fill the watering can at the Maintenance faucet",
+					onCancel = function() pendingPlant[player] = nil end})
+			elseif waterPoint.can then
+				Notify.send(player, "denied", "You need a watering can! Follow the path to Maintenance.")
+				Guide.show(player, waterPoint.can, "Watering Can", {taskId = "facilities.water_plants", step = "Grab a watering can at the Maintenance station",
+					onCancel = function() pendingPlant[player] = nil end})
+			end
+			return
+		end
+		local holderPart = kind.holder(entry.model)
+		if holderPart then Guide.clear(player, holderPart) end
 		local payload = kind.payload(entry.model)
 		payload.model = entry.model
+		local step = kind.step(entry.model, payload, player)
+		if not step then return end
 		Tasks.openGesture(player, {
 			taskId = kind.taskId,
 			key = `{kind.taskId}:{entry.id}`,
 			payload = payload,
 			origin = origin,
 			maxDistance = 18,
-			validate = function(_, result, elapsed)
-				return result == "done" and elapsed >= kind.minElapsed
-			end,
-			onSuccess = function(winner)
-				if isDirty(entry) then
-					setDirty(entry, false)
-					Tasks.complete(winner, kind.taskId)
-				end
+			isCurrent = function() return entry.model.Parent ~= nil and isDirty(entry) end,
+			canContinue = kind.ready,
+			step = step,
+			onSuccess = function()
+				setDirty(entry, false)
 			end,
 		})
 	end
@@ -468,8 +585,11 @@ end
 function Module.start()
 	Players.PlayerRemoving:Connect(function(player)
 		devBypass[player] = nil
+		wateringCans[player] = nil
+		pendingPlant[player] = nil
 	end)
-	for _, kind in { trash, plants, glass, dust } do
+	setupWaterStation()
+	for _, kind in { plants, glass, dust } do
 		setup(kind)
 	end
 end

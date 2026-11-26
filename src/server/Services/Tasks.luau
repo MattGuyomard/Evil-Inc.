@@ -7,6 +7,7 @@
 -- Tasks.openGesture ; le client répond par TaskAction ; le validateur de la
 -- session décide, côté serveur, si le geste est réussi.
 
+local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
@@ -15,7 +16,7 @@ local GameConfig = require(ReplicatedStorage.Shared.GameConfig)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local TaskCatalog = require(ReplicatedStorage.Shared.TaskCatalog)
 local Career = require(ServerScriptService.Server.Services.Career)
-local Economy = require(ServerScriptService.Server.Services.Economy)
+local Stats = require(ServerScriptService.Server.Services.Stats)
 local GameEvents = require(ServerScriptService.Server.Services.GameEvents)
 local Notify = require(ServerScriptService.Server.Services.Notify)
 local PlayerData = require(ServerScriptService.Server.Services.PlayerData)
@@ -24,14 +25,22 @@ export type Gesture = {
 	taskId: string,
 	key: string, -- identifie l'incident (ex. "portrait")
 	payload: { [string]: any }, -- paramètres envoyés au client
-	validate: (player: Player, result: any, elapsed: number) -> boolean,
+	validate: ((player: Player, result: any, elapsed: number) -> boolean)?,
+	step: ((input: any, dt: number) -> (boolean, any?))?,
+	isCurrent: () -> boolean,
 	onSuccess: (player: Player) -> (),
+	onStage: ((player: Player) -> boolean)?,
+	canContinue: ((player: Player) -> boolean)?,
 	onCancel: ((player: Player) -> ())?,
 	maxDistance: number?,
 	origin: Vector3?,
 }
 
-type Session = Gesture & { openedAt: number }
+type Session = Gesture & { openedAt: number, lastInputAt: number, token: string, occurrence: {} }
+
+local MAX_SESSION_TIME = 180
+local occurrences: { [string]: {} } = {}
+local credited: { [{}]: boolean } = setmetatable({}, { __mode = "k" })
 
 local triggerHandlers: { [string]: (source: string) -> () } = {}
 local sessions: { [Player]: Session } = {}
@@ -50,19 +59,30 @@ end
 function Tasks.deny(player: Player, taskId: string)
 	local definition = TaskCatalog.get(taskId)
 	if definition then
-		Notify.send(player, "denied", `Rang {definition.minRank} requis pour « {definition.name} »`)
+		Notify.send(player, "denied", `Rank {definition.minRank} required for "{definition.name}"`)
 	end
 end
 
 -- Valide une tâche terminée : récompenses, signal, puis tâches en chaîne.
 -- `chain` = false empêche le déclenchement (ex. plusieurs contributeurs).
-function Tasks.complete(player: Player, taskId: string, chain: boolean?): boolean
+function Tasks.complete(player: Player, taskId: string, occurrence: {}, chain: boolean?): boolean
 	local definition = TaskCatalog.get(taskId)
-	if not definition or not Tasks.canDo(player, taskId) then
+	local data = PlayerData.get(player)
+	if credited[occurrence] or not definition or not data or not Tasks.canDo(player, taskId) then
 		return false
 	end
-	Economy.add(player, definition.reward, taskId)
-	Career.addXP(player, definition.xp, taskId)
+	local oldRank = data.Rank
+	local ok = PlayerData.update(player, function(profile)
+		profile.EvilBucks += definition.reward
+		Career.applyXP(profile, definition.xp)
+		Stats.record(profile, taskId, definition.department)
+		credited[occurrence] = true
+	end)
+	if not ok then
+		return false
+	end
+	GameEvents.CurrencyChanged:Fire(player, data.EvilBucks, definition.reward, taskId)
+	Career.notifyXP(player, oldRank, data.Rank, data.XP, definition.xp, taskId)
 	Notify.send(player, "reward", `{definition.name}  +{definition.xp} XP  +E${definition.reward}`)
 	GameEvents.TaskCompleted:Fire(player, { taskId = taskId, department = definition.department })
 	if chain ~= false then
@@ -79,14 +99,14 @@ function Tasks.trigger(taskId: string)
 		if handler then
 			task.spawn(handler, taskId)
 		else
-			warn(`[Tasks] Aucune fonctionnalité ne gère la tâche déclenchée {target}`)
+			warn(`[Tasks] No feature handles the triggered task {target}`)
 		end
 	end
 end
 
 -- Une fonctionnalité déclare comment faire apparaître une tâche « triggered ».
 function Tasks.onTrigger(taskId: string, handler: (source: string) -> ())
-	assert(TaskCatalog.get(taskId), `Tâche inconnue : {taskId}`)
+	assert(TaskCatalog.get(taskId), `Unknown task: {taskId}`)
 	triggerHandlers[taskId] = handler
 end
 
@@ -112,25 +132,37 @@ end
 function Tasks.openGesture(player: Player, gesture: Gesture): boolean
 	local current = Tasks.busy(gesture.key)
 	if current and current ~= player then
-		Notify.send(player, "denied", `{current.DisplayName} s'en occupe déjà.`)
+		Notify.send(player, "denied", `{current.DisplayName} is already on it.`)
 		return false
 	end
 	cancel(player)
 	local definition = TaskCatalog.get(gesture.taskId)
-	assert(definition, `Tâche inconnue : {gesture.taskId}`)
+	assert(definition, `Unknown task: {gesture.taskId}`)
 	local session = table.clone(gesture) :: Session
 	session.openedAt = os.clock()
+	session.lastInputAt = session.openedAt
+	session.token = HttpService:GenerateGUID(false)
+	session.occurrence = occurrences[gesture.key] or {}
+	occurrences[gesture.key] = session.occurrence
 	sessions[player] = session
-	Remotes.event("TaskPrompt"):FireClient(player, "open", gesture.key, definition.gesture, definition.id, gesture.payload)
+	local prompt = Remotes.event("TaskPrompt")
+	prompt:FireClient(player, "open", session.token, definition.gesture, definition.id, gesture.payload)
+	task.delay(MAX_SESSION_TIME, function()
+		if sessions[player] == session then
+			cancel(player)
+			prompt:FireClient(player, "close", session.token)
+		end
+	end)
 	return true
 end
 
 -- Ferme les interfaces ouvertes sur un incident (résolu ailleurs, panne terminée…).
 function Tasks.closeGestures(key: string)
+	occurrences[key] = nil
 	for player, session in sessions do
 		if session.key == key then
 			sessions[player] = nil
-			Remotes.event("TaskPrompt"):FireClient(player, "close", key)
+			Remotes.event("TaskPrompt"):FireClient(player, "close", session.token)
 		end
 	end
 end
@@ -142,31 +174,79 @@ function Tasks.start()
 	end)
 	Remotes.event("TaskAction").OnServerEvent:Connect(function(player: Player, key: unknown, result: unknown)
 		local now = os.clock()
-		if now - (lastAction[player] or -math.huge) < 0.2 then
-			return
-		end
-		lastAction[player] = now
 		local session = sessions[player]
-		if typeof(key) ~= "string" or not session or session.key ~= key then
+		if typeof(key) ~= "string" or not session or session.token ~= key then
 			return
 		end
 		if result == "cancel" then
 			cancel(player)
 			return
 		end
+		if now - (lastAction[player] or -math.huge) < 0.035 then
+			return
+		end
+		lastAction[player] = now
+		local prompt = Remotes.event("TaskPrompt")
+		if not session.isCurrent() or not Tasks.canDo(player, session.taskId)
+			or (session.canContinue and not session.canContinue(player)) then
+			cancel(player)
+			prompt:FireClient(player, "close", key)
+			return
+		end
 		if session.origin and session.maxDistance then
 			local character = player.Character
 			local root = character and character:FindFirstChild("HumanoidRootPart")
-			if not root or not root:IsA("BasePart") or (root.Position - session.origin).Magnitude > session.maxDistance then
+			local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+			if not humanoid or humanoid.Health <= 0 or not root or not root:IsA("BasePart")
+				or not ((root.Position - session.origin).Magnitude <= session.maxDistance) then
 				cancel(player)
 				Remotes.event("TaskPrompt"):FireClient(player, "close", key)
 				return
 			end
 		end
-		if session.validate(player, result, now - session.openedAt) then
-			sessions[player] = nil
-			Remotes.event("TaskPrompt"):FireClient(player, "done", key)
-			session.onSuccess(player)
+		local succeeded = false
+		if session.step then
+			if typeof(result) ~= "table" then
+				return
+			end
+			local count = #result
+			if count < 1 or count > 16 then
+				return
+			end
+			local dt = math.min(now - session.lastInputAt, 0.09) / count
+			session.lastInputAt = now
+			local snapshot
+			for i = 1, count do
+				local finished, state = session.step(result[i], dt)
+				snapshot = state or snapshot
+				if finished then
+					succeeded = true
+					break
+				end
+			end
+			if snapshot and not succeeded then
+				prompt:FireClient(player, "state", key, nil, nil, snapshot)
+			end
+		elseif session.validate then
+			succeeded = session.validate(player, result, now - session.openedAt)
+		end
+		if succeeded then
+			if session.onStage then
+				local advanced = session.onStage(player)
+				sessions[player] = nil
+				prompt:FireClient(player, if advanced then "stageDone" else "close", key)
+				return
+			end
+			local ok = Tasks.complete(player, session.taskId, session.occurrence)
+			if ok then
+				session.onSuccess(player)
+				occurrences[session.key] = nil
+				sessions[player] = nil
+				prompt:FireClient(player, "done", key)
+			else
+				cancel(player)
+				prompt:FireClient(player, "close", key)
+			end
 		end
 	end)
 end

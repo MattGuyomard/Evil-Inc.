@@ -117,7 +117,7 @@ function TaskBar.build(parent: Instance): TaskBar
 	quit.TextColor3 = CREAM
 	quit.FontFace = Font.fromEnum(Enum.Font.BuilderSans)
 	quit.TextSize = 15
-	quit.Text = "Quitter (Q)"
+	quit.Text = "Quit (Q)"
 	quit.Parent = card
 	round(quit, UDim.new(1, 0))
 	local quitStroke = Instance.new("UIStroke")
@@ -146,7 +146,7 @@ function TaskBar.build(parent: Instance): TaskBar
 		done = function(text)
 			fill.Size = UDim2.fromScale(1, 1)
 			fill.BackgroundColor3 = GREEN
-			hint.Text = text or "Parfait !"
+			hint.Text = text or "Perfect!"
 		end,
 	}
 	return self

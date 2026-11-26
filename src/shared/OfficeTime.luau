@@ -14,7 +14,7 @@ local ATTRIBUTE = "OfficeEpoch"
 local OfficeTime = {}
 
 function OfficeTime.start()
-	assert(RunService:IsServer(), "OfficeTime.start est réservé au serveur")
+	assert(RunService:IsServer(), "OfficeTime.start is server-only")
 	if workspace:GetAttribute(ATTRIBUTE) == nil then
 		workspace:SetAttribute(ATTRIBUTE, workspace:GetServerTimeNow())
 	end

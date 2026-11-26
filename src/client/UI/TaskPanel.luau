@@ -1,0 +1,341 @@
+--!strict
+-- Panneaux de tâches 2D façon Among Us : fond assombri, cadre métal épais vissé,
+-- écran sombre avec reflets, bouton « X » rond en haut à gauche, légende du lieu
+-- sous le panneau et tampon « TERMINÉ » animé. Les dessins utilisent des aplats
+-- cernés de noir (UIStroke) pour le style cartoon.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+local Workspace = game:GetService("Workspace")
+
+local Assets = require(ReplicatedStorage.Shared.Assets)
+
+local player = Players.LocalPlayer
+
+local TaskPanel = {}
+
+TaskPanel.OUTLINE = Color3.fromRGB(18, 17, 22)
+TaskPanel.FONT = Font.fromEnum(Enum.Font.FredokaOne)
+
+export type Panel = {
+	gui: ScreenGui,
+	holder: Frame,
+	content: CanvasGroup,
+	width: number,
+	height: number,
+	toLocal: (screen: Vector2) -> Vector2,
+	toScreen: (point: Vector2) -> Vector2,
+	stamp: (text: string, color: Color3?, sound: string?) -> (),
+	flash: (color: Color3?) -> (),
+	shake: (strength: number?) -> (),
+	onClose: (callback: () -> ()) -> (),
+	close: () -> (),
+}
+
+local function stroke(parent: GuiObject, thickness: number, color: Color3?): UIStroke
+	local s = Instance.new("UIStroke")
+	s.Thickness = thickness
+	s.Color = color or TaskPanel.OUTLINE
+	s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	s.LineJoinMode = Enum.LineJoinMode.Round
+	s.Parent = parent
+	return s
+end
+TaskPanel.stroke = stroke
+
+local function corner(parent: GuiObject, radius: UDim)
+	local c = Instance.new("UICorner")
+	c.CornerRadius = radius
+	c.Parent = parent
+end
+
+export type BoxProps = {
+	pos: Vector2,
+	size: Vector2,
+	color: Color3,
+	stroke: number?,
+	radius: number?, -- pixels ; -1 = arrondi complet
+	rotation: number?,
+	z: number?,
+	anchor: Vector2?,
+	transparency: number?,
+	name: string?,
+}
+
+-- Rectangle cerné (position du point d'ancrage, en pixels du contenu).
+function TaskPanel.box(parent: GuiObject, props: BoxProps): Frame
+	local f = Instance.new("Frame")
+	f.Name = props.name or "Box"
+	f.AnchorPoint = props.anchor or Vector2.new(0.5, 0.5)
+	f.Position = UDim2.fromOffset(props.pos.X, props.pos.Y)
+	f.Size = UDim2.fromOffset(props.size.X, props.size.Y)
+	f.BackgroundColor3 = props.color
+	f.BackgroundTransparency = props.transparency or 0
+	f.BorderSizePixel = 0
+	f.Rotation = props.rotation or 0
+	f.ZIndex = props.z or 2
+	if props.radius then
+		corner(f, if props.radius < 0 then UDim.new(1, 0) else UDim.new(0, props.radius))
+	end
+	if props.stroke and props.stroke > 0 then
+		stroke(f, props.stroke)
+	end
+	f.Parent = parent
+	return f
+end
+
+function TaskPanel.circle(parent: GuiObject, center: Vector2, diameter: number, color: Color3, outline: number?, z: number?): Frame
+	return TaskPanel.box(parent, { pos = center, size = Vector2.new(diameter, diameter), color = color, stroke = outline or 3, radius = -1, z = z })
+end
+
+-- Trait épais arrondi entre deux points.
+function TaskPanel.setLine(frame: Frame, a: Vector2, b: Vector2, thickness: number?)
+	local delta = b - a
+	local length = delta.Magnitude
+	frame.Position = UDim2.fromOffset((a.X + b.X) / 2, (a.Y + b.Y) / 2)
+	frame.Size = UDim2.fromOffset(length + (thickness or frame.Size.Y.Offset), thickness or frame.Size.Y.Offset)
+	frame.Rotation = math.deg(math.atan2(delta.Y, delta.X))
+end
+function TaskPanel.line(parent: GuiObject, a: Vector2, b: Vector2, thickness: number, color: Color3, outline: number?, z: number?): Frame
+	local f = TaskPanel.box(parent, { pos = a, size = Vector2.new(1, thickness), color = color, stroke = outline or 0, radius = -1, z = z })
+	TaskPanel.setLine(f, a, b, thickness)
+	return f
+end
+
+function TaskPanel.text(parent: GuiObject, text: string, pos: Vector2, size: Vector2, textSize: number, color: Color3?, z: number?): TextLabel
+	local t = Instance.new("TextLabel")
+	t.BackgroundTransparency = 1
+	t.AnchorPoint = Vector2.new(0.5, 0.5)
+	t.Position = UDim2.fromOffset(pos.X, pos.Y)
+	t.Size = UDim2.fromOffset(size.X, size.Y)
+	t.FontFace = TaskPanel.FONT
+	t.TextSize = textSize
+	t.TextColor3 = color or Color3.new(1, 1, 1)
+	t.TextStrokeColor3 = TaskPanel.OUTLINE
+	t.TextStrokeTransparency = 0
+	t.Text = text
+	t.ZIndex = z or 5
+	t.Parent = parent
+	return t
+end
+
+function TaskPanel.gradient(frame: GuiObject, top: Color3, bottom: Color3, rotation: number?)
+	local g = Instance.new("UIGradient")
+	g.Color = ColorSequence.new(top, bottom)
+	g.Rotation = rotation or 90
+	g.Parent = frame
+end
+
+-- Nom de la pièce sous un objet (sol de zone de Workspace.Office), pour la légende.
+local ZONE_NAMES = {
+	OpenSpace = "Open Space", Accueil = "Reception", Technique = "Facilities", ["Créatures"] = "Creature Care",
+	Direction = "Branch Management", ["Réunion"] = "Meeting", Laboratoire = "Laboratory", Pause = "Break Room",
+	RH = "People Office", Printing = "Printing", Stockage = "Supplies", Hall = "Hall",
+}
+function TaskPanel.zoneName(target: Instance?): string?
+	local office = Workspace:FindFirstChild("Office")
+	if not office or not target then
+		return nil
+	end
+	local position = if target:IsA("BasePart") then target.Position elseif target:IsA("Model") then target:GetPivot().Position else nil
+	if not position then
+		return nil
+	end
+	local floors = {}
+	for _, zone in office:GetChildren() do
+		if zone:IsA("Folder") then
+			local floor = zone:FindFirstChildWhichIsA("BasePart")
+			if floor then
+				table.insert(floors, floor)
+			end
+		end
+	end
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = floors
+	local hit = Workspace:Raycast(position + Vector3.new(0, 1, 0), Vector3.new(0, -30, 0), params)
+	local zone = hit and hit.Instance.Parent
+	return if zone then ZONE_NAMES[zone.Name] or zone.Name else nil
+end
+
+export type OpenProps = { width: number, height: number, caption: string?, screen: Color3? }
+
+function TaskPanel.open(props: OpenProps): Panel
+	local W, H = props.width, props.height
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "TaskPanel"
+	gui.ResetOnSpawn = false
+	gui.DisplayOrder = 40
+	gui.IgnoreGuiInset = false
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	gui.Parent = player:WaitForChild("PlayerGui")
+
+	local dim = Instance.new("Frame")
+	dim.Name = "Dim"
+	dim.Position = UDim2.fromOffset(0, -80)
+	dim.Size = UDim2.new(1, 0, 1, 160)
+	dim.BackgroundColor3 = Color3.new(0, 0, 0)
+	dim.BackgroundTransparency = 1
+	dim.BorderSizePixel = 0
+	dim.Parent = gui
+	TweenService:Create(dim, TweenInfo.new(0.2), { BackgroundTransparency = 0.45 }):Play()
+
+	local pad = 22
+	local holder = Instance.new("Frame")
+	holder.Name = "Holder"
+	holder.AnchorPoint = Vector2.new(0.5, 0.5)
+	holder.Position = UDim2.new(0.5, 0, 0.47, 0)
+	holder.Size = UDim2.fromOffset(W + pad * 2, H + pad * 2)
+	holder.BackgroundTransparency = 1
+	holder.Parent = gui
+	local scale = Instance.new("UIScale")
+	scale.Parent = holder
+	local function fit(): number
+		local viewport = (Workspace.CurrentCamera :: Camera).ViewportSize
+		return math.min(1.15, (viewport.Y - 190) / (H + pad * 2 + 50), (viewport.X - 60) / (W + pad * 2))
+	end
+
+	-- Cadre métal
+	local bezel = TaskPanel.box(holder, { name = "Bezel", pos = Vector2.new((W + pad * 2) / 2, (H + pad * 2) / 2), size = Vector2.new(W + pad * 2, H + pad * 2),
+		color = Color3.fromRGB(156, 160, 168), stroke = 5, radius = 24, z = 1 })
+	TaskPanel.gradient(bezel, Color3.fromRGB(196, 200, 206), Color3.fromRGB(112, 116, 124))
+	local inner = TaskPanel.box(holder, { name = "BezelInner", pos = Vector2.new((W + pad * 2) / 2, (H + pad * 2) / 2), size = Vector2.new(W + pad * 2 - 14, H + pad * 2 - 14),
+		color = Color3.fromRGB(132, 136, 144), stroke = 0, radius = 20, z = 1 })
+	TaskPanel.gradient(inner, Color3.fromRGB(150, 154, 162), Color3.fromRGB(120, 124, 132), 270)
+	for _, c in { Vector2.new(13, 13), Vector2.new(W + pad * 2 - 13, 13), Vector2.new(13, H + pad * 2 - 13), Vector2.new(W + pad * 2 - 13, H + pad * 2 - 13) } do
+		local screw = TaskPanel.circle(holder, c, 13, Color3.fromRGB(96, 100, 108), 2, 3)
+		TaskPanel.line(screw, Vector2.new(3, 6.5), Vector2.new(10, 6.5), 2, TaskPanel.OUTLINE, 0, 4)
+	end
+
+	-- CanvasGroup : découpe aussi les éléments tournés (ClipsDescendants ne le fait pas).
+	local content = Instance.new("CanvasGroup")
+	content.Name = "Screen"
+	content.Position = UDim2.fromOffset(pad, pad)
+	content.Size = UDim2.fromOffset(W, H)
+	content.BackgroundColor3 = props.screen or Color3.fromRGB(34, 36, 44)
+	content.BorderSizePixel = 0
+	content.ZIndex = 2
+	content.Parent = holder
+	corner(content, UDim.new(0, 12))
+	local screenFrame = TaskPanel.box(holder, { name = "ScreenOutline", pos = Vector2.new(pad, pad), anchor = Vector2.zero, size = Vector2.new(W, H),
+		color = Color3.new(), transparency = 1, stroke = 4, radius = 12, z = 3 })
+	screenFrame.Active = false
+	-- reflets diagonaux
+	for i, offset in { 0.18, 0.3 } do
+		local glare = TaskPanel.box(content, { name = "Glare", pos = Vector2.new(W * offset, H * 0.25), size = Vector2.new(if i == 1 then 40 else 18, H * 1.6),
+			color = Color3.new(1, 1, 1), transparency = 0.92, rotation = 35, z = 60 })
+		glare.Active = false
+	end
+
+	-- Bouton fermer
+	local close = Instance.new("TextButton")
+	close.Name = "Close"
+	close.Text = ""
+	close.AutoButtonColor = false
+	close.AnchorPoint = Vector2.new(0.5, 0.5)
+	close.Position = UDim2.fromOffset(8, 8)
+	close.Size = UDim2.fromOffset(62, 62)
+	close.BackgroundColor3 = Color3.fromRGB(240, 240, 244)
+	close.ZIndex = 80
+	close.Parent = holder
+	corner(close, UDim.new(1, 0))
+	stroke(close, 5)
+	for _, angle in { 45, -45 } do
+		local bar = TaskPanel.box(close, { pos = Vector2.new(31, 31), size = Vector2.new(34, 8), color = TaskPanel.OUTLINE, radius = -1, rotation = angle, z = 81 })
+		bar.Active = false
+	end
+	local closeScale = Instance.new("UIScale")
+	closeScale.Parent = close
+	close.MouseEnter:Connect(function() TweenService:Create(closeScale, TweenInfo.new(0.1), { Scale = 1.1 }):Play() end)
+	close.MouseLeave:Connect(function() TweenService:Create(closeScale, TweenInfo.new(0.1), { Scale = 1 }):Play() end)
+
+	if props.caption then
+		local caption = TaskPanel.text(holder, props.caption, Vector2.new((W + pad * 2) / 2, H + pad * 2 + 34), Vector2.new(W, 46), 38, nil, 5)
+		caption.Name = "Caption"
+	end
+
+	-- Ouverture : rebond
+	local target = fit()
+	scale.Scale = target * 0.55
+	TweenService:Create(scale, TweenInfo.new(0.32, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = target }):Play()
+	Assets.play("panelOpen", nil, 0.45)
+	local resize = (Workspace.CurrentCamera :: Camera):GetPropertyChangedSignal("ViewportSize"):Connect(function()
+		scale.Scale = fit()
+	end)
+
+	local closeCallbacks: { () -> () } = {}
+	close.Activated:Connect(function()
+		Assets.play("snap", nil, 0.5)
+		for _, callback in closeCallbacks do
+			task.spawn(callback)
+		end
+	end)
+
+	local closing = false
+	local panel: Panel
+	panel = {
+		gui = gui,
+		holder = holder,
+		content = content,
+		width = W,
+		height = H,
+		toLocal = function(screen)
+			local factor = content.AbsoluteSize.X / W
+			if factor <= 0 then
+				return Vector2.zero
+			end
+			return (screen - content.AbsolutePosition) / factor
+		end,
+		toScreen = function(point)
+			local factor = content.AbsoluteSize.X / W
+			return content.AbsolutePosition + point * factor
+		end,
+		stamp = function(text, color, sound)
+			local label = TaskPanel.text(content, text, Vector2.new(W / 2, H / 2), Vector2.new(W, 110), 64, color or Color3.fromRGB(110, 236, 120), 90)
+			label.Rotation = -8
+			local s = Instance.new("UIScale")
+			s.Scale = 2.4
+			s.Parent = label
+			label.TextTransparency = 1
+			label.TextStrokeTransparency = 1
+			TweenService:Create(s, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+			TweenService:Create(label, TweenInfo.new(0.15), { TextTransparency = 0, TextStrokeTransparency = 0 }):Play()
+			Assets.play(sound or "taskDone", nil, 0.6)
+		end,
+		flash = function(color)
+			local f = TaskPanel.box(content, { pos = Vector2.new(W / 2, H / 2), size = Vector2.new(W, H), color = color or Color3.new(1, 1, 1), transparency = 0.3, z = 70 })
+			TweenService:Create(f, TweenInfo.new(0.35), { BackgroundTransparency = 1 }):Play()
+			task.delay(0.4, function() f:Destroy() end)
+		end,
+		shake = function(strength)
+			local s = strength or 6
+			task.spawn(function()
+				for i = 1, 6 do
+					holder.Position = UDim2.new(0.5, math.random(-s, s), 0.47, math.random(-s, s))
+					task.wait(0.03)
+				end
+				holder.Position = UDim2.new(0.5, 0, 0.47, 0)
+			end)
+		end,
+		onClose = function(callback)
+			table.insert(closeCallbacks, callback)
+		end,
+		close = function()
+			if closing then
+				return
+			end
+			closing = true
+			resize:Disconnect()
+			Assets.play("panelClose", nil, 0.35)
+			TweenService:Create(holder, TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Position = UDim2.new(0.5, 0, 1.4, 0) }):Play()
+			TweenService:Create(dim, TweenInfo.new(0.22), { BackgroundTransparency = 1 }):Play()
+			task.delay(0.25, function()
+				gui:Destroy()
+			end)
+		end,
+	}
+	return panel
+end
+
+return TaskPanel

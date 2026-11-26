@@ -1,256 +1,213 @@
 --!strict
--- Mini-jeu « réacteur » :
--- 1. La porte de l'armoire s'ouvre.
--- 2. Tirer chaque fil de couleur (à gauche) jusqu'à la borne de même couleur
---    (à droite). Un mauvais branchement fait des étincelles et le fil revient.
--- 3. Abaisser le grand levier pour relancer le réacteur.
+-- Restore Power, en panneau 2D façon Among Us : boîtier électrique, quatre fils
+-- de couleur à gauche, quatre bornes mélangées à droite. Glisser chaque fil
+-- jusqu'à la borne de sa couleur (étincelles), puis abaisser le levier.
+-- Le serveur vérifie les branchements et le levier.
 
+local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local Pointer = require(script.Parent.Pointer)
-
-local WIRE_COLORS = { "Red", "Blue", "Yellow", "Green" }
-local PALETTE = {
-	Red = Color3.fromRGB(217, 52, 43),
-	Blue = Color3.fromRGB(47, 111, 214),
-	Yellow = Color3.fromRGB(232, 194, 48),
-	Green = Color3.fromRGB(59, 165, 82),
-}
+local TaskPanel = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("TaskPanel")) :: any
 
 local Module = {}
+Module.mode = "panel"
 
-local function wirePart(color: Color3): Part
-	local p = Instance.new("Part")
-	p.Name = "LiveWire"
-	p.Shape = Enum.PartType.Cylinder
-	p.Color = color
-	p.Material = Enum.Material.SmoothPlastic
-	p.Anchored = true
-	p.CanCollide = false
-	p.CanQuery = false
-	p.CanTouch = false
-	p.CastShadow = false
-	return p
-end
-
-local function stretch(wire: BasePart, from: Vector3, to: Vector3)
-	local length = math.max((to - from).Magnitude, 0.05)
-	wire.Size = Vector3.new(length, 0.18, 0.18)
-	wire.CFrame = CFrame.lookAt((from + to) / 2, to) * CFrame.Angles(0, math.rad(90), 0)
-end
-
-local function sparks(at: BasePart, color: Color3)
-	local emitter = Instance.new("ParticleEmitter")
-	emitter.Texture = "rbxasset://textures/particles/sparkles_main.dds"
-	emitter.Color = ColorSequence.new(color)
-	emitter.LightEmission = 1
-	emitter.Size = NumberSequence.new(0.25, 0)
-	emitter.Lifetime = NumberRange.new(0.2, 0.45)
-	emitter.Speed = NumberRange.new(4, 9)
-	emitter.SpreadAngle = Vector2.new(180, 180)
-	emitter.Rate = 0
-	emitter.Parent = at
-	emitter:Emit(18)
-	task.delay(1, function()
-		emitter:Destroy()
-	end)
-end
+local W, H = 600, 600
+local WIRE_COLORS = { "Red", "Blue", "Yellow", "Green" }
+local PALETTE = {
+	Red = Color3.fromRGB(230, 40, 40),
+	Blue = Color3.fromRGB(40, 90, 230),
+	Yellow = Color3.fromRGB(250, 220, 40),
+	Green = Color3.fromRGB(60, 200, 80),
+}
+local ROWS = { 110, 200, 290, 380 }
+local LEFT_X, RIGHT_X = 70, W - 70
 
 function Module.start(ctx: any)
-	local model: Model = ctx.model
-	local base = model:GetPivot()
-	local wiresFolder = model:FindFirstChild("Wires")
-	local door = model:FindFirstChild("Door") :: Model?
-	local lever = model:FindFirstChild("Lever") :: Model?
-	assert(wiresFolder and door and lever, "Armoire du réacteur incomplète")
+	local caption = TaskPanel.zoneName(ctx.model) or "Facilities"
+	local panel = TaskPanel.open({ width = W, height = H, caption = caption, screen = Color3.fromRGB(24, 24, 28) })
+	panel.onClose(ctx.close)
+	local content = panel.content
 	local sockets: { string } = ctx.payload.sockets
-	local planeOrigin = base.Position + base.LookVector * 0.45
 
-	-- Lampe de travail locale : l'armoire reste lisible même pendant la panne.
-	local workLight = Instance.new("Part")
-	workLight.Name = "WorkLight"
-	workLight.Anchored = true
-	workLight.CanCollide = false
-	workLight.CanQuery = false
-	workLight.Transparency = 1
-	workLight.Size = Vector3.one * 0.2
-	workLight.CFrame = base * CFrame.new(0, 3.2, -1.6)
-	local lamp = Instance.new("SpotLight")
-	lamp.Face = Enum.NormalId.Bottom
-	lamp.Angle = 100
-	lamp.Range = 9
-	lamp.Brightness = 2.2
-	lamp.Color = Color3.fromRGB(255, 214, 160)
-	lamp.Parent = workLight
-	workLight.Parent = model
-
-	-- 1. Ouverture de la porte (locale).
-	local doorRest = door:GetPivot()
-	local doorAngle = Instance.new("NumberValue")
-	local doorLink = doorAngle.Changed:Connect(function(value)
-		door:PivotTo(doorRest * CFrame.Angles(0, math.rad(value), 0))
-	end)
-	TweenService:Create(doorAngle, TweenInfo.new(0.6, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Value = -105 }):Play()
-	ctx.sound("door", 0.5)
-
-	local stubs: { BasePart } = {}
-	local socketParts: { BasePart } = {}
-	for i = 1, 4 do
-		stubs[i] = wiresFolder:FindFirstChild("Stub" .. i) :: BasePart
-		socketParts[i] = wiresFolder:FindFirstChild("Socket" .. i) :: BasePart
+	-- fond du boîtier : faisceaux de câbles en vrac
+	local back = TaskPanel.box(content, { pos = Vector2.new(W / 2, 250), size = Vector2.new(W - 120, 440), color = Color3.fromRGB(34, 34, 38), stroke = 3, z = 1 })
+	TaskPanel.gradient(back, Color3.fromRGB(44, 44, 50), Color3.fromRGB(22, 22, 26))
+	for i = 1, 7 do
+		local x = 120 + i * 50
+		local cable = TaskPanel.box(content, { pos = Vector2.new(x, 250), size = Vector2.new(14, 440), color = ({ Color3.fromRGB(120, 30, 30), Color3.fromRGB(30, 40, 110), Color3.fromRGB(120, 100, 20) })[i % 3 + 1],
+			transparency = 0.5, radius = -1, rotation = (i % 2) * 6 - 3, z = 2 })
+		cable.Active = false
+	end
+	-- montants latéraux avec repères jaunes
+	for _, x in { LEFT_X - 30, RIGHT_X + 30 } do
+		TaskPanel.box(content, { pos = Vector2.new(x, 250), size = Vector2.new(40, 460), color = Color3.fromRGB(70, 72, 80), stroke = 3, z = 3 })
+	end
+	-- bande de danger en bas
+	for k = 0, 14 do
+		local stripe = TaskPanel.box(content, { pos = Vector2.new(k * 44, 495), size = Vector2.new(22, 60), color = if k % 2 == 0 then Color3.fromRGB(240, 200, 40) else Color3.fromRGB(20, 20, 20), rotation = 30, z = 3 })
+		stripe.Active = false
 	end
 
-	local connections: { [number]: number } = {}
-	local liveWires: { BasePart } = {}
-	local dragging: number? = nil
-	local dragWire: BasePart? = nil
-	local leverDragging = false
-	local leverStartY = 0
-	local leverAngle = 0
-	local leverRest = lever:GetPivot()
+	type Wire = { color: string, start: Vector2, line: Frame, tip: Frame, socket: number? }
+	local wires: { Wire } = {}
+	local socketFrames: { Frame } = {}
+	local lamps: { Frame } = {}
+	for i, row in ROWS do
+		-- borne de droite
+		local name = sockets[i]
+		TaskPanel.box(content, { pos = Vector2.new(RIGHT_X + 30, row - 26), size = Vector2.new(36, 12), color = Color3.fromRGB(240, 200, 40), stroke = 2, z = 4 })
+		local socket = TaskPanel.box(content, { pos = Vector2.new(RIGHT_X + 10, row), size = Vector2.new(70, 30), color = PALETTE[name] or Color3.new(1, 1, 1), stroke = 3, radius = 6, z = 5 })
+		socketFrames[i] = socket
+		local lamp = TaskPanel.circle(content, Vector2.new(RIGHT_X - 40, row), 16, Color3.fromRGB(60, 60, 64), 2, 6)
+		lamps[i] = lamp
+		-- fil de gauche
+		local color = WIRE_COLORS[i]
+		TaskPanel.box(content, { pos = Vector2.new(LEFT_X - 30, row - 26), size = Vector2.new(36, 12), color = Color3.fromRGB(240, 200, 40), stroke = 2, z = 4 })
+		local start = Vector2.new(LEFT_X, row)
+		TaskPanel.box(content, { pos = Vector2.new(LEFT_X - 10, row), size = Vector2.new(70, 30), color = PALETTE[color], stroke = 3, radius = 6, z = 5 })
+		local line = TaskPanel.line(content, start, start + Vector2.new(30, 0), 22, PALETTE[color], 3, 7)
+		local tip = TaskPanel.box(content, { pos = start + Vector2.new(30, 0), size = Vector2.new(26, 26), color = Color3.fromRGB(200, 120, 60), stroke = 3, radius = 6, z = 8 })
+		wires[i] = { color = color, start = start, line = line, tip = tip, socket = nil }
+	end
+
+	-- levier
+	local slot = TaskPanel.box(content, { pos = Vector2.new(W / 2, 540), size = Vector2.new(30, 90), color = Color3.fromRGB(16, 16, 18), stroke = 3, radius = 10, z = 10 })
+	local _ = slot
+	local LEVER_TOP, LEVER_BOTTOM = 504, 578
+	local knob = TaskPanel.box(content, { pos = Vector2.new(W / 2, LEVER_TOP), size = Vector2.new(78, 34), color = Color3.fromRGB(200, 40, 40), stroke = 4, radius = 10, z = 12 })
+	local leverLabel = TaskPanel.text(content, "LEVER", Vector2.new(W / 2 + 90, 540), Vector2.new(100, 24), 20, Color3.fromRGB(200, 200, 200), 12)
+	local hint = TaskPanel.text(content, "Connect each wire to the matching color", Vector2.new(W / 2, 34), Vector2.new(W - 60, 34), 24, nil, 50)
+
+	local function allConnected(): boolean
+		for _, wire in wires do
+			if not wire.socket then return false end
+		end
+		return true
+	end
+	local function drawWire(wire: Wire, to: Vector2)
+		TaskPanel.setLine(wire.line, wire.start, to, 22)
+		wire.tip.Position = UDim2.fromOffset(to.X, to.Y)
+	end
+	for _, wire in wires do
+		drawWire(wire, wire.start + Vector2.new(34, 0))
+	end
+	local function spark(at: Vector2)
+		for _ = 1, 8 do
+			local s = TaskPanel.box(content, { pos = at, size = Vector2.new(6, 14), color = Color3.fromRGB(255, 240, 120), radius = -1, rotation = math.random(0, 360), z = 30 })
+			local dir = Vector2.new(math.random(-60, 60), math.random(-60, 60))
+			TweenService:Create(s, TweenInfo.new(0.25), { Position = UDim2.fromOffset(at.X + dir.X, at.Y + dir.Y), BackgroundTransparency = 1 }):Play()
+			task.delay(0.3, function() s:Destroy() end)
+		end
+	end
+
+	local openedAt = os.clock()
+	local confirmed = false
+	local held: Wire? = nil
+	local leverHeld = false
+	local leverY = LEVER_TOP
 	local submitted = false
-
-	local function connectedCount(): number
-		local count = 0
-		for _ in connections do
-			count += 1
-		end
-		return count
-	end
-
-	local function updateHint()
-		local count = connectedCount()
-		if count < 4 then
-			ctx.hint(`Relie chaque fil à la borne de sa couleur ({count}/4).`)
-			ctx.progress(count / 5)
-		else
-			ctx.hint("Tous les fils sont branchés : abaisse le levier rouge !")
-			ctx.progress(0.8 + leverAngle / 85 * 0.2)
-		end
-	end
-
-	local function tip(stub: BasePart): Vector3
-		return stub.Position + base.LookVector * 0.45
-	end
-
-	local stopListening = Pointer.listen({
-		down = function(position)
-			local targets: { Instance } = {}
-			for i, stub in stubs do
-				if not connections[i] then
-					table.insert(targets, stub)
-				end
-			end
-			if connectedCount() == 4 then
-				table.insert(targets, lever)
-			end
-			local hit = Pointer.hit(ctx.camera, position, targets)
-			if not hit then
+	local stop = Pointer.listen({
+		down = function(screen)
+			local px = panel.toLocal(screen)
+			if allConnected() and (px - Vector2.new(W / 2, leverY)).Magnitude < 60 and not submitted then
+				leverHeld = true
+				ctx.sound("wireGrab", 0.4)
 				return
 			end
-			if hit:IsDescendantOf(lever) then
-				leverDragging = true
-				leverStartY = position.Y
-				return
-			end
-			for i, stub in stubs do
-				if hit == stub then
-					dragging = i
-					local color = PALETTE[WIRE_COLORS[i]]
-					local wire = wirePart(color)
-					wire.Parent = model
-					dragWire = wire
-					stretch(wire, tip(stub), tip(stub))
+			for _, wire in wires do
+				if not wire.socket and (px - wire.start).Magnitude < 70 then
+					held = wire
 					ctx.sound("wireGrab", 0.4)
+					drawWire(wire, px)
+					return
 				end
 			end
 		end,
-		move = function(position)
-			if leverDragging then
-				leverAngle = math.clamp((position.Y - leverStartY) / 3, 0, 85)
-				lever:PivotTo(leverRest * CFrame.Angles(-math.rad(leverAngle), 0, 0))
-				updateHint()
-				return
-			end
-			local index, wire = dragging, dragWire
-			if index and wire then
-				local point = Pointer.onPlane(ctx.camera, position, planeOrigin, base.LookVector)
-				if point then
-					stretch(wire, tip(stubs[index]), point)
-				end
+		move = function(screen)
+			local px = panel.toLocal(screen)
+			if held then
+				drawWire(held, px)
+			elseif leverHeld then
+				leverY = math.clamp(px.Y, LEVER_TOP, LEVER_BOTTOM)
+				knob.Position = UDim2.fromOffset(W / 2, leverY)
 			end
 		end,
-		up = function(position)
-			if leverDragging then
-				leverDragging = false
-				if leverAngle >= 75 and not submitted then
+		up = function(screen)
+			local px = panel.toLocal(screen)
+			local wire = held
+			held = nil
+			if wire then
+				local target: number? = nil
+				for i, row in ROWS do
+					if (px - Vector2.new(RIGHT_X, row)).Magnitude < 60 then
+						target = i
+					end
+				end
+				local taken = false
+				for _, other in wires do
+					if other.socket == target then taken = true end
+				end
+				if target and not taken and sockets[target] == wire.color then
+					wire.socket = target
+					drawWire(wire, Vector2.new(RIGHT_X - 20, ROWS[target]))
+					lamps[target].BackgroundColor3 = Color3.fromRGB(120, 255, 120)
+					ctx.sound("wireConnect", 0.5)
+					spark(Vector2.new(RIGHT_X - 20, ROWS[target]))
+					if allConnected() then
+						hint.Text = "Pull the lever down!"
+						knob.BackgroundColor3 = Color3.fromRGB(80, 200, 90)
+						ctx.sound("toggle", 0.5)
+					end
+				else
+					if target then
+						ctx.sound("wireWrong", 0.5)
+						panel.shake(5)
+						spark(px)
+					end
+					drawWire(wire, wire.start + Vector2.new(34, 0))
+				end
+			elseif leverHeld then
+				leverHeld = false
+				if leverY >= LEVER_BOTTOM - 6 and allConnected() and not submitted then
 					submitted = true
 					ctx.sound("lever", 0.7)
-					ctx.submit({ connections = connections, lever = true })
+					local connections = {}
+					for i, w in wires do
+						connections[i] = w.socket
+					end
+					-- le serveur exige au moins 3 s de geste : on attend si besoin
+					task.delay(math.max(0, 3.2 - (os.clock() - openedAt)), function()
+						ctx.submit({ connections = connections, lever = true })
+					end)
 				else
-					leverAngle = 0
-					lever:PivotTo(leverRest)
-					updateHint()
-				end
-				return
-			end
-			local index, wire = dragging, dragWire
-			dragging, dragWire = nil, nil
-			if not index or not wire then
-				return
-			end
-			local point = Pointer.onPlane(ctx.camera, position, planeOrigin, base.LookVector)
-			local target: number? = nil
-			if point then
-				for socketIndex, socket in socketParts do
-					local free = true
-					for _, used in connections do
-						if used == socketIndex then
-							free = false
-						end
-					end
-					if free and (socket.Position - point).Magnitude < 0.75 then
-						target = socketIndex
-					end
+					leverY = LEVER_TOP
+					TweenService:Create(knob, TweenInfo.new(0.15, Enum.EasingStyle.Back), { Position = UDim2.fromOffset(W / 2, LEVER_TOP) }):Play()
 				end
 			end
-			if target and sockets[target] == WIRE_COLORS[index] then
-				connections[index] = target
-				stretch(wire, tip(stubs[index]), socketParts[target].Position + base.LookVector * 0.15)
-				table.insert(liveWires, wire)
-				sparks(socketParts[target], PALETTE[WIRE_COLORS[index]])
-				ctx.sound("wireConnect", 0.45)
-			else
-				if target then
-					sparks(socketParts[target], Color3.new(1, 0.8, 0.4))
-					ctx.sound("wireWrong", 0.45)
-				end
-				wire:Destroy()
-			end
-			updateHint()
 		end,
 	})
-
-	updateHint()
+	local blink = RunService.Heartbeat:Connect(function()
+		leverLabel.TextTransparency = if allConnected() and not submitted then (math.sin(os.clock() * 8) + 1) / 3 else 0
+	end)
 
 	return {
+		finishDelay = 1.3,
+		confirm = function()
+			confirmed = true
+			hint.Text = ""
+			ctx.sound("powerUp", 0.6)
+			panel.flash(Color3.fromRGB(255, 250, 200))
+			for _, lamp in lamps do
+				lamp.BackgroundColor3 = Color3.fromRGB(255, 255, 160)
+			end
+			panel.stamp("POWER RESTORED!")
+		end,
 		stop = function()
-			stopListening()
-			if dragWire then
-				dragWire:Destroy()
-			end
-			for _, wire in liveWires do
-				wire:Destroy()
-			end
-			lever:PivotTo(leverRest)
-			workLight:Destroy()
-			local close = TweenService:Create(doorAngle, TweenInfo.new(0.4), { Value = 0 })
-			close:Play()
-			close.Completed:Once(function()
-				doorLink:Disconnect()
-				doorAngle:Destroy()
-				door:PivotTo(doorRest)
-			end)
+			stop()
+			blink:Disconnect()
+			panel.close()
 		end,
 	}
 end

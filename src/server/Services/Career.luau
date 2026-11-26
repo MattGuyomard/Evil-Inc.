@@ -110,33 +110,24 @@ end
 
 -- Ajoute de l'XP et applique les promotions. L'XP restante est reportée.
 -- Atteindre le premier rang d'un département envoie une proposition d'affectation.
-function Career.addXP(player: Player, amount: number, reason: string): boolean
-	amount = math.floor(amount)
-	if amount <= 0 then
-		return false
+function Career.applyXP(data: PlayerData.Data, amount: number)
+	data.XP += amount
+	while data.Rank < Ranks.MAX_RANK and data.XP >= Ranks.xpToNext(data.Rank) do
+		data.XP -= Ranks.xpToNext(data.Rank)
+		data.Rank += 1
 	end
-	local oldRank, newRank, xp = 0, 0, 0
-	local ok = PlayerData.update(player, function(data)
-		oldRank = data.Rank
-		data.XP += amount
-		while data.Rank < Ranks.MAX_RANK and data.XP >= Ranks.xpToNext(data.Rank) do
-			data.XP -= Ranks.xpToNext(data.Rank)
-			data.Rank += 1
-		end
-		if data.Rank >= Ranks.MAX_RANK then
-			data.XP = 0
-		end
-		newRank, xp = data.Rank, data.XP
-	end)
-	if not ok then
-		return false
+	if data.Rank >= Ranks.MAX_RANK then
+		data.XP = 0
 	end
+end
+
+function Career.notifyXP(player: Player, oldRank: number, newRank: number, xp: number, amount: number, reason: string)
 	GameEvents.XPChanged:Fire(player, xp, amount, reason)
 	if newRank ~= oldRank then
 		GameEvents.RankChanged:Fire(player, newRank, oldRank)
 		local data = PlayerData.get(player)
 		local shown = Career.displayedRank(newRank, data and data.Department)
-		Notify.send(player, "rank", `Promotion ! Rang {newRank} — {shown.title}`)
+		Notify.send(player, "rank", `Promotion! Rank {newRank} — {shown.title}`)
 		for rank = oldRank + 1, newRank do
 			local unlocked = Ranks.departmentStartingAt(rank)
 			if unlocked then
@@ -144,7 +135,22 @@ function Career.addXP(player: Player, amount: number, reason: string): boolean
 			end
 		end
 	end
-	return true
+end
+
+function Career.addXP(player: Player, amount: number, reason: string): boolean
+	amount = math.floor(amount)
+	local data = PlayerData.get(player)
+	if amount <= 0 or not data then
+		return false
+	end
+	local oldRank = data.Rank
+	local ok = PlayerData.update(player, function(profile)
+		Career.applyXP(profile, amount)
+	end)
+	if ok then
+		Career.notifyXP(player, oldRank, data.Rank, data.XP, amount, reason)
+	end
+	return ok
 end
 
 -- Change le département d'affectation s'il est débloqué.

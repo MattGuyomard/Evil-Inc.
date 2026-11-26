@@ -162,7 +162,7 @@ function Module.start()
 		text.Size = UDim2.new(1, -24, 0, 31)
 	end
 
-	cardTitle(jobs, "Travaux débloqués")
+	cardTitle(jobs, "Unlocked jobs")
 	cardTitle(scores, "Top 5")
 	local taskRow = label(jobs, "AvailableWork", "", 14, ink)
 	taskRow.Position = UDim2.fromOffset(12, 40)
@@ -240,11 +240,11 @@ function Module.start()
 		local version = requestVersion
 		local department = departments[selected]
 		if department.name ~= "Facilities" then
-			scoreStatus.Text = "Aucun travail terminé"
+			scoreStatus.Text = "No jobs completed yet"
 			showRows({})
 			return
 		end
-		scoreStatus.Text = "Chargement…"
+		scoreStatus.Text = "Loading…"
 		task.spawn(function()
 			local ok, rows, scope = pcall(query.InvokeServer, query, department.name)
 			if ok and scope == "busy" then
@@ -254,16 +254,16 @@ function Module.start()
 			end
 			if version ~= requestVersion or not overlay.Visible then return end
 			if not ok or not rows then
-				scoreStatus.Text = "Classement indisponible"
+				scoreStatus.Text = "Leaderboard unavailable"
 				return
 			end
 			showRows(rows)
 			if scope == "session" or scope == "fallback" then
-				scoreStatus.Text = if #rows == 0 then "Session · aucun score" else "Classement de la session"
+				scoreStatus.Text = if #rows == 0 then "Session · no scores" else "Session leaderboard"
 			elseif scope == "delayed" then
-				scoreStatus.Text = "Classement global · mise à jour en attente"
+				scoreStatus.Text = "Global leaderboard · update pending"
 			else
-				scoreStatus.Text = if #rows == 0 then "Global · aucun score" else "Classement global"
+				scoreStatus.Text = if #rows == 0 then "Global · no scores" else "Global leaderboard"
 			end
 		end)
 	end
@@ -278,20 +278,20 @@ function Module.start()
 		local lines = {}
 		for _, definition in TaskCatalog.forDepartment(department.id) do
 			local lock = if rank >= definition.minRank then "" else "  🔒"
-			table.insert(lines, `• {definition.name} — rang {definition.minRank}{lock}`)
+			table.insert(lines, `• {definition.name} — rank {definition.minRank}{lock}`)
 		end
-		taskRow.Text = if #lines > 0 then table.concat(lines, "\n") else "Aucun travail pour l'instant."
+		taskRow.Text = if #lines > 0 then table.concat(lines, "\n") else "No jobs yet."
 		local current = player:GetAttribute("Department")
 		if current == department.id then
-			assign.Text = "Affectation actuelle"
+			assign.Text = "Current assignment"
 			assign.BackgroundColor3 = muted
 			assign.AutoButtonColor = false
 		elseif rank >= department.firstRank then
-			assign.Text = "Rejoindre ce département"
+			assign.Text = "Join this department"
 			assign.BackgroundColor3 = ink
 			assign.AutoButtonColor = true
 		else
-			assign.Text = `🔒 Rang {department.firstRank} requis`
+			assign.Text = `🔒 Rank {department.firstRank} required`
 			assign.BackgroundColor3 = muted
 			assign.AutoButtonColor = false
 		end

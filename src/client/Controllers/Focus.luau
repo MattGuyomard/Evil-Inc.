@@ -28,14 +28,21 @@ export type Context = {
 	hint: (text: string) -> (),
 	progress: (value: number) -> (),
 	submit: (result: any) -> (),
-	sound: (role: string, volume: number?, pitch: number?) -> Sound?,
+	input: (value: any) -> (),
+	sample: (value: any) -> (),
+	sound: (role: string, volume: number?, pitch: number?, length: number?) -> Sound?,
+	close: () -> (),
 }
-export type Minigame = { stop: () -> () }
+export type Minigame = { stop: () -> (), confirm: ((stage: boolean?) -> ())?, sync: ((any) -> ())?, finishDelay: number? }
 
 type Active = {
 	key: string,
 	taskId: string,
 	minigame: Minigame?,
+	confirmed: boolean?,
+	panel: boolean, -- panneau 2D (pas de caméra ni de carte de consigne)
+	inputs: { any },
+	sample: any,
 	cameraType: Enum.CameraType,
 	cameraCFrame: CFrame,
 	fov: number,
@@ -121,6 +128,13 @@ function Module.start()
 				state.minigame.stop()
 			end
 			gui.Enabled = false
+			if state.panel then
+				if active == nil then
+					ProximityPromptService.Enabled = true
+					freeze(false)
+				end
+				return
+			end
 			local camera = workspace.CurrentCamera
 			local back = TweenService:Create(camera, CAMERA_TWEEN, { CFrame = state.cameraCFrame, FieldOfView = state.fov })
 			back:Play()
@@ -150,6 +164,25 @@ function Module.start()
 
 	quit.Activated:Connect(cancel)
 
+	local sinceSend = 0
+	RunService.Heartbeat:Connect(function(dt)
+		sinceSend += dt
+		local state = active
+		if not state or state.confirmed or sinceSend < 0.05 then
+			return
+		end
+		sinceSend = 0
+		local inputs = state.inputs
+		if #inputs > 0 then
+			state.inputs = {}
+			state.sample = nil
+			action:FireServer(state.key, inputs)
+		elseif state.sample ~= nil then
+			action:FireServer(state.key, { state.sample })
+			state.sample = nil
+		end
+	end)
+
 	prompt.OnClientEvent:Connect(function(kind: string, key: string, gesture: string?, taskId: string?, payload: any)
 		local state = active
 		if kind == "close" then
@@ -157,11 +190,34 @@ function Module.start()
 				leave(state)
 			end
 			return
-		elseif kind == "done" then
+		elseif kind == "state" then
+			local sync = state and state.key == key and not state.confirmed and state.minigame and state.minigame.sync
+			if sync then
+				sync(payload)
+			end
+			return
+		elseif kind == "stageDone" then
 			if state and state.key == key then
-				taskBar.done()
-				Assets.play("success", nil, 0.5)
-				leave(state, 0.9)
+				state.confirmed = true
+				local minigame = state.minigame
+				if minigame and minigame.confirm then
+					task.spawn(minigame.confirm, true)
+				end
+				leave(state, if minigame and state.panel then minigame.finishDelay or 0.9 else nil)
+			end
+			return
+		elseif kind == "done" then
+			if state and state.key == key and not state.confirmed then
+				state.confirmed = true
+				local minigame = state.minigame
+				if minigame and minigame.confirm then
+					task.spawn(minigame.confirm)
+				end
+				if not state.panel then
+					taskBar.done()
+					Assets.play("success", nil, 0.5)
+				end
+				leave(state, if minigame then minigame.finishDelay or 0.9 else 0.9)
 			end
 			return
 		end
@@ -179,10 +235,19 @@ function Module.start()
 		end
 
 		local camera = workspace.CurrentCamera
+		local okModule, loaded = pcall(require, module)
+		if not okModule then
+			warn("[Focus] mini-jeu", gesture, loaded)
+			return
+		end
+		local panelMode = (loaded :: any).mode == "panel"
 		local newState: Active = {
 			key = key,
 			taskId = taskId,
+			panel = panelMode,
 			minigame = nil,
+			inputs = {},
+			sample = nil,
 			cameraType = camera.CameraType,
 			cameraCFrame = camera.CFrame,
 			fov = camera.FieldOfView,
@@ -192,31 +257,39 @@ function Module.start()
 		active = newState
 		ProximityPromptService.Enabled = false
 		freeze(true)
-		setAvatarHidden(newState, true)
+		if not panelMode then
+			setAvatarHidden(newState, true)
+		end
 
-		-- Caméra face à l'objet, à la distance définie par l'attribut FocusDistance.
-		local pivot = model:GetPivot()
-		local distance = model:GetAttribute("FocusDistance")
-		local eye = pivot.Position + pivot.LookVector * (if typeof(distance) == "number" then distance else 7)
-		local target = CFrame.lookAt(eye, pivot.Position)
-		camera.CameraType = Enum.CameraType.Scriptable
-		TweenService:Create(camera, CAMERA_TWEEN, { CFrame = target, FieldOfView = 50 }):Play()
-		-- Une téléportation ou le script de caméra par défaut peuvent reprendre la main :
-		-- après la transition, le cadrage est maintenu tant que le focus est actif.
-		task.delay(CAMERA_TWEEN.Time, function()
-			while active == newState do
-				if camera.CameraType ~= Enum.CameraType.Scriptable then
-					camera.CameraType = Enum.CameraType.Scriptable
+		if not panelMode then
+			-- Caméra face à l'objet, à la distance définie par l'attribut FocusDistance.
+			local pivot = model:GetPivot()
+			local distance = model:GetAttribute("FocusDistance")
+			local lift = if typeof(payload.cameraLift) == "number" then payload.cameraLift else 0
+			local eye = pivot.Position + pivot.LookVector * (if typeof(distance) == "number" then distance else 7)
+				+ Vector3.yAxis * lift
+			local target = if typeof(payload.camera) == "CFrame" then payload.camera else CFrame.lookAt(eye, pivot.Position)
+			local focusFov = if typeof(payload.focusFov) == "number" then payload.focusFov else 50
+			camera.CameraType = Enum.CameraType.Scriptable
+			TweenService:Create(camera, CAMERA_TWEEN, { CFrame = target, FieldOfView = focusFov }):Play()
+			-- Une téléportation ou le script de caméra par défaut peuvent reprendre la main :
+			-- après la transition, le cadrage est maintenu tant que le focus est actif.
+			task.delay(CAMERA_TWEEN.Time, function()
+				while active == newState do
+					if camera.CameraType ~= Enum.CameraType.Scriptable then
+						camera.CameraType = Enum.CameraType.Scriptable
+					end
+					camera.CFrame = target
+					camera.FieldOfView = focusFov
+					RunService.RenderStepped:Wait()
 				end
-				camera.CFrame = target
-				camera.FieldOfView = 50
-				RunService.RenderStepped:Wait()
-			end
-		end)
-		Assets.play("focusIn", nil, 0.3)
+			end)
+			Assets.play("focusIn", nil, 0.3)
+		end
 
+		taskBar.card.Position = UDim2.new(0.5, 0, 1, if payload.compact then -10 else -56)
 		taskBar.set(definition.name, Assets.image(Assets.Icons[definition.icon] or ""), definition.description)
-		gui.Enabled = true
+		gui.Enabled = not panelMode
 		ContextActionService:BindActionAtPriority(EXIT_ACTION, function(_, inputState)
 			if inputState == Enum.UserInputState.Begin then
 				cancel()
@@ -236,14 +309,30 @@ function Module.start()
 					action:FireServer(key, result)
 				end
 			end,
-			sound = function(role, volume, pitch)
-				return Assets.play(role, nil, volume or 0.5, pitch)
+			input = function(value)
+				if active == newState and not newState.confirmed then
+					local inputs = newState.inputs
+					inputs[math.min(#inputs + 1, 16)] = value
+				end
+			end,
+			sample = function(value)
+				if active == newState and not newState.confirmed then
+					newState.sample = value
+				end
+			end,
+			sound = function(role, volume, pitch, length)
+				return Assets.play(role, nil, volume or 0.5, pitch, length)
+			end,
+			close = function()
+				if active == newState then
+					cancel()
+				end
 			end,
 		}
-		task.delay(CAMERA_TWEEN.Time, function()
+		task.delay(if panelMode then 0 else CAMERA_TWEEN.Time, function()
 			if active == newState then
 				local ok, result = pcall(function()
-					return (require(module) :: any).start(context)
+					return (loaded :: any).start(context)
 				end)
 				if ok then
 					newState.minigame = result

@@ -151,7 +151,7 @@ local function build()
 		end
 	end
 	local function buildSounds()
-		local search = textBox(body, "Rechercher un son…", UDim2.fromOffset(14, 12), UDim2.new(1, -170, 0, 44))
+		local search = textBox(body, "Search sounds…", UDim2.fromOffset(14, 12), UDim2.new(1, -170, 0, 44))
 		local stop = Kit.button(body, {
 			name = "StopAll", color = C.red, text = "■ Stop", textSize = 22,
 			size = UDim2.fromOffset(130, 46), position = UDim2.new(1, -144, 0, 11),
@@ -226,11 +226,11 @@ local function build()
 			icon.Image = Assets.image(Assets.Icons[definition.icon] or "")
 			icon.Parent = rowFrame
 			Kit.text(rowFrame, definition.name, 22, { Position = UDim2.fromOffset(66, 4), Size = UDim2.new(1, -230, 0, 30) })
-			Kit.text(rowFrame, `{definition.department} · rang {definition.minRank} · {definition.id}`, 16, {
+			Kit.text(rowFrame, `{definition.department} · rank {definition.minRank} · {definition.id}`, 16, {
 				Position = UDim2.fromOffset(66, 32), Size = UDim2.new(1, -230, 0, 24), TextColor3 = C.creamDim,
 			})
 			local launch = Kit.button(rowFrame, {
-				name = "Launch", color = C.green, text = "Lancer", textSize = 22,
+				name = "Launch", color = C.green, text = "Launch", textSize = 22,
 				size = UDim2.fromOffset(130, 46), position = UDim2.new(1, -140, 0, 8),
 			})
 			launch.Activated:Connect(function()
@@ -247,14 +247,14 @@ local function build()
 		local list = scroller(UDim2.fromOffset(14, 12), UDim2.new(0, 220, 1, -24))
 		local panel = Kit.frame(body, { Position = UDim2.fromOffset(250, 12), Size = UDim2.new(1, -264, 1, -24) })
 		local selectedId: number? = nil
-		local info = Kit.text(panel, "Sélectionne un joueur.", 22, { Size = UDim2.new(1, 0, 0, 70), TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top })
+		local info = Kit.text(panel, "Select a player.", 22, { Size = UDim2.new(1, 0, 0, 70), TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top })
 		Kit.text(panel, "EvilBucks", 20, { Position = UDim2.fromOffset(0, 80), Size = UDim2.new(1, 0, 0, 26), TextColor3 = C.creamDim })
-		local amount = textBox(panel, "Montant", UDim2.fromOffset(0, 110), UDim2.new(1, 0, 0, 44))
-		local add = Kit.button(panel, { name = "Add", color = C.green, text = "+ Ajouter", textSize = 22, size = UDim2.new(0.5, -6, 0, 50), position = UDim2.fromOffset(0, 162) })
-		local remove = Kit.button(panel, { name = "Remove", color = C.red, text = "− Retirer", textSize = 22, size = UDim2.new(0.5, -6, 0, 50), position = UDim2.new(0.5, 6, 0, 162) })
-		Kit.text(panel, "Vitesse de marche", 20, { Position = UDim2.fromOffset(0, 228), Size = UDim2.new(1, 0, 0, 26), TextColor3 = C.creamDim })
+		local amount = textBox(panel, "Amount", UDim2.fromOffset(0, 110), UDim2.new(1, 0, 0, 44))
+		local add = Kit.button(panel, { name = "Add", color = C.green, text = "+ Add", textSize = 22, size = UDim2.new(0.5, -6, 0, 50), position = UDim2.fromOffset(0, 162) })
+		local remove = Kit.button(panel, { name = "Remove", color = C.red, text = "− Remove", textSize = 22, size = UDim2.new(0.5, -6, 0, 50), position = UDim2.new(0.5, 6, 0, 162) })
+		Kit.text(panel, "Walk speed", 20, { Position = UDim2.fromOffset(0, 228), Size = UDim2.new(1, 0, 0, 26), TextColor3 = C.creamDim })
 		local speed = textBox(panel, "16", UDim2.fromOffset(0, 258), UDim2.new(1, -160, 0, 44))
-		local applySpeed = Kit.button(panel, { name = "ApplySpeed", color = Color3.fromHex("9C7A45"), text = "Appliquer", textSize = 22, size = UDim2.fromOffset(150, 50), position = UDim2.new(1, -150, 0, 255) })
+		local applySpeed = Kit.button(panel, { name = "ApplySpeed", color = Color3.fromHex("9C7A45"), text = "Apply", textSize = 22, size = UDim2.fromOffset(150, 50), position = UDim2.new(1, -150, 0, 255) })
 
 		local refresh: () -> ()
 		local function showSelected(entries: { any })
@@ -310,9 +310,9 @@ local function build()
 	----------------------------------------------------------------------
 	type Tab = { id: string, label: string, icon: string, build: () -> () }
 	local tabs: { Tab } = {
-		{ id = "sounds", label = "Sons", icon = "EI_IconAudio", build = buildSounds },
-		{ id = "tasks", label = "Tâches", icon = "EI_IconGamepad", build = buildTasks },
-		{ id = "players", label = "Joueurs", icon = "EI_IconMonitor", build = buildPlayers },
+		{ id = "sounds", label = "Sounds", icon = "EI_IconAudio", build = buildSounds },
+		{ id = "tasks", label = "Tasks", icon = "EI_IconGamepad", build = buildTasks },
+		{ id = "players", label = "Players", icon = "EI_IconMonitor", build = buildPlayers },
 	}
 	local skins: { [string]: ImageLabel } = {}
 	local current = "sounds"

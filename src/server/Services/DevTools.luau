@@ -16,6 +16,7 @@ local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local TaskCatalog = require(ReplicatedStorage.Shared.TaskCatalog)
 local Career = require(ServerScriptService.Server.Services.Career)
 local Economy = require(ServerScriptService.Server.Services.Economy)
+local Stats = require(ServerScriptService.Server.Services.Stats)
 local GameEvents = require(ServerScriptService.Server.Services.GameEvents)
 local Notify = require(ServerScriptService.Server.Services.Notify)
 local PlayerData = require(ServerScriptService.Server.Services.PlayerData)
@@ -35,6 +36,13 @@ end
 local function starterFor(taskId: string): any
 	if taskId == "facilities.clean_floor" then
 		return feature("CleanTheFloor")
+	end
+	if taskId == "facilities.empty_trash" then
+		return feature("TrashRoute")
+	end
+	local officeJobs = feature("OfficeJobs")
+	if officeJobs and officeJobs.handles(taskId) then
+		return officeJobs
 	end
 	local definition = TaskCatalog.get(taskId)
 	if definition and definition.trade == "Custodial" then
@@ -64,7 +72,7 @@ local actions: { [string]: (dev: Player, ...any) -> any } = {
 		local module = starterFor(taskId)
 		local ok = module and module.devStart and module.devStart(dev, taskId)
 		if not ok then
-			Notify.send(dev, "denied", "Impossible de lancer cette tâche pour l'instant.")
+			Notify.send(dev, "denied", "This task can't be started right now.")
 		end
 		return ok == true
 	end,
@@ -117,14 +125,19 @@ local studioCommands: { [string]: (player: Player, ...any) -> any } = {
 		return if data then HttpService:JSONEncode(data) else nil
 	end,
 	task = function(player, taskId: string, department: string)
-		GameEvents.TaskCompleted:Fire(player, { taskId = taskId, department = department })
-		return true
+		local ok = PlayerData.update(player, function(data)
+			Stats.record(data, taskId, department)
+		end)
+		if ok then
+			GameEvents.TaskCompleted:Fire(player, { taskId = taskId, department = department })
+		end
+		return ok
 	end,
 	xp = function(player, amount: number)
 		return Career.addXP(player, amount, "devtools")
 	end,
 	complete = function(player, taskId: string)
-		return Tasks.complete(player, taskId)
+		return Tasks.complete(player, taskId, {})
 	end,
 	incident = function(_, name: string)
 		local incidents = feature("FacilitiesIncidents")

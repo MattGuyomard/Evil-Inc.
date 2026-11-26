@@ -52,7 +52,7 @@ function Module.start()
 				names[userId] = value
 			end
 		end
-		return names[userId] or ("Joueur %d"):format(userId)
+		return names[userId] or ("Player %d"):format(userId)
 	end
 
 	local function facilitiesBoard(): ({ Row }, string)

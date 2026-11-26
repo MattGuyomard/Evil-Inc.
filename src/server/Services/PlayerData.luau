@@ -121,7 +121,7 @@ local function load(player: Player)
 	if profile == nil then
 		-- Autre serveur en cours de sauvegarde ou DataStore indisponible.
 		if player.Parent == Players then
-			player:Kick("Votre profil n'a pas pu être chargé. Merci de rejoindre à nouveau.")
+			player:Kick("Your profile couldn't be loaded. Please rejoin.")
 		end
 		return
 	end
@@ -130,7 +130,7 @@ local function load(player: Player)
 	profile.OnSessionEnd:Connect(function()
 		profiles[player] = nil
 		if player.Parent == Players then
-			player:Kick("Votre session a été ouverte ailleurs. Merci de rejoindre à nouveau.")
+			player:Kick("Your session was opened elsewhere. Please rejoin.")
 		end
 	end)
 	if player.Parent ~= Players then

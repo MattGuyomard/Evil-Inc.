@@ -14,7 +14,6 @@ local features = script.Features
 
 local orderedServices = {
 	require(services.PlayerData),
-	require(services.Stats),
 	require(services.Career),
 	require(services.Tasks),
 	require(services.SettingsService),

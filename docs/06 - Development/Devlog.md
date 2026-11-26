@@ -1,0 +1,192 @@
+---
+type: journal
+---
+
+# Devlog
+
+## 2026-11-26 — Refonte Custodial
+
+- Les quatre parcours sont validés par les règles serveur de [[Système de tâches]]. Les mini-jeux partagent le focus. Le serveur suit l’eau disponible, l’état des surfaces et le sac réservé à chaque porteur.
+- Play solo Roblox Studio MCP, sur le profil Studio séparé. Sol : maintien immobile sans usure, balayage et rinçage puis crédit. Corbeille : déchets, poignées, extraction et sac équipé sans crédit, dépôt au chariot et prise au rouleau avec E, pose des quatre bords et crédit final. Le chemin jusqu’au chariot a été calculé et l’avatar a été repositionné entre les stations pour l’essai.
+- Arrosage : prise et remplissage au robinet, flaque créée puis retirée à l’éponge, parcours complet crédité. Vitre : trois outils jusqu’à la fin, crédit observé. Les captures ont servi à dégager la vue sur la terre du pot et à libérer les bords de la vitre des commandes.
+- Compilation et tests Lune des quatre validateurs réussis, ainsi que le build Rojo. Les avertissements Studio déjà connus sur l’asset 203785492 et le plugin Determinant restent visibles. Le trajet complet à pied, la pose de portage en marche, le tactile et la concurrence à deux joueurs restent à tester. Retour en mode Edit, aucune publication. Voir [[FEAT-0001 - Clean the Floor]] et [[FEAT-0006 - Entretien Custodial]].
+
+## 2026-11-26 — Quatre nouvelles tâches de bureau
+
+- Les stations et leurs prompts sont générés au démarrage depuis la géométrie Studio. Le tableau réutilise le calcul de couverture de la vitre. Nourrissage et tri partagent le même contrat de choix serveur. La livraison vérifie le porteur et sa caisse équipée. Voir [[Système de tâches]].
+- Studio MCP, Play solo avec le profil Studio séparé : une réussite et un crédit observés pour chacune des quatre tâches. Nouveau passage à la souris sur le tableau après correction du rendu. Le mauvais casier est refusé. La portion trop grande affiche le gonflement des trois spécimens sans crédit supplémentaire. Prise et dépôt de caisse vérifiés avec E lors des essais. Le calcul de chemin relie le Stockage au distributeur (58 points), et la livraison a été testée en repositionnant l’avatar près de l’arrivée.
+- Lune : compilation, couverture du tableau, régression de la vitre à deux passages, choix des portions et casiers, catalogue de 13 tâches. Build Rojo réussi. Avertissements Studio déjà connus sur l’asset 203785492 et le plugin Determinant.
+- Trajet complet à pied, tactile, manette et concurrence à deux joueurs non testés. Studio est revenu en mode Edit. Aucune publication. Voir [[FEAT-0004 - Tableau et terrarium]] et [[FEAT-0005 - Premières tâches Supplies]].
+
+## 2026-11-26 — Validation et crédit des tâches
+
+- Le serveur recalcule la pression de la chaudière, l’arrosage et l’éponge, le nettoyage de la vitre, le dépoussiérage et les trois phases de la corbeille à partir d’entrées bornées. Clean the Floor conserve son frottement vérifié côté serveur et utilise la tache comme occurrence.
+- Compilation de `src` et essais déterministes avec Lune réussis. Cinq parcours de geste et cas de soupape, de débordement récupéré, de traces à deux passages et de dépôt hors chariot. Profil simulé avec refus d’un doublon, refus sans profil actif, reprise avec profil actif et signal après mise à jour de tous les compteurs. Build Rojo 7.7.1 réussi.
+- Inspection Studio MCP en mode Edit du place Evil Inc. et de `Workspace.Office` : 16 corbeilles, 41 plantes, 3 panneaux et 24 ordinateurs taggés. Les pièces attendues par les validateurs sont présentes.
+- Gestes à la souris et au tactile en jeu, deux clients sur le même incident, réseau dégradé et persistance réelle non testés sur cette révision. Le place cloud a été utilisé en lecture seule et aucun playtest n’y a été lancé. Voir [[Système de tâches]] et [[ADR-0005 - Validation et crédit des tâches]].
+
+## 2026-11-25 — Initialisation du Vault
+
+- Studio MCP utilisé en mode Edit pour inventorier scripts, remotes, interfaces et salles.
+- Les scripts de démarrage ont été lus côté dépôt. Le projet Rojo racine et les chemins montés ont été relevés.
+- Playtest, synchronisation Rojo et essais de persistance non exécutés pour cette intervention documentaire.
+
+- Contrôles réalisés : lecture de 36 frontmatters YAML, résolution de 52 wikilinks, unicité des identifiants existants, vérification des exclusions Git et comparaison des empreintes des scripts. Logique du dashboard exercée sur des données simulées. Rendu Dataview dans Obsidian à vérifier après activation du plugin.
+
+Reprendre depuis le [[Dashboard]]. Pour une nouvelle intervention, utiliser le [[Modèle intervention]] comme trame.
+
+## 2026-11-25 — Audit initial du blockout
+
+- Relevé statique MCP Studio des douze dalles, dimensions, collisions, niveaux, spawn et hiérarchie. Lecture du code de démarrage et du mapping Rojo.
+- Brief, mesures et propositions consignés dans [[Audit initial de la carte]]. Aucun changement Studio, synchronisation ou import.
+- Playtest, caméra mobile, navigation PNJ et performances à vérifier sur une copie après validation.
+
+## 2026-11-25 — Premier secteur du bureau
+
+- Construction dans Studio Edit, sous `Workspace.Office.FirstPlayable` : hall d’ascenseur, accueil avec attente, huit postes de travail en deux rangées, façades vitrées, signalétique et station d’impression décorative. Palette bois, métal, beige, vert sourd, éclairage fluorescent. Les sources importées restent à leur emplacement.
+- Douze dalles ancrées, spawn repositionné dans le hall. Vérification Edit, capture de contrôle et playtest solo réussi du hall à l’open space. Le plafond et les finitions non collisionnelles ont été ajoutés après le playtest.
+- La console a relevé un avertissement du plugin Determinant et un type de contenu incorrect pour l’asset 203785492. Aucun lien avec un objet du secteur établi. Tests à huit joueurs, mobile, PNJ et salles complètes non exécutés.
+- Compte rendu dans [[Premier secteur du bureau]]. Aucune publication ni sauvegarde cloud lancée.
+
+## 2026-11-25 — Révision du bureau après références visuelles
+
+- Capture à hauteur de joueur dans l’open space. Playtest solo : arrivée, passage entre les îlots et accès à l’impression vérifiés. L’outil de navigation automatique a ensuite signalé un trajet bloqué. Un second test par points de passage a confirmé la traversée du hall jusqu’à l’intérieur de la salle de réunion.
+- Essais mobile, multijoueur et navigation PNJ non exécutés. Édition du place ouvert, sans publication. Voir [[Premier secteur du bureau]].
+
+
+## 2026-11-25 — Carte prête pour les métiers
+
+- Sept salles fermées et équipées dans Studio. Dix-huit repères de station vérifiés sur plancher, sans collision, avec des identifiants uniques.
+- Dix trajets locaux contrôlés par raycast au niveau du joueur. Playtest solo effectué depuis le spawn du hall jusqu’au poste d’analyse dans le laboratoire en passant par l’open space.
+- Multijoueur, appareils mobiles et navigation des PNJ restent à tester. Aucun script du jeu modifié. Aucun changement publié ou sauvegardé dans le cloud. Voir [[Premier secteur du bureau]].
+
+## 2026-11-25 — Clean the Floor
+
+- Script serveur ajouté au dépôt Rojo et au place ouvert. Playtest solo : ramassage et anti-doublon, refus sans balai équipé, équipement et nettoyage clavier, plafond de cinq confirmé après une fenêtre maximale d’apparition. Playtest arrêté.
+- Pas de test avec plusieurs clients, sur mobile ou après réapparition. Aucun enregistrement cloud, aucune publication. Voir [[FEAT-0001 - Clean the Floor]].
+
+## 2026-11-25 — Frottement manuel
+
+Playtest solo : maintien du clic immobile sans progrès, disparition après plusieurs allers-retours. Tactile et multijoueur non exécutés. Voir [[FEAT-0001 - Clean the Floor]].
+
+## 2026-11-25 — Vue de nettoyage
+
+Playtest Studio solo : E déclenche la transition, le clic immobile laisse la progression à zéro, le frottement fait progresser puis disparaître la tache. Retour vérifié à la caméra Custom et au champ de vision initial. Tactile et multijoueur non vérifiés. Voir [[FEAT-0001 - Clean the Floor]].
+
+
+## 2026-11-25 — Balai visible et avatar masqué
+
+Playtest souris : masquage à l’entrée, brosse au sol suivant le pointeur pendant que la tache s’efface, puis suppression du balai de vue et restauration de l’avatar et de la caméra. Tactile et multijoueur non testés. Voir [[FEAT-0001 - Clean the Floor]].
+
+
+## 2026-11-25 — Rangs et titres visibles
+
+Playtest Studio : les 71 intitulés, couleurs et départements ont été vérifiés, ainsi que le repli au rang 0, la mise à jour, la réapparition et la réception du BillboardGui côté client. Le titre propre au joueur se masque pendant le zoom du nettoyage et revient à la sortie. Pas de test à deux clients ni de sauvegarde de progression. Voir [[Progression]].
+
+
+## 2026-11-25 — Perspective des titres
+
+Playtest client Studio : hauteur affichée de 30 pixels à 8 studs et 10 pixels à 24 studs, à champ de vision constant. Aucun essai sur mobile. Voir [[Progression]].
+
+
+## 2026-11-25 — Palette de rang et département visible
+
+Playtest Studio : les 71 couleurs de grade et les huit noms et couleurs de département sont validés. Les deux lignes sont répliquées au client. Hauteur affichée de 55 pixels à 8 studs et de 18 pixels à 24 studs. Mobile et deuxième client non testés. Voir [[Progression]].
+
+
+## 2026-11-25 — Departments
+
+Playtest Studio : ouverture via la flèche, Facilities et son travail disponible, sélection Logistics avec liste vide, fermeture et réouverture. Une tache réellement nettoyée a affiché 1 au classement Facilities. Écritures DataStore de production, test avec cinq joueurs et appareils mobiles non exécutés. Voir [[FEAT-0002 - Departments]].
+
+
+## 2026-11-26 — Prototype artistique du bureau
+
+Inventaire de 180 modèles, showroom temporaire et six cadrages. Blockout, corrections d’éclairage et de composition sur la copie, deux parcours en playtest caméra Custom. Mobile, multijoueur et salles secondaires restent à vérifier. Voir [[Direction artistique - Bureau]].
+
+
+## 2026-11-26 — Refonte visuelle de la map
+
+Map active modifiée dans Studio Edit après une sauvegarde dans `ServerStorage.MapBackup_2026-11-26`. Captures en vue joueur et en vue aérienne après chaque phase, avec des corrections successives des couleurs, de la saturation, des lumières en double, des panneaux et du plafond. Playtest solo : le personnage a parcouru, sans blocage, l'itinéraire spawn → open space → Overlook → laboratoire → salle de pause → direction → accueil. Les taches de Clean the Floor apparaissent toujours, le globe tourne côté client, et la console ne montre que l'avertissement connu sur l'asset 203785492.
+
+Tests non réalisés : mobile, multijoueur, profilage des performances (193 lumières, dont 7 avec ombres, et environ 2 500 parts), nettoyage complet d'une tache après la refonte, et ambiance sonore, faute d'assets audio importés. Place non enregistré ni publié. Voir [[Direction artistique - Bureau]].
+
+## 2026-11-26 — Finitions des six salles secondaires
+
+Habillage de Printing, People Office, Facilities, Logistics et de la salle de réunion, avec vérification par captures. Incident corrigé : la modification de `default.project.json` a relancé la synchronisation Rojo, qui a replacé la Baseplate en y = 0, car Rojo ne prend pas en compte `Position`. Le fichier utilise maintenant un `CFrame` explicite et la Baseplate est revenue en y = -10. Playtest solo après correction : Logistics, Facilities, salle de réunion, People Office et zone du balai atteints, ligne de vue du ramasse-balai dégagée, taches présentes. Mobile, multijoueur et son toujours non testés. Place non enregistré.
+
+## 2026-11-26 — Corrections après retour du créateur
+
+- Animations : `Ambience.client.luau` mémorise désormais la pose de repos de chaque pièce par rapport à un centre explicite (`SpinCenter`) et anime via `BulkMoveTo`. Le StreamingEnabled ne peut plus fausser la rotation du globe. Les modèles animés sont en streaming `Atomic`, l'atrium du globe et le Backdrop en `Persistent`. L'effet `Flicker` des écrans a été retiré.
+- Scintillement : 44 plinthes, montants et moulures étaient coplanaires avec leur mur et dépassent maintenant légèrement. Les 70 tapis et allées sont étagés avec un écart de 0,015 stud.
+- Orientation : les modèles Kenney regardent vers leur LookVector. 32 sièges, le frigo, les bibliothèques de la direction et la radio ont été retournés, ainsi que le canapé d'attente d'origine de l'accueil.
+- Panneaux : 14 panneaux d'origine passés au style noyer, laiton et typographie crème dorée.
+- Ajouts : écrans de terminal verts sur 14 CRT, accessoires sur les 8 postes, dirigeable Evil Inc. tournant autour de l'Evil Spire.
+- Tests : playtest solo, globe immobile en position et anneaux en rotation, dirigeable en mouvement, spawn à la bonne hauteur, console sans nouvelle erreur. Mobile, multijoueur et son non testés. Place non enregistré.
+
+
+## 2026-11-26 — Roadmap par phases
+
+Roadmap réécrite en 9 phases ordonnées par dépendances, avec les fiches TASK-0004 à TASK-0019 au statut `a_faire`. Intervention documentaire uniquement : ni script ni place modifiés. Voir [[Roadmap]].
+
+## 2026-11-26 — Phase 0 : fondations
+
+TASK-0004, TASK-0005 et TASK-0006 terminées. ProfileStore 1.0.3 installé par Wally ; code réorganisé en Services, Features et Controllers ; remotes centralisés ; nouvelle échelle de rangs (Facilities → Management, rang 1 au départ). Playtests Studio : chargement du profil, statistiques après une tâche, persistance après relance, titre « Head of Facilities » au rang 15 affecté à Facilities, refus d'un département verrouillé, menu Departments à 7 onglets, console sans nouvelle erreur. Profil de test remis à zéro. Non testé : deux serveurs simultanés, arrêt pendant sauvegarde, mobile. Voir [[ADR-0003 - Fondations techniques]].
+
+## 2026-11-26 — Phase 1 : boucle de base
+
+Catalogue de tâches, services Tasks et Economy, XP et promotions dans Career, incidents Facilities, contrôleurs Feedback (mini-HUD, notifications, promotion) et TaskGestures (rotation). Playtests Studio en solo : portrait, panne et ses 4 disjoncteurs, horloge, espresso, promotion 10 → 11 et passage à Supplies, menu Departments, refus au rang insuffisant. Bugs corrigés pendant les tests : prompt espresso non créé (pièce imbriquée dans le modèle Kenney), touche E qui relançait le prompt pendant un geste, chaîne mal échappée dans le menu. Panneau « Logistics » renommé « Supplies ». Profil de test remis à zéro. Non testé : deux clients, tactile, manette. Voir [[Système de tâches]].
+
+## 2026-11-26 — Tâches immersives (en cours)
+
+Mode focus sur les objets 3D (`Client/Controllers/Focus`, `Client/Minigames`), 6 horloges murales qui suivent l'heure du bureau (`Shared/OfficeTime`), cadres avec niveau à bulle, armoire du réacteur avec fils de couleur et levier, chaudière à espresso avec manomètre, repères d'incident, sons de `Sounds_Folder` et icônes de `UI_Folder`. Testés en Studio : cadre (clavier, validation auto, +16 XP) ; réacteur (4 fils, levier, courant rétabli, +40 XP, horloges et chaudière déclenchées). Non testés : mini-jeux horloge et manomètre, tactile, deux joueurs. À corriger : le fil vert passe devant le levier ; les bornes peuvent tomber dans l'ordre des fils (mélange à forcer).
+
+## 2026-11-26 — Paramètres, barre du haut et Dev Tool
+
+Kit UI à partir des images EI_ importées, menu Paramètres conforme à la maquette, réglages sauvegardés (schéma v2), SoundGroups, trois musiques de la Creator Store, Dev Tool réservé au compte 223922708. Bugs corrigés pendant les tests : recadrage des images réduites à 1024 px, glyphes non affichés, contour de case à cocher, caméra du focus reprise par le script par défaut après téléportation, aiguilles d'horloge et du manomètre en miroir. Tests : menus, horloge réussie de bout en bout, manomètre visuel, actions joueurs. Non testés : tactile, manette, deux joueurs. Voir [[Interface et paramètres]].
+
+## 2026-11-26 — Barre de tâche et bouton Paramètres
+
+Bouton Paramètres refait au gabarit des boutons natifs (plus de cadre ni de contour jaune), aligné verticalement. Carte de tâche remplacée par une barre centrée en bas, conforme à la maquette. Testé en Play : horloge lancée depuis le Dev Tool, rendu et alignement vérifiés par capture. Non testés : petits écrans mobiles.
+
+Clean the Floor passe sur la barre de tâche commune (`UI/TaskBar.luau`). Testé en Play : affichage, progression à 60 %, état « Parfait ! » à la disparition de la tache, puis horloge toujours fonctionnelle. Frottement réel à la souris non rejoué.
+
+## 2026-11-26 — Reconstruction de la map
+
+Map reconstruite d'après les deux images de référence (vue du dessus et open space). Sauvegarde préalable : `ServerStorage.MapBackup_2026-11-26_beforeV3`. Objets récupérés : horloges, armoire du réacteur, machine à espresso et électroménager, quatre cadres, globe, cuve de confinement, spécimens. Code : objets du réacteur et de la machine à espresso cherchés par tag, râtelier à balais placé sur `BroomSpot`. Trois modèles de la Creator Store essayés puis supprimés (scripts cachés).
+
+Tests : vérification automatique des 17 portes (aucune bloquée) et des chevauchements meubles/murs (corrigés, restent le bassin et le terrarium contre la façade nord, voulus). Play : aucune erreur console, 14 prompts, 6 horloges, 4 cadres, réacteur et machine trouvés, râtelier en Maintenance, taches générées ; tâches réacteur et cadre lancées depuis le Dev Tool ; captures de l'accueil, de l'open space, du lounge et vue aérienne. Non testés : parcours complet à pied de chaque salle, performance mobile (environ 120 SurfaceLights sans ombres), deux joueurs. Le rendu 3D de Studio a cessé de s'afficher pendant une partie de la construction ; les vérifications ont alors été faites par calcul.
+
+## 2026-11-26 — Audit de la feuille de route
+
+Audit en lecture seule du code et de Studio Edit. Les 49 sources Luau du dépôt correspondent aux 49 sources du place après normalisation des fins de ligne. La map V3 et sa copie de secours sont présentes. Aucun commit Git sur main. La décision d'échelle unique 1–70, le profil v2, les signaux, neuf tâches Facilities et le kit UI de base sont déjà en place.
+
+Priorités proposées : conserver une référence Git et une copie locale de la carte, valider une resynchronisation sur copie pour TASK-0002, puis stabiliser les récompenses, la validation des gestes et les parcours Facilities à deux joueurs avant d'étendre à Supplies. TASK-0010 reste à qualifier comme partiellement réalisée. La roadmap et les états des tâches sont conservés pour validation. Aucun playtest supplémentaire ni accès DataStore pour cet audit. Voir [[Roadmap]], [[Système de tâches]] et [[ADR-0003 - Fondations techniques]].
+
+
+## 2026-11-26 — Référence Git et test Rojo
+
+Commit local 0305bb7 et sauvegarde datée à partir de l’export Studio fourni. Synchronisation Rojo 7.7.1 réalisée sur une copie locale distincte. Carte, tags, Baseplate et 49 sources contrôlés. Aucun playtest. Voir [[TASK-0002 - Vérifier le premier diff Rojo]].
+
+## 2026-11-26 — Panneaux de tâches et chemin guidé
+
+Kit `TaskPanel`, mode « panel » dans le focus, service et contrôleur `Guide`, `trash.luau` réécrit en 2D (déchets à pousser, oreilles à rapprocher, nœud à tirer ; coins du sac propre à étirer), `TrashRoute` relié au guide. Tests Play : parcours complet joué à la souris (4 déchets, 2 oreilles, nœud, dépôt au chariot, rouleau, 4 coins), validations serveur à chaque étape, tampon et récompense (+12 XP, +E$2), chemin affiché vers le chariot puis le rouleau puis la corbeille. Non testés : tactile, manette (le panneau n'a pas encore de commandes manette), deux joueurs.
+
+## 2026-11-26 — Toutes les tâches en panneaux
+
+Panneaux réécrits : scrub, water, squeegee, dust, frame, clock, wires, gauge, whiteboard, station_choice. Serveur : charge utile des cellules de tache, guide du balai et de l'arrosoir, dépoussiérage en 2D, guide Evil Cola. Bugs corrigés pendant les tests : prompt de tache sans ligne de vue (repère au ras du sol), rinçage impossible sans mouvement (échantillons envoyés à chaque image), collision de nom `station` qui empêchait la création du poste d'arrosage, aiguilles qui tournaient sur leur propre centre, horloge réglable uniquement à la grande aiguille.
+
+Tests Play : Clean the Floor complet (frotter, rincer, finir), chaîne arrosoir → robinet → plante, arrosage (zone détrempée affichée), dépoussiérage partiel, cadre redressé, réacteur complet, horloge réglée, effacement partiel du tableau, doseur (mauvais puis bon choix). Affichage vérifié : vitre, manomètre. Non testés : vitre jusqu'au bout, manomètre jusqu'au bout, courrier pneumatique (même module que le doseur), chemin du balai depuis zéro, tactile, manette, deux joueurs.
+
+## 2026-11-26 — Fiche de guidage et masquage des bulles
+
+Remote `TaskGuideCancel`, `Guide.show` enrichi (`taskId`, `step`, `onCancel`), consignes et abandons branchés dans TrashRoute, CleanTheFloor, Custodial (arrosoir) et OfficeJobs (Evil Cola). Fiche en haut à droite dans `Controllers/Guide.luau`, bulles masquées par `Markers` via l'attribut local `Guiding`. Voir [[Système de tâches]].
+
+Tests Play (Studio MCP, solo) : fiche affichée par un guidage serveur (Empty the Trash) ; 0 bulle sur 8 visible pendant le guidage ; clic sur la croix → `onCancel` exécuté côté serveur, points, repère et fiche retirés, bulles revenues (9/9). Parcours réel Clean the Floor sans balai : message, fiche « Clean the Floor / Prends un balai au râtelier de la Maintenance », croix fonctionnelle. Aucune erreur console liée. Non testés : abandon en cours de route pour la corbeille, l'arrosoir et Evil Cola (même mécanisme, non joués), reprise du balai après abandon (le prompt du râtelier ne s'est pas déclenché pendant l'essai, rendu 3D absent dans la capture), tactile, manette, deux joueurs.
+
+## 2026-11-26 — Textes du jeu en anglais
+
+Environ 235 chaînes traduites dans `src` (client, serveur, `TaskCatalog`, messages console) et 10 textes de la map en mode Edit (affiches, slogans, plan du tableau, panneaux Laboratory et réacteur). Le panneau du courrier détecte désormais le titre « MAIL ». Les clés de zone restent en français, leurs libellés affichés sont en anglais. Règle ajoutée à `AGENTS.md`. Voir [[ADR-0006 - Textes du jeu en anglais]].
+
+Incident pendant l'intervention : vers 16 h 05, la sauvegarde de dossiers OneDrive (compte Efrei) a déplacé le Bureau, projet compris, vers `OneDrive - Efrei\Bureau`. Aucun fichier perdu : copie de secours, comparaison fichier par fichier, sauvegarde du Bureau désactivée par l'utilisateur, projet remis sur le Bureau. Il reste dans `OneDrive - Efrei\Bureau\Roblox_Project` 1 086 doublons, tous présents sur le Bureau.
+
+Tests Play (Studio MCP, solo) : tous les prompts du monde en anglais (19 libellés relevés) ; parcours Clean the Floor sans balai avec notification, fiche « CURRENT TASK » et consigne en anglais (capture) ; balayage des textes du PlayerGui : seuls 2 faux positifs (« × », code « LE » de Legal) ; aucune erreur console nouvelle. Non testés : chaque panneau ouvert un par un après traduction (textes vérifiés dans le code), menus Paramètres et Departments ouverts, tactile et manette. La place modifiée en mode Edit n'est pas enregistrée.

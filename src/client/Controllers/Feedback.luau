@@ -102,7 +102,7 @@ local function buildHud(gui: ScreenGui)
 		title.TextColor3 = shown.color
 		local need = Ranks.xpToNext(rank)
 		local current = if typeof(xp) == "number" then xp else 0
-		sub.Text = if need == math.huge then `Rang {rank} · max` else `Rang {rank} · {current}/{need} XP`
+		sub.Text = if need == math.huge then `Rank {rank} · max` else `Rank {rank} · {current}/{need} XP`
 		fill.BackgroundColor3 = shown.department.color
 		TweenService:Create(fill, TweenInfo.new(0.35), {
 			Size = UDim2.fromScale(if need == math.huge then 1 else math.clamp(current / need, 0, 1), 1),
@@ -196,7 +196,7 @@ local function buildPromotion(gui: ScreenGui)
 	local heading = text(card, "Heading", 26, charcoal, Enum.Font.Bodoni)
 	heading.Position = UDim2.fromOffset(24, 22)
 	heading.Size = UDim2.new(1, -48, 0, 34)
-	heading.Text = "Félicitations !"
+	heading.Text = "Congratulations!"
 	heading.ZIndex = 22
 	local body = text(card, "Body", 16, Color3.fromHex("3A332E"), Enum.Font.GothamMedium)
 	body.Position = UDim2.fromOffset(24, 62)
@@ -218,9 +218,9 @@ local function buildPromotion(gui: ScreenGui)
 		corner(b, 6)
 		return b
 	end
-	local join = makeButton("Rejoindre", 0, true)
+	local join = makeButton("Join", 0, true)
 	join.Name = "Join"
-	local later = makeButton("Plus tard", 0.5, false)
+	local later = makeButton("Later", 0.5, false)
 	later.Name = "Later"
 
 	local queue: { string } = {}
@@ -234,7 +234,7 @@ local function buildPromotion(gui: ScreenGui)
 		end
 		band.BackgroundColor3 = department.color
 		join.Text = `Rejoindre {department.name}`
-		body.Text = `Vous pouvez maintenant devenir {department.name} ({department.subtitle}).\nVous pourrez aussi changer d'affectation plus tard dans le menu Departments.`
+		body.Text = `You can now become {department.name} ({department.subtitle}).\nYou can also change your assignment later in the Departments menu.`
 		overlay.Visible = true
 	end
 	join.Activated:Connect(function()

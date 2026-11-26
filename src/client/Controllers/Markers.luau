@@ -80,6 +80,10 @@ function Module.start()
 	end)
 
 	local accumulator = 0
+	-- masquage immédiat à l'ouverture / la fin d'un guidage
+	player:GetAttributeChangedSignal("Guiding"):Connect(function()
+		accumulator = 1
+	end)
 	RunService.Heartbeat:Connect(function(dt)
 		accumulator += dt
 		if accumulator < 0.25 then
@@ -106,8 +110,9 @@ function Module.start()
 					if label and root and position then
 						label.Text = `{math.floor((root.Position - position).Magnitude)} m`
 					end
-					-- Discret pendant le mode focus (prompts désactivés).
-					marker.Enabled = ProximityPromptService.Enabled
+					-- Discret pendant le mode focus (prompts désactivés) et pendant un
+					-- guidage en pointillés (seule la destination reste signalée).
+					marker.Enabled = ProximityPromptService.Enabled and player:GetAttribute("Guiding") ~= true
 				end
 			end
 		end

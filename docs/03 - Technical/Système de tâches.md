@@ -1,0 +1,98 @@
+---
+type: systeme
+etat: "en_cours"
+---
+
+# Système de tâches
+
+Le catalogue `src/shared/TaskCatalog.luau` est la seule source des règles d'une tâche : département, corps de métier, rang minimum, XP, récompense en EvilBucks, geste, mode d'apparition (`random` ou `triggered`) et tâches déclenchées (`triggers`). Ajouter une tâche commence par une entrée dans ce catalogue.
+
+Le service `src/server/Services/Tasks.luau` applique les règles :
+- `Tasks.canDo` / `Tasks.deny` : vérifie le rang minimum ; un refus explique le rang requis au joueur.
+- `Tasks.complete(player, id, occurrence, chain?)` : une seule mutation de profil pour les EvilBucks, l’XP, les promotions éventuelles et les compteurs. La notification de gain, le signal `GameEvents.TaskCompleted` et le déclenchement des chaînes suivent la mise à jour.
+- `Tasks.onTrigger(id, handler)` : une fonctionnalité déclare comment faire apparaître une tâche déclenchée.
+- `Tasks.openGesture` / `Tasks.closeGestures` : `TaskPrompt` distribue un identifiant par ouverture et renvoie la progression serveur. `TaskAction` reçoit les entrées. Le serveur contrôle l’incident, la session, le rang, la distance, la vie du personnage, la taille des lots et leur cadence. Le joueur a trois minutes pour effectuer le geste.
+
+Les fonctionnalités (`src/server/Features`) gèrent le décor et l'interaction ; elles ne donnent jamais de récompense elles-mêmes.
+
+## Gestes
+
+| Geste | Interaction | Exemple |
+| --- | --- | --- |
+| `scrub` | Vue rapprochée, frottement à la souris ou au doigt | Clean the Floor |
+| `rotate` | Interface niveau à bulle, ◀ ▶ ou Q / E, puis Valider ; aperçu local, angle final validé par le serveur | Portrait, horloge |
+| `sequence` | Prompts physiques à actionner dans l'ordre indiqué par une lampe | Disjoncteurs |
+| `hold` | Appui long sur le prompt | Machine à espresso |
+
+Les prompts portent l'attribut `TaskId` et affichent « Département · Rang N+ ». Pendant un geste, le client désactive les autres prompts (la touche E servait aussi à tourner).
+
+## Tests Studio (26 novembre 2026)
+
+Portrait redressé au clavier (+16 XP, +2 E$) ; panne de courant, séquence de 4 disjoncteurs, lumières coupées puis rétablies (+40 XP, +7 E$) ; tâches déclenchées horloge (geste rotate) et espresso (appui long) ; refus d'une tâche au rang insuffisant ; Clean the Floor via `Tasks.complete`. Non testé : deux clients simultanés (contributeurs multiples, fermeture des gestes concurrents), tactile et manette.
+
+Voir [[FEAT-0003 - Incidents Facilities]], [[Progression]] et [[Économie]]. Les contrôles de la révision ci-dessous sont consignés dans le [[Devlog]].
+
+## Mode focus (26 novembre 2026)
+
+Les gestes « rotate », « sequence » et « hold » sont remplacés par des manipulations d'objets 3D en mode focus (`Client/Controllers/Focus`, `Client/Minigames`) : `clock` (aiguille à tirer), `frame` (niveau à bulle), `wires` (fils et levier du réacteur), `gauge` (manomètre). Le prompt est porté directement par la plus grande pièce de l'objet. La caméra reste verrouillée sur l'objet pendant le focus. Lancement direct depuis le Dev Tool : voir [[Interface et paramètres]].
+
+Barre de tâche (26 novembre 2026) : module commun `Client/UI/TaskBar.luau`, centré en bas de l'écran (icône, titre, consigne, progression ambre, bouton « Quitter (Q) »). Le mode focus l’utilise pour les gestes, y compris Clean the Floor, dont la progression suit la couverture acceptée par le serveur.
+
+## Validation et crédit des tâches (26 novembre 2026)
+
+| Geste | Condition calculée côté serveur |
+| --- | --- |
+| Chaudière | Pression dans la zone cible assez longtemps, avec chute de pression et remise à zéro en cas de soupape |
+| Arrosage | Toutes les zones du pot dans leur intervalle d’humidité, réservoir débité au versement |
+| Vitre | Au moins 95 % des cellules propres et sèches après pulvérisation, éponge et raclette |
+| Poussière | Couverture suffisante des cellules de l’écran et du clavier par le souffle |
+| Corbeille | Préparation, transport, puis quatre bords du nouveau sac attachés à la bonne corbeille |
+| Clean the Floor | 95 % des cellules sales balayées avec le balai équipé, rinçage quand il sature |
+
+Le portrait et l’horloge vérifient leur tolérance de placement, et le réacteur vérifie l’affectation des fils aux bornes. Voir [[ADR-0005 - Validation et crédit des tâches]].
+
+## Gestes Custodial
+
+Les détections de segments, les cellules et les étapes vivent dans `CustodialRules.luau`. Le client projette le pointeur vers le plan de travail dans le focus. Le serveur borne les positions et les mises à jour, applique les contacts et confirme la progression. Les surfaces de la vitre et du pot conservent leur état d’incident.
+
+`TrashRoute.luau` réserve la corbeille entre la préparation et la pose. `Tasks.openGesture` accepte une transition intermédiaire `onStage` pour sortir du focus avec le sac équipé. Seule la réussite de la pose applique le crédit. Voir [[FEAT-0001 - Clean the Floor]] et [[FEAT-0006 - Entretien Custodial]].
+
+## Stations de bureau
+
+`OfficeJobs.luau` crée ses propres stations sous `Workspace.Office.OfficeJobs` à chaque démarrage, à partir du tableau, du terrarium, des casiers et de la palette de `Workspace.Office.Map`. Le décor permanent est géré dans Studio.
+
+- `SurfaceWipe.luau` calcule la couverture par cellules pour la gomme. La gomme masque l’encre sous son passage côté client, et le serveur arbitre la couverture.
+- Le serveur tire la ration et la destination à l’apparition de chaque occurrence. Les choix sont contrôlés dans le focus existant. Un mauvais choix laisse l’occurrence ouverte pour un nouvel essai.
+- Le transport associe une caisse serveur, un porteur et une occurrence. La livraison contrôle le rang, la proximité du distributeur et l’équipement de la caisse. Elle utilise le même crédit unique du profil.
+
+Lancement direct dans le Dev Tool et valeurs du catalogue dans [[FEAT-0004 - Tableau et terrarium]] et [[FEAT-0005 - Premières tâches Supplies]].
+
+
+## Panneaux 2D et chemin guidé (26 novembre 2026)
+
+Style des tâches revu façon Among Us : un mini-jeu peut déclarer `Module.mode = "panel"` ; le mode focus ne déplace alors pas la caméra et le mini-jeu affiche un panneau 2D (`Client/UI/TaskPanel.luau` : fond assombri, cadre métal vissé, écran à reflets, bouton « X », légende du lieu, tampon « DONE! »). Les étapes intermédiaires (« stageDone ») affichent aussi leur tampon avant de fermer. La validation reste côté serveur (`CustodialRules`) : le panneau envoie ses points dans le repère attendu par le serveur.
+
+Chemin guidé : le serveur appelle `Services/Guide.show(joueur, cible, nom)` (remote `TaskGuide`) ; `Client/Controllers/Guide.luau` trace des points jaunes au sol (PathfindingService, contournement des murs), animés vers la cible, avec un repère flottant (nom, distance). `Guide.clear` l'efface.
+
+Fiche de guidage (26 novembre 2026) : `Guide.show(joueur, cible, nom, info)` accepte `info = { taskId, step, onCancel }`. Tant qu'un chemin est actif, le client affiche en haut à droite une fiche « CURRENT TASK » (icône et nom du `TaskCatalog`, consigne de l'étape) avec une croix rouge. La croix envoie `TaskGuideCancel` (cadence limitée à 2 par seconde) : le serveur appelle le `onCancel` de l'étape puis efface le chemin. L'abandon ne valide rien et la tâche reste à faire dans le monde :
+
+| Tâche | Effet de l'abandon |
+| --- | --- |
+| Empty the Trash | le sac porté disparaît, la corbeille redevient pleine |
+| Clean the Floor | la tache n'est plus mémorisée pour le retour après le balai |
+| Water the Plants | la plante n'est plus mémorisée ; l'arrosoir reste en main |
+| Restock Evil Cola | la caisse disparaît, le casier se remplit de nouveau 3 s plus tard |
+
+Pendant le guidage, le client pose l'attribut local `Guiding` sur le joueur et `Controllers/Markers` masque toutes les bulles de tâches : seule la destination guidée reste signalée.
+
+Premier exemple : Empty the Trash (corbeille → chariot de collecte → rouleau de sacs → corbeille), sacs portés construits à partir de `AssetLibrary.Models.Tools.TrashBagFull/TrashBagEmpty`. Sons : `AssetLibrary.Sounds` (rôles `panelOpen`, `paperGrab`, `plasticStretch`, `knot`, `plasticRip`, `taskDone`…).
+
+### Toutes les tâches en panneaux (26 novembre 2026)
+
+Chaque mini-jeu déclare `Module.mode = "panel"`. Panneaux : Clean the Floor (vue de dessus, balai, seau de rinçage), Water the Plants (sept zones de terre, arrosoir/éponge, jauge d'eau), Clean the Tank Glass (spray, éponge, raclette, crachat de la créature), Dust a Computer (CRT et clavier, bombe d'air, rallumage), Straighten a Crooked Frame (tableau et niveau à bulle), Set the Wall Clocks (cadran, petite et grande aiguilles déplaçables, heure du bureau), Restore Power (fils de couleur + levier), Reboot the Espresso Machine (manomètre et vanne), Erase the Plan (brosse effaceuse), Feed the Specimens / Sort the Pneumatic Mail (console à boutons). La règle serveur du dépoussiérage passe en coordonnées 2D (`GestureRules.DustLayout`).
+
+Chemins guidés : balai (Clean the Floor), arrosoir puis robinet puis plante (Water the Plants), distributeur (Restock Evil Cola), chariot puis rouleau puis corbeille (Empty the Trash).
+
+## Langue du jeu (26 novembre 2026)
+
+Tous les textes visibles par le joueur sont en anglais : prompts, notifications, consignes et tampons des panneaux, fiche de guidage, descriptions du `TaskCatalog`, menus Paramètres, Departments et Dev Tool, outils portés, étiquettes des stations générées et panneaux de la map. Les noms des dossiers de zone de `Workspace.Office` (Accueil, Réunion, Créatures…) restent des clés internes ; `ZONE_NAMES` les traduit à l'affichage. Voir [[ADR-0006 - Textes du jeu en anglais]].

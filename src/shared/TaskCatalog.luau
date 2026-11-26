@@ -4,7 +4,7 @@
 -- Les fonctionnalités (Server/Features) implémentent l'interaction ; le service
 -- Tasks applique les règles et les récompenses.
 
-export type Gesture = "scrub" | "clock" | "frame" | "wires" | "gauge" | "trash" | "squeegee" | "water" | "dust"
+export type Gesture = "scrub" | "clock" | "frame" | "wires" | "gauge" | "trash" | "squeegee" | "water" | "dust" | "whiteboard" | "station_choice" | "carry"
 export type Spawn = "random" | "triggered"
 
 export type TaskDef = {
@@ -27,7 +27,7 @@ local definitions: { TaskDef } = {
 	{
 		id = "facilities.clean_floor",
 		name = "Clean the Floor",
-		description = "Frotte une tache de café au balai.",
+		description = "Scrub the stain with the broom and rinse it in the bucket.",
 		department = "Facilities",
 		trade = "Custodial",
 		minRank = 1,
@@ -40,7 +40,7 @@ local definitions: { TaskDef } = {
 	{
 		id = "facilities.empty_trash",
 		name = "Empty the Trash",
-		description = "Une corbeille déborde : sors le sac, noue-le et jette-le dans le chariot.",
+		description = "Pack the bag, take it to the cart and fit a clean bag.",
 		department = "Facilities",
 		trade = "Custodial",
 		minRank = 1,
@@ -53,7 +53,7 @@ local definitions: { TaskDef } = {
 	{
 		id = "facilities.water_plants",
 		name = "Water the Plants",
-		description = "Une plante a soif : arrose-la sans faire déborder le pot.",
+		description = "Spread water over all the soil with the watering can.",
 		department = "Facilities",
 		trade = "Custodial",
 		minRank = 1,
@@ -66,7 +66,7 @@ local definitions: { TaskDef } = {
 	{
 		id = "facilities.clean_tank_glass",
 		name = "Clean the Tank Glass",
-		description = "La vitre du bassin est couverte de buée et de traces de ventouses : passe la raclette.",
+		description = "Spray, scrub the streaks, then dry the glass with the squeegee.",
 		department = "Facilities",
 		trade = "Custodial",
 		minRank = 2,
@@ -79,7 +79,7 @@ local definitions: { TaskDef } = {
 	{
 		id = "facilities.dust_computer",
 		name = "Dust a Computer",
-		description = "Un écran est couvert de poussière : souffle l'écran et le clavier.",
+		description = "A monitor is covered in dust: blow off the screen and keyboard.",
 		department = "Facilities",
 		trade = "Custodial",
 		minRank = 2,
@@ -92,7 +92,7 @@ local definitions: { TaskDef } = {
 	{
 		id = "facilities.straighten_frame",
 		name = "Straighten a Crooked Frame",
-		description = "Un cadre est de travers : centre la bulle du niveau.",
+		description = "A frame is crooked: center the level's bubble.",
 		department = "Facilities",
 		trade = "Maintenance",
 		minRank = 3,
@@ -105,7 +105,7 @@ local definitions: { TaskDef } = {
 	{
 		id = "facilities.restore_power",
 		name = "Restore Power",
-		description = "Rebranche les fils du réacteur de secours, puis abaisse le levier.",
+		description = "Reconnect the backup reactor's wires, then pull the lever.",
 		department = "Facilities",
 		trade = "Technical",
 		minRank = 5,
@@ -119,7 +119,7 @@ local definitions: { TaskDef } = {
 	{
 		id = "facilities.set_clocks",
 		name = "Set the Wall Clocks",
-		description = "La panne a arrêté les horloges : remets-les à l'heure du bureau.",
+		description = "The outage stopped the clocks: set them to office time.",
 		department = "Facilities",
 		trade = "Maintenance",
 		minRank = 3,
@@ -132,7 +132,7 @@ local definitions: { TaskDef } = {
 	{
 		id = "facilities.reboot_espresso",
 		name = "Reboot the Espresso Machine",
-		description = "Purge la chaudière : garde l'aiguille dans la zone verte.",
+		description = "Purge the boiler: keep the needle in the green zone.",
 		department = "Facilities",
 		trade = "Maintenance",
 		minRank = 3,
@@ -142,16 +142,68 @@ local definitions: { TaskDef } = {
 		icon = "espresso",
 		spawn = "triggered",
 	},
+	{
+		id = "facilities.erase_plan",
+		name = "Erase the Plan",
+		description = "Erase the domination plan from the whiteboard.",
+		department = "Facilities",
+		trade = "Custodial",
+		minRank = 2,
+		xp = 13,
+		reward = 2,
+		gesture = "whiteboard",
+		icon = "clean",
+		spawn = "random",
+	},
+	{
+		id = "facilities.feed_specimens",
+		name = "Feed the Specimens",
+		description = "Read the terrarium display and dispense the right portion.",
+		department = "Facilities",
+		trade = "Maintenance",
+		minRank = 4,
+		xp = 18,
+		reward = 3,
+		gesture = "station_choice",
+		icon = "water",
+		spawn = "random",
+	},
+	{
+		id = "supplies.sort_capsule",
+		name = "Sort the Pneumatic Mail",
+		description = "Read the capsule's label and drop it in the right department's cubby.",
+		department = "Supplies",
+		trade = "Mailroom",
+		minRank = 11,
+		xp = 16,
+		reward = 3,
+		gesture = "station_choice",
+		icon = "frame",
+		spawn = "random",
+	},
+	{
+		id = "supplies.restock_cola",
+		name = "Restock Evil Cola",
+		description = "Grab a crate from the Stockroom, then deliver it to the Break Room vending machine.",
+		department = "Supplies",
+		trade = "Stockroom",
+		minRank = 11,
+		xp = 20,
+		reward = 4,
+		gesture = "carry",
+		icon = "espresso",
+		spawn = "random",
+	},
 }
 
 local byId: { [string]: TaskDef } = {}
 for _, definition in definitions do
-	assert(byId[definition.id] == nil, `Tâche en double : {definition.id}`)
+	assert(byId[definition.id] == nil, `Duplicate task: {definition.id}`)
 	byId[definition.id] = table.freeze(definition)
 end
 for _, definition in definitions do
 	for _, target in definition.triggers or {} do
-		assert(byId[target], `{definition.id} déclenche une tâche inconnue : {target}`)
+		assert(byId[target], `{definition.id} triggers an unknown task: {target}`)
 	end
 end
 

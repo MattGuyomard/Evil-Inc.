@@ -1,364 +1,247 @@
 --!strict
--- Mini-jeu « arrosoir » : maintenir le clic (ou Espace) incline l'arrosoir et
--- verse. L'humidimètre planté dans le pot réagit avec un temps de retard : il faut
--- s'arrêter avant d'atteindre la zone verte. Trop d'eau : le pot déborde, il faut
--- éponger la flaque, puis la plante doit rester dans la zone verte.
+-- Water the Plants, en panneau 2D (pot vu de dessus) façon Among Us.
+-- Sept zones de terre : sèche (claire) → bien arrosée (sombre, coche verte) →
+-- détrempée (flaque bleue, à éponger). Outils : arrosoir (maintenir pour verser)
+-- et éponge. Jauge de l'eau restante dans l'arrosoir. Validation serveur
+-- (CustodialRules.water).
 
 local RunService = game:GetService("RunService")
-local UserInputService = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
 
 local Pointer = require(script.Parent.Pointer)
-local Util = require(script.Parent.Util)
-
-local FLOW_RATE = 0.2
-local NEEDLE_LAG = 1.3
-local OVERFLOW = 0.97
-local HOLD_GOAL = 1.0
-local DRY_SOIL = Color3.fromRGB(150, 118, 84)
-local WET_SOIL = Color3.fromRGB(46, 30, 20)
+local TaskPanel = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("TaskPanel")) :: any
 
 local Module = {}
+Module.mode = "panel"
+
+local W, H = 560, 560
+local R = 205
+local C = Vector2.new(250, 300)
+local DRY = Color3.fromRGB(184, 144, 100)
+local GOOD = Color3.fromRGB(70, 44, 30)
+local WET = Color3.fromRGB(58, 84, 108)
+local LEAF = Color3.fromRGB(86, 160, 70)
+local LEAF_DRY = Color3.fromRGB(176, 158, 80)
 
 function Module.start(ctx: any)
-	local model: Model = ctx.model
-	local camera: Camera = ctx.camera
-	local pivot = model:GetPivot()
-	local up = Vector3.yAxis
-	local out = Util.flat(pivot.LookVector)
-	local right = Util.flat(pivot.RightVector)
-	local potTop = pivot.Position
-	local pot = model:FindFirstChild("Pot") :: BasePart?
-	local soil = model:FindFirstChild("Soil") :: BasePart?
-	local potRadius = if pot then pot.Size.Y / 2 else 0.75
-	local floorY = if pot then pot.Position.Y - pot.Size.X / 2 else potTop.Y - 1.6
-	local zone = ctx.payload.zone
-	local low = if typeof(zone) == "table" and typeof(zone[1]) == "number" then zone[1] else 0.62
-	local high = if typeof(zone) == "table" and typeof(zone[2]) == "number" then zone[2] else 0.82
-	local leaves = if typeof(ctx.payload.leaves) == "table" then ctx.payload.leaves else {}
+	local caption = TaskPanel.zoneName(ctx.model) or "Plant"
+	local panel = TaskPanel.open({ width = W, height = H, caption = caption, screen = Color3.fromRGB(46, 50, 58) })
+	panel.onClose(ctx.close)
+	local content = panel.content
+	local function toItem(px: Vector2): Vector2 return (px - C) / R end
+	local function toPx(p: Vector2): Vector2 return C + p * R end
 
-	local root = Instance.new("Model")
-	root.Name = "LocalWatering"
-	root.Parent = workspace
-
-	-- Feuilles : état actuel (fané) mémorisé pour l'annulation
-	type Leaf = { part: BasePart, from: CFrame, fromColor: Color3, cf: CFrame, color: Color3 }
-	local leafStates: { Leaf } = {}
-	for _, l in leaves do
-		if typeof(l) == "table" and typeof(l.part) == "Instance" and l.part:IsA("BasePart") and typeof(l.cf) == "CFrame" and typeof(l.color) == "Color3" then
-			table.insert(leafStates, { part = l.part, from = l.part.CFrame, fromColor = l.part.Color, cf = l.cf, color = l.color })
-		end
+	-- sol de la pièce, pot
+	local floor = TaskPanel.box(content, { pos = Vector2.new(W / 2, H / 2), size = Vector2.new(W, H), color = Color3.fromRGB(120, 40, 54), z = 1 })
+	TaskPanel.gradient(floor, Color3.fromRGB(132, 46, 60), Color3.fromRGB(100, 32, 46), 45)
+	-- feuilles autour (fanées au départ)
+	local leaves: { Frame } = {}
+	for i = 1, 10 do
+		local angle = i * math.pi * 2 / 10 + 0.3
+		local dir = Vector2.new(math.cos(angle), math.sin(angle))
+		local leaf = TaskPanel.box(content, { pos = C + dir * (R + 40), size = Vector2.new(48, 120), color = LEAF_DRY, stroke = 3, radius = -1,
+			rotation = math.deg(angle) + 90, z = 2 })
+		TaskPanel.box(leaf, { pos = Vector2.new(24, 60), size = Vector2.new(4, 100), color = Color3.fromRGB(120, 110, 60), z = 3 })
+		table.insert(leaves, leaf)
 	end
-	local soilFrom = if soil then soil.Color else DRY_SOIL
+	TaskPanel.circle(content, C, R * 2 + 46, Color3.fromRGB(226, 220, 206), 4, 4)
+	TaskPanel.circle(content, C, R * 2 + 16, Color3.fromRGB(196, 188, 172), 3, 5)
+	local soil = TaskPanel.circle(content, C, R * 2, DRY, 3, 6)
+	local _ = soil
 
-	-- Arrosoir
-	local canPos = potTop + up * 2.4 - right * 2.1 + out * 0.3
-	local toward = Util.flat(potTop - canPos)
-	local canCF = CFrame.lookAt(canPos, canPos + toward)
-	local green = Color3.fromRGB(62, 122, 88)
-	local can = Instance.new("Model")
-	can.Name = "WateringCan"
-	can.Parent = root
-	local pieces: { [BasePart]: CFrame } = {}
-	local function piece(p: BasePart, rel: CFrame)
-		pieces[p] = rel
+	-- zones de terre
+	type Zone = { patch: Frame, check: Frame, shine: Frame, moisture: number, target: number }
+	local zones: { Zone } = {}
+	for i, zone in ctx.payload.zones do
+		local p = toPx(zone.point)
+		local patch = TaskPanel.box(content, { pos = p, size = Vector2.new(150, 150), color = DRY, radius = -1, z = 7 })
+		local shine = TaskPanel.box(patch, { pos = Vector2.new(50, 50), size = Vector2.new(40, 18), color = Color3.fromRGB(170, 210, 240), transparency = 1, radius = -1, rotation = -25, z = 9 })
+		local check = TaskPanel.circle(content, p + Vector2.new(0, 0), 40, Color3.fromRGB(96, 214, 120), 3, 12)
+		check.Visible = false
+		TaskPanel.box(check, { pos = Vector2.new(14, 22), size = Vector2.new(14, 6), color = Color3.new(1, 1, 1), rotation = 45, z = 13 })
+		TaskPanel.box(check, { pos = Vector2.new(24, 18), size = Vector2.new(22, 6), color = Color3.new(1, 1, 1), rotation = -50, z = 13 })
+		zones[i] = { patch = patch, check = check, shine = shine, moisture = zone.moisture, target = zone.target }
 	end
-	piece(Util.cylinder(can, "Body", 1.3, 1.5, canCF, green, Enum.Material.Metal), CFrame.identity)
-	piece(Util.cylinder(can, "Cap", 0.12, 1.3, canCF, Color3.fromRGB(48, 98, 70), Enum.Material.Metal), CFrame.new(0, 0.7, 0))
-	piece(Util.part(can, "HandleTop", Vector3.new(0.14, 0.14, 1.1), canCF, Color3.fromRGB(48, 98, 70), Enum.Material.Metal), CFrame.new(0, 1.15, 0.2))
-	piece(Util.part(can, "HandleBack", Vector3.new(0.14, 0.8, 0.14), canCF, Color3.fromRGB(48, 98, 70), Enum.Material.Metal), CFrame.new(0, 0.8, 0.72))
-	local spoutRel = CFrame.new(0, -0.25, -0.7) * CFrame.Angles(math.rad(35), 0, 0) * CFrame.new(0, 0, -0.95)
-	piece(Util.part(can, "Spout", Vector3.new(0.18, 0.18, 1.9), canCF, green, Enum.Material.Metal), spoutRel)
-	local roseRel = spoutRel * CFrame.new(0, 0, -1.0) * CFrame.Angles(0, math.rad(90), 0)
-	piece(Util.cylinder(can, "Rose", 0.25, 0.45, canCF, Color3.fromRGB(190, 160, 70), Enum.Material.Metal), roseRel * CFrame.Angles(0, 0, math.rad(-90)))
-	local tipRel = spoutRel * CFrame.new(0, 0, -1.15)
-
-	local tilt = 0
-	local function canFrame(): CFrame
-		return canCF * CFrame.Angles(-math.rad(tilt), 0, 0)
-	end
-	local function placeCan()
-		local f = canFrame()
-		for p, rel in pieces do
-			p.CFrame = f * rel
-		end
-	end
-	placeCan()
-
-	-- Jet d'eau et gouttes
-	local stream = Util.part(root, "Stream", Vector3.new(0.12, 0.12, 1), CFrame.identity, Color3.fromRGB(160, 210, 255), Enum.Material.Glass, { Transparency = 1 })
-	local tipHolder = Util.part(root, "Tip", Vector3.new(0.1, 0.1, 0.1), CFrame.identity, Color3.new(), Enum.Material.SmoothPlastic, { Transparency = 1 })
-	local drops = Instance.new("ParticleEmitter")
-	drops.Texture = "rbxasset://textures/particles/sparkles_main.dds"
-	drops.Color = ColorSequence.new(Color3.fromRGB(170, 215, 255))
-	drops.Size = NumberSequence.new(0.12, 0.05)
-	drops.Lifetime = NumberRange.new(0.35, 0.6)
-	drops.Speed = NumberRange.new(2, 4)
-	drops.Acceleration = Vector3.new(0, -30, 0)
-	drops.SpreadAngle = Vector2.new(20, 20)
-	drops.Rate = 0
-	drops.EmissionDirection = Enum.NormalId.Bottom
-	drops.Parent = tipHolder
-	local soilHolder = Util.part(root, "SoilSplash", Vector3.new(0.1, 0.1, 0.1), CFrame.new(potTop + up * 0.05), Color3.new(), Enum.Material.SmoothPlastic, { Transparency = 1 })
-	local splash = Instance.new("ParticleEmitter")
-	splash.Texture = "rbxasset://textures/particles/sparkles_main.dds"
-	splash.Color = ColorSequence.new(Color3.fromRGB(180, 220, 255))
-	splash.Size = NumberSequence.new(0.1)
-	splash.Lifetime = NumberRange.new(0.2, 0.4)
-	splash.Speed = NumberRange.new(1.5, 3)
-	splash.Acceleration = Vector3.new(0, -25, 0)
-	splash.SpreadAngle = Vector2.new(70, 70)
-	splash.EmissionDirection = Enum.NormalId.Top
-	splash.Rate = 0
-	splash.Parent = soilHolder
-
-	-- Humidimètre planté dans le pot
-	local stakePos = potTop + right * potRadius * 0.45 + out * potRadius * 0.2
-	Util.part(root, "Stake", Vector3.new(0.08, 1.3, 0.08), CFrame.new(stakePos + up * 0.45), Color3.fromRGB(170, 170, 166), Enum.Material.Metal)
-	local headCF = CFrame.lookAt(stakePos + up * 1.45, stakePos + up * 1.45 + out) * CFrame.Angles(math.rad(-20), 0, 0)
-	local head = Util.part(root, "MeterHead", Vector3.new(1.5, 0.8, 0.12), headCF, Color3.fromRGB(40, 40, 44), Enum.Material.SmoothPlastic)
-	local gui = Instance.new("SurfaceGui")
-	gui.Face = Enum.NormalId.Front
-	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-	gui.PixelsPerStud = 120
-	gui.LightInfluence = 0
-	gui.Parent = head
-	local face = Instance.new("Frame")
-	face.Size = UDim2.new(1, -12, 1, -12)
-	face.Position = UDim2.fromOffset(6, 6)
-	face.BackgroundColor3 = Color3.fromRGB(240, 232, 212)
-	face.BorderSizePixel = 0
-	face.Parent = gui
-	Instance.new("UICorner").Parent = face
-	local title = Instance.new("TextLabel")
-	title.BackgroundTransparency = 1
-	title.Size = UDim2.fromScale(1, 0.3)
-	title.Text = "HUMIDITÉ"
-	title.TextScaled = true
-	title.FontFace = Font.new(Font.fromEnum(Enum.Font.Oswald).Family, Enum.FontWeight.Bold)
-	title.TextColor3 = Color3.fromRGB(40, 36, 32)
-	title.Parent = face
-	local scale = Instance.new("Frame")
-	scale.Position = UDim2.fromScale(0.06, 0.38)
-	scale.Size = UDim2.fromScale(0.88, 0.28)
-	scale.BorderSizePixel = 0
-	scale.BackgroundColor3 = Color3.new(1, 1, 1)
-	scale.Parent = face
-	local gradient = Instance.new("UIGradient")
-	gradient.Color = ColorSequence.new({
-		ColorSequenceKeypoint.new(0, Color3.fromRGB(214, 110, 50)),
-		ColorSequenceKeypoint.new(low - 0.02, Color3.fromRGB(226, 190, 70)),
-		ColorSequenceKeypoint.new(low, Color3.fromRGB(70, 170, 80)),
-		ColorSequenceKeypoint.new(high, Color3.fromRGB(70, 170, 80)),
-		ColorSequenceKeypoint.new(high + 0.01, Color3.fromRGB(70, 130, 220)),
-		ColorSequenceKeypoint.new(OVERFLOW - 0.01, Color3.fromRGB(40, 70, 190)),
-		ColorSequenceKeypoint.new(1, Color3.fromRGB(200, 40, 40)),
-	})
-	gradient.Parent = scale
-	local labels = { { 0.02, "SEC" }, { (low + high) / 2 - 0.08, "OK" }, { 0.86, "TROP" } }
-	for _, l in labels do
-		local t = Instance.new("TextLabel")
-		t.BackgroundTransparency = 1
-		t.Position = UDim2.fromScale(0.06 + 0.88 * l[1], 0.7)
-		t.Size = UDim2.fromScale(0.16, 0.26)
-		t.Text = l[2]
-		t.TextScaled = true
-		t.Font = Enum.Font.GothamBold
-		t.TextColor3 = Color3.fromRGB(60, 54, 48)
-		t.Parent = face
-	end
-	local needle = Instance.new("Frame")
-	needle.AnchorPoint = Vector2.new(0.5, 0.5)
-	needle.Size = UDim2.new(0, 5, 0.44, 0)
-	needle.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
-	needle.BorderSizePixel = 0
-	needle.Parent = face
-
-	local water = 0.12
-	local shown = 0.12
-	local stage = "pour" -- "pour" | "overflow" | "done"
-	local holdTime = 0
-	local pressing = false
-	local submitted = false
-
-	-- Flaque et éponge (débordement)
-	local puddle = Util.cylinder(root, "Puddle", 0.04, 0.1, CFrame.new(potTop.X, floorY + 0.03, potTop.Z), Color3.fromRGB(120, 170, 210), Enum.Material.Glass, { Transparency = 1 })
-	local puddleAmount = 0
-	local puddleRadius = 2.2
-	local sponge = Instance.new("Model")
-	sponge.Name = "Sponge"
-	local spongeBody = Util.part(sponge, "Sponge", Vector3.new(0.9, 0.3, 0.6), CFrame.identity, Color3.fromRGB(240, 210, 60), Enum.Material.Foil)
-	local spongeTop = Util.part(sponge, "Scourer", Vector3.new(0.9, 0.1, 0.6), CFrame.identity, Color3.fromRGB(60, 130, 70), Enum.Material.Fabric)
-	local spongeAt = potTop - up * 1.2 + out * (potRadius + 1.2)
-	local function placeSponge()
-		local base = CFrame.lookAt(Vector3.new(spongeAt.X, floorY + 0.2, spongeAt.Z), Vector3.new(spongeAt.X, floorY + 0.2, spongeAt.Z) + out)
-		spongeBody.CFrame = base
-		spongeTop.CFrame = base * CFrame.new(0, 0.2, 0)
-	end
-
-	local function render()
-		placeCan()
-		local x = math.clamp(shown, 0, 1)
-		needle.Position = UDim2.fromScale(0.06 + 0.88 * x, 0.52)
-		if soil then
-			soil.Color = DRY_SOIL:Lerp(WET_SOIL, math.clamp(water / high, 0, 1))
-		end
-		local d = 0.1 + puddleRadius * 2 * math.clamp(puddleAmount, 0, 1)
-		puddle.Size = Vector3.new(0.04, d, d)
-		puddle.Transparency = if puddleAmount > 0.02 then 0.35 + 0.4 * (1 - puddleAmount) else 1
-	end
-
-	local function overflow()
-		stage = "overflow"
-		water = 1
-		ctx.sound("splash", 0.6)
-		ctx.hint("Ça déborde ! Frotte la flaque avec l'éponge pour l'absorber.")
-		Util.burst(potTop + up * 0.2, Color3.fromRGB(170, 210, 240), 10, 3, 0.3)
-		task.spawn(function()
-			Util.animate(0.6, function(a)
-				puddleAmount = Util.ease(a)
-				render()
-			end)
-		end)
-		sponge.Parent = root
-		placeSponge()
-	end
-
-	local function perk()
-		stage = "done"
-		ctx.progress(1)
-		ctx.hint("Elle revit !")
-		Util.burst(potTop + up * 1.5, Color3.fromRGB(150, 230, 120), 14, 2.5, 0.35)
-		Util.animate(0.9, function(a)
-			local e = Util.ease(a)
-			for _, l in leafStates do
-				if l.part.Parent then
-					l.part.CFrame = l.from:Lerp(l.cf, e)
-					l.part.Color = l.fromColor:Lerp(l.color, e)
+	local function paint()
+		for _, zone in zones do
+			local m, t = zone.moisture, zone.target
+			local color
+			if m < t then
+				color = DRY:Lerp(GOOD, math.clamp(m / t, 0, 1) * 0.75)
+			elseif m <= t + 0.18 then
+				color = GOOD
+			else
+				color = GOOD:Lerp(WET, math.clamp((m - t - 0.18) / 0.25, 0, 1))
+			end
+			zone.patch.BackgroundColor3 = color
+			zone.shine.BackgroundTransparency = if m > t + 0.18 then 0.2 else 1
+			local good = m >= t and m <= t + 0.18
+			if good ~= zone.check.Visible then
+				zone.check.Visible = good
+				if good then
+					ctx.sound("snap", 0.4, 1.2)
 				end
 			end
-		end)
-		task.wait(0.2)
-		if not submitted then
-			submitted = true
-			ctx.submit("done")
 		end
 	end
+	paint()
 
-	local lastWipe = 0
-	local lastSpongePos: Vector3? = nil
-	local stopListening = Pointer.listen({
-		down = function(position)
-			pressing = true
-			lastSpongePos = nil
+	-- jauge d'eau de l'arrosoir
+	local capacity = if typeof(ctx.payload.capacity) == "number" then ctx.payload.capacity else 6
+	local remaining = if typeof(ctx.payload.water) == "number" then ctx.payload.water else capacity
+	TaskPanel.box(content, { pos = Vector2.new(W - 40, 250), size = Vector2.new(34, 300), color = Color3.fromRGB(30, 32, 38), stroke = 3, radius = 10, z = 20 })
+	local fill = TaskPanel.box(content, { pos = Vector2.new(W - 40, 398), anchor = Vector2.new(0.5, 1), size = Vector2.new(26, 292), color = Color3.fromRGB(90, 170, 230), radius = 8, z = 21 })
+	TaskPanel.text(content, "EAU", Vector2.new(W - 40, 420), Vector2.new(60, 24), 20, nil, 22)
+	local function paintWater()
+		fill.Size = UDim2.fromOffset(26, math.max(0, 292 * remaining / capacity))
+	end
+	paintWater()
+
+	-- outils
+	local tool = "pour"
+	local buttons: { [string]: TextButton } = {}
+	local function toolButton(name: string, label: string, y: number, color: Color3)
+		local b = Instance.new("TextButton")
+		b.Name = name
+		b.AnchorPoint = Vector2.new(0.5, 0.5)
+		b.Position = UDim2.fromOffset(W - 40, y)
+		b.Size = UDim2.fromOffset(66, 50)
+		b.BackgroundColor3 = color
+		b.Text = label
+		b.FontFace = TaskPanel.FONT
+		b.TextSize = 15
+		b.TextColor3 = Color3.new(1, 1, 1)
+		b.TextStrokeTransparency = 0
+		b.ZIndex = 25
+		b.Parent = content
+		local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(0, 10); c.Parent = b
+		TaskPanel.stroke(b, 3)
+		buttons[name] = b
+		b.Activated:Connect(function()
+			tool = name
+			ctx.sound("snap", 0.4, if name == "pour" then 1 else 1.2)
+			for n, other in buttons do
+				local s = other:FindFirstChildOfClass("UIStroke")
+				if s then s.Color = if n == name then Color3.fromRGB(255, 220, 80) else TaskPanel.OUTLINE end
+			end
+		end)
+	end
+	toolButton("pour", "Watering Can", 470, Color3.fromRGB(62, 128, 96))
+	toolButton("sponge", "Sponge", 526, Color3.fromRGB(214, 176, 40))
+	local s = buttons.pour:FindFirstChildOfClass("UIStroke")
+	if s then s.Color = Color3.fromRGB(255, 220, 80) end
+
+	-- curseurs : arrosoir et éponge
+	local can = Instance.new("Frame")
+	can.BackgroundTransparency = 1
+	can.Size = UDim2.fromOffset(1, 1)
+	can.ZIndex = 30
+	can.Parent = content
+	TaskPanel.box(can, { pos = Vector2.new(-70, -60), size = Vector2.new(80, 62), color = Color3.fromRGB(62, 128, 96), stroke = 3, radius = 12, z = 31 })
+	TaskPanel.box(can, { pos = Vector2.new(-24, -34), size = Vector2.new(64, 12), color = Color3.fromRGB(62, 128, 96), stroke = 3, radius = -1, rotation = 35, z = 30 })
+	TaskPanel.box(can, { pos = Vector2.new(-70, -100), size = Vector2.new(46, 14), color = Color3.fromRGB(48, 100, 76), stroke = 3, radius = -1, z = 30 })
+	local sponge = TaskPanel.box(content, { pos = Vector2.zero, size = Vector2.new(70, 46), color = Color3.fromRGB(240, 206, 60), stroke = 3, radius = 10, z = 30 })
+	TaskPanel.box(sponge, { pos = Vector2.new(35, 8), size = Vector2.new(70, 14), color = Color3.fromRGB(70, 140, 80), radius = 6, z = 31 })
+	sponge.Visible = false
+
+	local hint = TaskPanel.text(content, "Hold click to water each patch of soil", Vector2.new(W / 2 - 20, 30), Vector2.new(W - 80, 36), 24, nil, 50)
+	local pressed = false
+	local position = C
+	local lastSound = 0
+	local pourSound: Sound? = nil
+	local function inside(px: Vector2): boolean
+		return (px - C).Magnitude <= R
+	end
+	local function drop(px: Vector2)
+		local d = TaskPanel.circle(content, px + Vector2.new(-18 + math.random(-6, 6), -24), 12, Color3.fromRGB(120, 190, 240), 2, 29)
+		TweenService:Create(d, TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Position = UDim2.fromOffset(px.X + math.random(-14, 14), px.Y + math.random(-10, 10)), BackgroundTransparency = 0.6 }):Play()
+		task.delay(0.25, function() d:Destroy() end)
+	end
+	local stop = Pointer.listen({
+		down = function(screen)
+			pressed = true
+			position = panel.toLocal(screen)
 		end,
-		move = function(position)
-			if stage ~= "overflow" then
-				return
-			end
-			local point = Pointer.onPlane(camera, position, Vector3.new(0, floorY + 0.2, 0), up)
-			if not point then
-				return
-			end
-			spongeAt = point
-			placeSponge()
-			if pressing then
-				local flatDistance = Vector3.new(point.X - potTop.X, 0, point.Z - potTop.Z).Magnitude
-				if lastSpongePos and flatDistance < puddleRadius * 2 * puddleAmount / 2 + 0.6 then
-					local moved = (point - lastSpongePos).Magnitude
-					puddleAmount = math.max(0, puddleAmount - moved * 0.09)
-					if moved > 0.05 and os.clock() - lastWipe > 0.4 then
-						lastWipe = os.clock()
-						ctx.sound("wipe", 0.35, 0.9 + math.random() * 0.3)
-					end
-					render()
-					ctx.progress(0.75 + 0.2 * (1 - puddleAmount))
-					if puddleAmount <= 0 then
-						stage = "pour"
-						water = (low + high) / 2 + 0.02
-						sponge.Parent = nil
-						ctx.sound("click", 0.4)
-						ctx.hint("Flaque épongée. Laisse l'humidimètre se stabiliser dans la zone verte.")
-					end
-				end
-				lastSpongePos = point
-			end
+		move = function(screen)
+			position = panel.toLocal(screen)
 		end,
 		up = function()
-			pressing = false
+			pressed = false
+			ctx.input(false)
+			if pourSound then pourSound:Stop() pourSound = nil end
 		end,
 	})
-
-	local pourSound: Sound? = nil
+	local dropClock = 0
 	local step = RunService.RenderStepped:Connect(function(dt)
-		if stage == "done" then
-			return
-		end
-		local holding = stage == "pour" and (pressing or UserInputService:IsKeyDown(Enum.KeyCode.Space))
-		tilt = tilt + ((if holding then 55 else 0) - tilt) * math.min(1, dt * 7)
-		local flowing = tilt > 32 and stage == "pour"
-		local f = canFrame()
-		local tip = (f * tipRel).Position
-		tipHolder.CFrame = CFrame.new(tip)
-		if flowing then
-			water += FLOW_RATE * dt
-			local target = potTop + up * 0.05
-			local length = (target - tip).Magnitude
-			stream.Size = Vector3.new(0.1, 0.1, length)
-			stream.CFrame = CFrame.lookAt((tip + target) / 2, target)
-			stream.Transparency = 0.35
-			drops.Rate = 40
-			splash.Rate = 30
-			if not pourSound or not pourSound.IsPlaying then
-				pourSound = ctx.sound("pour", 0.45, 0.95 + math.random() * 0.1)
-			end
-		else
-			stream.Transparency = 1
-			drops.Rate = 0
-			splash.Rate = 0
-			if pourSound then
-				pourSound:Stop()
-				pourSound = nil
-			end
-		end
-		shown += (water - shown) * math.min(1, dt * NEEDLE_LAG)
-		if stage == "pour" then
-			if water >= OVERFLOW then
-				overflow()
-			elseif not flowing and shown >= low and shown <= high and water >= low and water <= high then
-				holdTime += dt
-				if holdTime >= HOLD_GOAL then
-					task.spawn(perk)
+		local pouring = tool == "pour"
+		can.Visible = pouring
+		sponge.Visible = not pouring
+		can.Position = UDim2.fromOffset(position.X, position.Y)
+		can.Rotation = if pressed and pouring then -30 else 0
+		sponge.Position = UDim2.fromOffset(position.X, position.Y)
+		sponge.Size = if pressed and not pouring then UDim2.fromOffset(78, 38) else UDim2.fromOffset(70, 46)
+		if pressed and inside(position) then
+			ctx.sample({ tool = tool, point = toItem(position) })
+			if pouring and remaining > 0 then
+				dropClock += dt
+				if dropClock > 0.04 then
+					dropClock = 0
+					drop(position)
 				end
-			else
-				holdTime = 0
+				if not pourSound or not pourSound.IsPlaying then
+					pourSound = ctx.sound("pour", 0.4, 1)
+				end
+			elseif not pouring and os.clock() - lastSound > 0.35 then
+				lastSound = os.clock()
+				ctx.sound("wipe", 0.35, 1 + math.random() * 0.2, 0.4)
 			end
-			if stage == "pour" then
-				ctx.progress(math.clamp(shown / ((low + high) / 2), 0, 1) * 0.7 + 0.25 * math.clamp(holdTime / HOLD_GOAL, 0, 1))
-			end
+		elseif pourSound then
+			pourSound:Stop()
+			pourSound = nil
 		end
-		render()
 	end)
 
-	ctx.hint("Maintiens le clic (ou Espace) pour verser. L'humidimètre réagit avec retard : arrête-toi avant le vert.")
-	render()
-
 	return {
-		stop = function()
-			stopListening()
-			step:Disconnect()
-			root:Destroy()
-			sponge:Destroy()
-			if not submitted then
-				for _, l in leafStates do
-					if l.part.Parent then
-						l.part.CFrame = l.from
-						l.part.Color = l.fromColor
-					end
+		finishDelay = 1.2,
+		sync = function(state: any)
+			if typeof(state) ~= "table" then
+				return
+			end
+			if typeof(state.moisture) == "table" then
+				for i, value in state.moisture do
+					if zones[i] then zones[i].moisture = value end
 				end
-				if soil and soil.Parent then
-					soil.Color = soilFrom
+				paint()
+			end
+			if typeof(state.remaining) == "number" then
+				remaining = state.remaining
+				paintWater()
+				if remaining <= 0 then
+					hint.Text = "Watering can empty! Refill it at the faucet."
 				end
 			end
+			if typeof(state.progress) == "number" then
+				for i, leaf in leaves do
+					local ratio = math.clamp(state.progress * #leaves - (i - 1), 0, 1)
+					leaf.BackgroundColor3 = LEAF_DRY:Lerp(LEAF, ratio)
+				end
+			end
+		end,
+		confirm = function()
+			hint.Text = ""
+			if pourSound then pourSound:Stop() end
+			for _, leaf in leaves do
+				leaf.BackgroundColor3 = LEAF
+				local size = leaf.Size
+				TweenService:Create(leaf, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Size = UDim2.fromOffset(size.X.Offset * 1.15, size.Y.Offset * 1.15) }):Play()
+			end
+			panel.stamp("DONE!")
+		end,
+		stop = function()
+			stop()
+			step:Disconnect()
+			if pourSound then pourSound:Stop() end
+			panel.close()
 		end,
 	}
 end

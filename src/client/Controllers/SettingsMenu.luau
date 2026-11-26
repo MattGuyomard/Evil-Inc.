@@ -58,7 +58,7 @@ function Module.start()
 	Kit.stripes(window, { C.stripeOrange, C.stripeRed, C.stripeOrange }, {
 		Name = "Stripes", Position = UDim2.fromOffset(280, 18), Size = UDim2.fromOffset(80, 120),
 	})
-	Kit.text(window, "PARAMÈTRES", 76, {
+	Kit.text(window, "SETTINGS", 76, {
 		Name = "Title",
 		Position = UDim2.fromOffset(360, 18),
 		Size = UDim2.fromOffset(380, 120),
@@ -138,15 +138,15 @@ function Module.start()
 
 	-- Pied : Réinitialiser, Appliquer, Fermer.
 	local resetButton = Kit.button(content, {
-		name = "Reset", color = Color3.fromHex("9C7A45"), text = "Réinitialiser", textSize = 26,
+		name = "Reset", color = Color3.fromHex("9C7A45"), text = "Reset", textSize = 26,
 		size = UDim2.fromOffset(180, 62), position = UDim2.new(0, 18, 1, -78),
 	})
 	local applyButton = Kit.button(content, {
-		name = "Apply", color = C.green, icon = "✓", text = "Appliquer", textSize = 28,
+		name = "Apply", color = C.green, icon = "✓", text = "Apply", textSize = 28,
 		size = UDim2.fromOffset(210, 62), position = UDim2.new(0, 212, 1, -78),
 	})
 	local closeButton = Kit.button(content, {
-		name = "Close", color = C.red, icon = "X", text = "Fermer", textSize = 28,
+		name = "Close", color = C.red, icon = "X", text = "Close", textSize = 28,
 		size = UDim2.fromOffset(190, 62), position = UDim2.new(0, 432, 1, -78),
 	})
 
@@ -263,24 +263,24 @@ function Module.start()
 	type Tab = { id: string, label: string, icon: string, build: () -> () }
 	local tabs: { Tab } = {
 		{ id = "gameplay", label = "Gameplay", icon = "EI_IconGamepad", build = function()
-			checkRow(1, "EI_IconGamepad", "Repères de tâches", "ShowTaskMarkers")
-			checkRow(2, "EI_IconMonitor", "Titres des joueurs", "ShowPlayerTitles")
+			checkRow(1, "EI_IconGamepad", "Task markers", "ShowTaskMarkers")
+			checkRow(2, "EI_IconMonitor", "Player titles", "ShowPlayerTitles")
 		end },
 		{ id = "audio", label = "Audio", icon = "EI_IconAudio", build = function()
-			sliderRow(1, "EI_IconMusic", "Volume musique", "MusicVolume")
-			sliderRow(2, "EI_IconAudio", "Volume effets sonores", "SfxVolume")
-			sliderRow(3, "EI_IconWave", "Volume ambiance", "AmbienceVolume")
-			checkRow(4, "🔇", "Muet", "Muted")
+			sliderRow(1, "EI_IconMusic", "Music volume", "MusicVolume")
+			sliderRow(2, "EI_IconAudio", "Sound effects volume", "SfxVolume")
+			sliderRow(3, "EI_IconWave", "Ambience volume", "AmbienceVolume")
+			checkRow(4, "🔇", "Mute", "Muted")
 		end },
 		{ id = "interface", label = "Interface", icon = "EI_IconMonitor", build = function()
-			sliderRow(1, "EI_IconMonitor", "Taille de l'interface", "UiScale", 0.8, 1.2)
-			checkRow(2, "EI_IconMonitor", "Masquer le HUD", "HideHud")
+			sliderRow(1, "EI_IconMonitor", "Interface size", "UiScale", 0.8, 1.2)
+			checkRow(2, "EI_IconMonitor", "Hide HUD", "HideHud")
 		end },
-		{ id = "controls", label = "Commandes", icon = "EI_IconKeyboard", build = function()
-			keyRow(1, "E", "Interagir / lancer une tâche")
-			keyRow(2, "Q", "Quitter une tâche")
-			keyRow(3, "← →", "Tourner (cadres)")
-			keyRow(4, "Clic / Espace", "Manipuler l'objet")
+		{ id = "controls", label = "Controls", icon = "EI_IconKeyboard", build = function()
+			keyRow(1, "E", "Interact / start a task")
+			keyRow(2, "Q", "Leave a task")
+			keyRow(3, "← →", "Rotate (frames)")
+			keyRow(4, "Click / Space", "Use the object")
 		end },
 	}
 

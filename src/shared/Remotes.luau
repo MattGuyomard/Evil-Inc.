@@ -9,15 +9,16 @@ local RunService = game:GetService("RunService")
 local FOLDER_NAME = "Remotes"
 
 local declarations: { [string]: "RemoteEvent" | "RemoteFunction" | "UnreliableRemoteEvent" } = {
-	-- Clean the Floor : positions de frottement échantillonnées (client -> serveur),
-	-- ouverture de la vue de nettoyage (serveur -> client).
-	CleanFloorStroke = "RemoteEvent",
 	-- Departments : lecture du classement d'un département.
 	GetDepartmentBoard = "RemoteFunction",
 	-- Tâches à geste : le serveur ouvre l'interface (TaskPrompt), le client
 	-- renvoie le résultat (TaskAction), le serveur le valide.
 	TaskPrompt = "RemoteEvent",
 	TaskAction = "RemoteEvent",
+	-- Chemin en pointillés vers la prochaine étape d'une tâche (serveur → client).
+	TaskGuide = "RemoteEvent",
+	-- Le joueur ferme la fiche de guidage (client → serveur) : abandon de l'étape.
+	TaskGuideCancel = "RemoteEvent",
 	-- Notifications au joueur (gains, promotion, refus).
 	Notify = "RemoteEvent",
 	-- Proposition de promotion vers un nouveau département.
@@ -49,7 +50,7 @@ end
 
 -- Serveur uniquement : crée tous les remotes déclarés.
 function Remotes.setup()
-	assert(RunService:IsServer(), "Remotes.setup est réservé au serveur")
+	assert(RunService:IsServer(), "Remotes.setup is server-only")
 	local parent = folder()
 	for name, className in declarations do
 		if not parent:FindFirstChild(name) then
@@ -61,7 +62,7 @@ function Remotes.setup()
 end
 
 local function get(name: string, className: string): Instance
-	assert(declarations[name] == className, `Remote non déclaré ou mauvais type : {name}`)
+	assert(declarations[name] == className, `Undeclared remote or wrong type: {name}`)
 	local parent = folder()
 	local remote = if RunService:IsServer() then parent:FindFirstChild(name) else parent:WaitForChild(name)
 	assert(remote and remote.ClassName == className, `Remote introuvable : {name}`)

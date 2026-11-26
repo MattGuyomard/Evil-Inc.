@@ -18,6 +18,7 @@ local OfficeTime = require(ReplicatedStorage.Shared.OfficeTime)
 local TaskCatalog = require(ReplicatedStorage.Shared.TaskCatalog)
 local Notify = require(ServerScriptService.Server.Services.Notify)
 local Tasks = require(ServerScriptService.Server.Services.Tasks)
+local GestureRules = require(ServerScriptService.Server.Services.GestureRules)
 
 local FRAME = "facilities.straighten_frame"
 local RESTORE = "facilities.restore_power"
@@ -59,11 +60,11 @@ local function makePrompt(model: Model, taskId: string, action: string, distance
 	local definition = TaskCatalog.get(taskId)
 	assert(definition, taskId)
 	local holder = largestPart(model)
-	assert(holder, `Aucune pièce dans {model:GetFullName()}`)
+	assert(holder, `No part in {model:GetFullName()}`)
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.Name = "TaskPrompt"
 	prompt.ActionText = action
-	prompt.ObjectText = `{definition.department} · Rang {definition.minRank}+`
+	prompt.ObjectText = `{definition.department} · Rank {definition.minRank}+`
 	prompt.KeyboardKeyCode = Enum.KeyCode.E
 	prompt.MaxActivationDistance = distance or 8
 	prompt.RequiresLineOfSight = false
@@ -134,7 +135,7 @@ local function setupFrames()
 				model = model,
 				straight = model:GetPivot(),
 				tilt = 0,
-				prompt = makePrompt(model, FRAME, "Redresser le cadre"),
+				prompt = makePrompt(model, FRAME, "Straighten the frame"),
 			}
 			table.insert(frames, state)
 		end
@@ -159,14 +160,12 @@ local function setupFrames()
 				payload = { model = state.model, angle = state.tilt },
 				origin = state.straight.Position,
 				maxDistance = 16,
+				isCurrent = function() return state.tilt ~= 0 end,
 				validate = function(_, result, elapsed)
 					return typeof(result) == "number" and math.abs(result) <= 1.5 and elapsed >= 0.8
 				end,
-				onSuccess = function(winner)
-					if state.tilt ~= 0 then
-						setTilt(state, 0)
-						Tasks.complete(winner, FRAME)
-					end
+				onSuccess = function()
+					setTilt(state, 0)
 				end,
 			})
 		end
@@ -235,7 +234,7 @@ local function setupPower()
 	local cabinet = tagged("ReactorCabinet", { "Office", "Redesign", "Facilities", "ReactorCabinet" })
 	local boiler = tagged("EspressoBoiler", { "Office", "Redesign", "BreakRoom", "Counter", "EspressoBoiler" })
 	if not cabinet or not cabinet:IsA("Model") or not boiler or not boiler:IsA("Model") then
-		warn("[FacilitiesIncidents] Armoire du réacteur ou chaudière introuvable")
+		warn("[FacilitiesIncidents] Reactor cabinet or boiler not found")
 		return
 	end
 	local wires = cabinet:FindFirstChild("Wires")
@@ -316,12 +315,12 @@ local function setupPower()
 	local clocks: { ClockState } = {}
 	for _, model in CollectionService:GetTagged("OfficeClock") do
 		if model:IsA("Model") and model:IsDescendantOf(workspace) then
-			table.insert(clocks, { model = model, prompt = makePrompt(model, CLOCKS, "Remettre à l'heure") })
+			table.insert(clocks, { model = model, prompt = makePrompt(model, CLOCKS, "Set the time") })
 		end
 	end
 
-	local cabinetPrompt = makePrompt(cabinet, RESTORE, "Réparer le réacteur", 9)
-	local boilerPrompt = makePrompt(boiler, ESPRESSO, "Purger la chaudière", 7)
+	local cabinetPrompt = makePrompt(cabinet, RESTORE, "Repair the reactor", 9)
+	local boilerPrompt = makePrompt(boiler, ESPRESSO, "Purge the boiler", 7)
 
 	local function startOutage()
 		if outage then
@@ -336,7 +335,7 @@ local function setupPower()
 		end
 		cabinetPrompt.Enabled = true
 		for _, player in Players:GetPlayers() do
-			Notify.send(player, "info", "Panne de courant ! Le réacteur de secours doit être réparé.")
+			Notify.send(player, "info", "Power outage! The backup reactor needs repairing.")
 		end
 	end
 
@@ -350,6 +349,7 @@ local function setupPower()
 			payload = { model = cabinet, sockets = socketColors },
 			origin = cabinet:GetPivot().Position,
 			maxDistance = 16,
+			isCurrent = function() return outage end,
 			validate = function(_, result, elapsed)
 				if typeof(result) ~= "table" or result.lever ~= true or typeof(result.connections) ~= "table" or elapsed < 3 then
 					return false
@@ -365,14 +365,10 @@ local function setupPower()
 				end
 				return true
 			end,
-			onSuccess = function(winner)
-				if not outage then
-					return
-				end
+			onSuccess = function()
 				outage = false
 				cabinetPrompt.Enabled = false
 				setPower(true)
-				Tasks.complete(winner, RESTORE)
 			end,
 		})
 	end
@@ -403,17 +399,14 @@ local function setupPower()
 				payload = { model = clock.model, stopped = clock.model:GetAttribute("Stopped") },
 				origin = clock.model:GetPivot().Position,
 				maxDistance = 16,
+				isCurrent = function() return clock.model:GetAttribute("Stopped") ~= nil end,
 				validate = function(_, result, elapsed)
-					return typeof(result) == "number" and elapsed >= 1
+					return typeof(result) == "number" and result >= 0 and result <= 720 and elapsed >= 1
 						and OfficeTime.dialDifference(result, OfficeTime.minutes()) <= 3
 				end,
-				onSuccess = function(winner)
-					if clock.model:GetAttribute("Stopped") == nil then
-						return
-					end
+				onSuccess = function()
 					clock.model:SetAttribute("Stopped", nil)
 					clock.prompt.Enabled = false
-					Tasks.complete(winner, CLOCKS)
 				end,
 			})
 		end
@@ -435,15 +428,11 @@ local function setupPower()
 			payload = { model = boiler, zone = { low, low + 0.16 } },
 			origin = boiler:GetPivot().Position,
 			maxDistance = 14,
-			validate = function(_, result, elapsed)
-				return result == "done" and elapsed >= 3
-			end,
-			onSuccess = function(winner)
-				if espressoBroken then
-					espressoBroken = false
-					boilerPrompt.Enabled = false
-					Tasks.complete(winner, ESPRESSO)
-				end
+			isCurrent = function() return espressoBroken end,
+			step = GestureRules.gauge(low, low + 0.16),
+			onSuccess = function()
+				espressoBroken = false
+				boilerPrompt.Enabled = false
 			end,
 		})
 	end
