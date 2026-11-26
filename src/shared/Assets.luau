@@ -11,6 +11,7 @@ local Assets = {}
 -- Sons utilisés par le jeu, par rôle (un rôle peut avoir plusieurs variantes).
 Assets.Sounds = table.freeze({
 	click = { "pepSound1", "pepSound2", "pepSound3" },
+	menuClick = { "switch_clickSmall" },
 	focusIn = { "phaserUp3" },
 	focusOut = { "phaserDown2" },
 	success = { "threeTone1", "powerUp2" },

@@ -15,6 +15,8 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local GameConfig = require(ReplicatedStorage.Shared.GameConfig)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local TaskCatalog = require(ReplicatedStorage.Shared.TaskCatalog)
+local WorkJournal = require(ReplicatedStorage.Shared.WorkJournal)
+local Energy = require(script.Parent.Energy)
 local Career = require(ServerScriptService.Server.Services.Career)
 local Stats = require(ServerScriptService.Server.Services.Stats)
 local GameEvents = require(ServerScriptService.Server.Services.GameEvents)
@@ -72,18 +74,29 @@ function Tasks.complete(player: Player, taskId: string, occurrence: {}, chain: b
 		return false
 	end
 	local oldRank = data.Rank
+	local payout = definition.reward
+	local now = os.time()
+	local journalRewards: {WorkJournal.Objective} = {}
+	local journalPay = 0
 	local ok = PlayerData.update(player, function(profile)
-		profile.EvilBucks += definition.reward
 		Career.applyXP(profile, definition.xp)
 		Stats.record(profile, taskId, definition.department)
+		journalRewards = WorkJournal.record(profile.WorkJournal, taskId, now)
+		for _, objective in journalRewards do journalPay += objective.pay end
+		profile.EvilBucks += payout + journalPay
 		credited[occurrence] = true
 	end)
 	if not ok then
 		return false
 	end
-	GameEvents.CurrencyChanged:Fire(player, data.EvilBucks, definition.reward, taskId)
+	Energy.completeTask(player)
+	PlayerData.publishJournal(player, data)
+	GameEvents.CurrencyChanged:Fire(player, data.EvilBucks, payout + journalPay, taskId)
 	Career.notifyXP(player, oldRank, data.Rank, data.XP, definition.xp, taskId)
-	Notify.send(player, "reward", `{definition.name}  +{definition.xp} XP  +E${definition.reward}`)
+	Notify.send(player, "reward", `{definition.name}  +{definition.xp} XP  +E${payout}`)
+	for _, objective in journalRewards do
+		Notify.send(player, "reward", `Mission complete: {objective.title}  +E${objective.pay}`)
+	end
 	GameEvents.TaskCompleted:Fire(player, { taskId = taskId, department = definition.department })
 	if chain ~= false then
 		Tasks.trigger(taskId)

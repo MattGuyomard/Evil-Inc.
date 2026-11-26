@@ -4,6 +4,64 @@ type: journal
 
 # Devlog
 
+## 2026-11-26 — Bandeau de carrière et pauses des employés
+
+- Bandeau en bois et laiton sur deux rangées. Le jour, l’heure, les étoiles, la jauge jaune et l’ouverture sont des valeurs fixes de maquette. La carrière suit le rang, le titre et l’XP du joueur. Les segments remplacent le nombre dans la jauge d’énergie. Voir [[Interface et paramètres]] et [[FEAT-0012 - Énergie]].
+- Play solo avec profil en mémoire. Le passage de 0 à 25 XP a rempli la moitié de la jauge de rang 1. Le masquage du bandeau et de l’accès aux missions a été vérifié. Rendu contrôlé sur ordinateur et sur iPhone 17 Pro simulé en portrait et en paysage, avec déplacement du bouton Missions pour dégager l’onglet de navigation.
+- Les quatre employés sont entrés dans la salle de pause. Des pauses assises et des retours au poste ont été observés, ainsi que la préparation d’un café et la tasse tenue par Felix. Voir [[FEAT-0011 - Employés et visiteurs]].
+- Compilation Lune et build Rojo réussis. Le test à plusieurs joueurs et la manette physique restent à faire. Studio est revenu en édition avec le simulateur désactivé, sans publication.
+
+## 2026-11-26 — Énergie et salle de pause
+
+- Retrait du panneau de l’accueil, du quota et de la prime de succursale. Les files de visiteurs sont toujours présentes. Le portefeuille affiche la jauge de [[FEAT-0012 - Énergie]].
+- Play solo avec profil en mémoire. Vérification du passage de 100 à 90 après le crédit d’une tâche, du rejet d’une occurrence répétée et des vitesses de récupération debout et assis. Contrôle de la jauge et du salaire de base sur le client bureau.
+- Deux fontaines dans l’open space et machine à café existante dans la salle de pause. En Play, les interactions natives ont accordé 10 et 70 points. Un second verre depuis l’autre fontaine et un second café ont été refusés pendant leurs délais respectifs. Les deux boissons ont de nouveau été disponibles après l’attente.
+- Compilation Lune, build Rojo et contrôle des wikilinks réussis. Mobile, manette physique et multijoueur non essayés pendant cette session solo. Retour en mode Edit sans publication.
+
+## 2026-11-26 — Déplacements et apparence des PNJ
+
+- Groupes de collision dédiés aux PNJ et aux personnages. L’animation de marche suit le déplacement réel des employés et la sortie du siège reprend depuis l’emplacement où ils se sont installés. Les dialogues passent par les bulles natives de Roblox. Voir [[FEAT-0011 - Employés et visiteurs]] et [[Architecture technique]].
+- Dix tenues de bureau chargées sur des rigs R15 dans Studio. En Play solo, des visiteurs fictifs et des visiteurs aux traits d’amis ont occupé les files. Six minuteurs de 180 secondes, la plainte et le départ à l’échéance ont été vérifiés.
+- Les quatre employés ont changé de position de 18 à 43 studs pendant l’observation et ont repris leur siège. Groupes de collision contrôlés pour les joueurs, les PNJ et le décor. Bulles vérifiées visuellement et via l’événement natif côté client.
+- Compilation Lune et build Rojo réussis. Les essais mobile et multijoueur restent à faire, le scénario exécuté ici étant un Play solo. Retour en mode Edit sans publication.
+
+## 2026-11-26 — Employés et visiteurs
+
+- Quatre employés fictifs avec grade, activité, travail assis, déplacements et conversations. Quatre postes sont réservés dans l’open space. Deux files de trois visiteurs devant le comptoir, avec départ après expiration. Voir [[FEAT-0011 - Employés et visiteurs]] et [[TASK-0018 - Coopération et PNJ]].
+- Play solo sur le place « Evil Inc. ». Quatre employés observés assis puis en déplacement, échanges entre collègues et salutation personnalisée observés. Six visiteurs ont occupé les deux files. Les échanges, la plainte et la sortie après expiration ont été observés. Les trois couleurs de jauge et le minuteur à zéro ont été contrôlés à partir de valeurs temporaires côté client. L’orientation vers le comptoir et l’exclusion des postes réservés de l’attribution joueur ont été vérifiées.
+- Compilation Lune, build Rojo et contrôle des liens réussis. Le rendu mobile et les performances à huit joueurs restent à mesurer. Retour en mode Edit sans publication.
+
+## 2026-11-26 — Bureau personnel
+
+- Attribution aléatoire parmi les postes libres de l’open space, plaque au titre de rang et au compte Roblox, repère personnel et terminal au fond Evil Inc. Voir [[FEAT-0010 - Bureau personnel]].
+- Dans Studio, deux clients ont reçu des postes distincts. Le départ de l’un a effacé sa plaque et libéré son poste. Le terminal du titulaire s’est ouvert avec E à proximité, tandis que la demande à distance a été refusée. « Log Off » et Q ont fermé le terminal. La plaque a réagi à une modification temporaire du rang et a été contrôlée visuellement après la pose du support.
+- Le bureau du terminal a été contrôlé sur PC et iPhone 17 Pro simulé en portrait. Manette physique non testée. Compilation Lune, build Rojo et contrôle des liens réussis. Le place est revenu en mode Edit sans publication.
+
+## 2026-11-26 — HUD de portefeuille
+
+- Solde du profil déplacé du bloc carrière vers le portefeuille, en bas à gauche sur bureau et sous le bloc carrière sur mobile. Badge conditionnel pour la prime du [[FEAT-0007 - Dossier de succursale]] et emplacements « Soon » pour la trésorerie et l’énergie. Voir [[Interface et paramètres]].
+- Play solo sur le place « Evil Inc. ». Solde du profil observé, format d’un grand montant et cycles d’affichage du badge vérifiés avec attributs temporaires côté client. « Hide HUD » et la restauration après fermeture de Settings testés. Rendu contrôlé sur bureau et iPhone 17 Pro simulé en portrait et paysage. La manette physique n’a pas été testée. Studio est revenu en mode Edit et le simulateur a été rétabli.
+- Compilation Lune, cycle serveur de la prime de trois tâches à zéro en mémoire et build Rojo réussis.
+
+## 2026-11-26 — Finitions de Departments et Settings
+
+- Voile commun, fermeture au clic extérieur, clic sonore fixe et casque Sales redessiné avec un fond transparent. Voir [[Interface et paramètres]].
+- Play solo sur le place « Evil Inc. ». Les deux voiles ont les mêmes dimensions, la même couleur et la même transparence. La croix et les clics extérieurs ferment chacun avec un seul son SFX. Les clics sur le cadre laissent les deux menus ouverts. Dans Settings, un changement de repères est revenu à sa valeur initiale après fermeture extérieure, sans appliquer. Le casque Sales a été contrôlé dans le menu.
+- Compilation Lune et build Rojo réussis. Tactile et manette non retestés pour ces finitions. Retour en mode Edit sans publication.
+
+## 2026-11-26 — Refonte du registre Departments
+
+- Le registre réutilise le kit de Settings et les assets `EI_*`. Le catalogue alimente la liste de tâches par rang. L’affectation reste validée par la carrière côté serveur. Voir [[FEAT-0002 - Departments]] et [[TASK-0010 - Kit UI et HUD]].
+- Play solo sur le place « Evil Inc. », avec le profil Studio séparé. Menu ouvert et fermé à la souris. Sales a affiché « Closed » et « Rank 21 required ». Supplies a affiché « Open to you » et « Claim Department » avec un rang d’essai côté client. Le serveur a refusé la demande pour le profil réel de rang 10.
+- Mise à jour de l’état « Claimed » après réponse serveur positive et affichage de cinq scores plus « You » vérifiés avec des données temporaires dans la session Play. Aucun test d’affectation persistante ou de classement global publié.
+- Rendu vérifié sur bureau et en simulation iPhone 17 Pro, portrait et paysage. En portrait, contrôle des blocs de texte et du défilement disponible. Manette physique non testée. Compilation Lune et build Rojo réussis. Retour en mode Edit sans publication.
+
+## 2026-11-26 — Rangement des skills Roblox
+
+- Retrait du lot imbriqué de 29 skills `roblox-brain` et de son lockfile. Le catalogue du dépôt utilise `.agents/skills` depuis la racine Git.
+- Guides de physique, de personnages et d’UI adaptés depuis `awesome-gamedev-agent-skills` au commit `c6ca6c41c839b68319ffc08430b99ab768debc32`. Le guide UI conserve les règles du projet sur les états métier, le focus et les transitions. Les guides déjà en place restent les points d’entrée pour Luau, ProfileStore et la sécurité des remotes.
+- Vérification des noms de skills, des renvois locaux et du diff Git. Aucun playtest, car le changement concerne les guides de développement.
+
 ## 2026-11-26 — Refonte Custodial
 
 - Les quatre parcours sont validés par les règles serveur de [[Système de tâches]]. Les mini-jeux partagent le focus. Le serveur suit l’eau disponible, l’état des surfaces et le sac réservé à chaque porteur.
@@ -196,3 +254,68 @@ Tests Play (Studio MCP, solo) : tous les prompts du monde en anglais (19 libell�
 Nouvelle tâche Facilities de rang 6, variante de Clean the Floor : entrée `TaskCatalog`, apparition et rendu serveur, panneau vert avec bulles, lancement par le Dev Tool. Voir [[Système de tâches]] et [[Idées]].
 
 Tests Play (Studio MCP, solo) : lancement par le Dev Tool (`DevAction startTask`), panneau ouvert avec E (pastilles vertes, bulles, consigne anglaise), balai encrassé puis rincé au seau, nettoyage complet joué à la souris, crédit observé (+34 XP, +5 E$). Aucune erreur console nouvelle. Non testés : apparition naturelle au Laboratoire (le résidu testé est apparu en Branch Management, cas des 25 % hors zone), chemin vers le balai depuis un résidu, refus sous le rang 6, tactile, manette, deux joueurs. Le crédit a été versé sur le profil Studio.
+
+## 2026-11-26 — Premier quota de succursale
+
+**Audit.** Le dépôt Rojo et le place Evil Inc. en mode Edit présentaient les mêmes 65 sources Luau avant modification. La carte V3, le comptoir de réception, le spawn face au comptoir, les salles et le matériel des métiers ont été retrouvés dans Studio. Le catalogue comprend douze tâches Facilities et deux Supplies. Trois tâches Facilities sont accessibles au rang 1. Les sept départements ont des rangs et des titres mais cinq attendent encore leur premier travail dans le catalogue. Le profil v2, le crédit de tâches, le guidage et le kit Settings/Departments offrent déjà les bases de la première prise de poste.
+
+**Référence.** La présentation publique de Bloxian Business décrit la gestion coopérative d’une agence, les tâches, événements et améliorations. La pièce jointe disponible contient le brief seul. La comparaison porte sur la boucle annoncée par le créateur. La mise en scène, les contrôles et les valeurs de progression de la référence n’ont pas été observés en jeu. [Fiche Roblox de Bloxian Business](https://www.roblox.com/games/74551849914757/Bloxian-Business)
+
+**Livraison.** [[FEAT-0007 - Dossier de succursale]] et [[ADR-0007 - Quota local de succursale]]. Une prime limitée donne un objectif collectif aux interventions déjà jouables. Le tableau réutilise le comptoir de réception et le HUD affiche les mêmes compteurs. Les gains restent attachés au joueur. Les repères du département suivent le rang. Les reçus peuvent revenir à la ligne sur téléphone et le bouton de promotion propose « Join » en anglais. [[Roadmap]] actualisée avec les dépendances et critères de sortie.
+
+| Essai sur profils en mémoire | Résultat observé |
+| --- | --- |
+| Solo, service de crédit | Identifiant inconnu refusé. Trois occurrences du même travail ne suffisent pas à ouvrir la prime. La répétition d’une occurrence ne paie rien, y compris pendant la prime. |
+| Solo, geste réel | Doseur lancé par le Dev Tool. Un mauvais choix laisse le solde à 14 E$. Le clic sur la ration prescrite verse 4 E$ (3 + 1), inscrit la septième tâche et ouvre le mémo 002. |
+| Deux clients simulés, même serveur | Refus Supplies au rang 1. Une occurrence présentée depuis deux appels serveur concurrents paie une fois. Six tâches à 2 E$ de base paient 15 E$ cumulés. Chaque client confirme son HUD au départ, à l’ouverture de la prime et au renouvellement. |
+| PC et simulateur iPhone 13 portrait | Tableau lisible depuis l’accueil, pièce sans collision, quatre textes contenus dans le cadre. Sur viewport 388 × 762, texte du HUD et reçu de prime contenus. Quatre repères actifs au rang 1, aucun au-dessus du rang. Le réglage Hide HUD masque le suivi. |
+| Vérification du dépôt | Les 67 sources de `src` compilent avec Lune et correspondent au place en mode Edit après normalisation des fins de ligne. Le build Rojo racine passe. Selene, StyLua et luau-analyze n’étaient pas disponibles sur le PATH. |
+
+Studio est revenu en Edit. Les scripts de test temporaires et l’attribut de profils fictifs ont été retirés. Aucun enregistrement cloud ni publication. La console a aussi signalé un type d’asset incompatible pour `203785492` et une attente de `ChatRE` dans le plugin Determinant. Leur origine détaillée reste à qualifier. La manipulation tactile réelle, la manette, les gestes concurrents sur une même station et la durée du premier dossier en conditions de découverte restent à vérifier.
+
+## 2026-11-26 — Première dépense sur l’établi de Maintenance
+
+Les huit captures et la vidéo de 62,4 s sont maintenant disponibles. La lecture par séquences, dont les déplacements, le tableau et la déchiqueteuse, est consignée dans le [[GDD]]. Le contraste entre prix affiché, achat et équipement observé dans la personnalisation a guidé le comptoir physique de [[FEAT-0008 - Finitions de balai]]. Les prix suivent les gains propres à Evil Inc.
+
+| Scénario testé sur profils en mémoire | Résultat |
+| --- | --- |
+| Achat sur l’établi | À 0 E$, message de manque de 8 E$. Quatre tâches créditées par le service donnent 9 E$. Maintenir E sur Archive Green débite 8 E$. Une nouvelle activation laisse le solde à 1 E$. |
+| Équipement | Revenir à Standard Issue puis rééquiper Archive Green recolore le balai tenu. Le panneau de la tache présente le manche vert, la tête laiton et les poils prévus. La finition est encore sélectionnée après réapparition du personnage. |
+| Migration et départ, deux clients Studio | Le second client charge un profil v2 préparé dans le store fictif. Rang 4, 11 XP, 17 tâches, réglage muet et 25 E$ conservés en v3. Achat de Signal Lacquer au comptoir, solde de 7 E$. Le premier client garde son propre équipement. Après départ du second, lecture puis réouverture de sa clé fictive avec 7 E$, la propriété et la sélection. |
+| Râtelier | Depuis un angle où la caméra masquait le prompt, le personnage avait la ligne de vue au manche. Après correction, E délivre le balai depuis cette position. |
+| Implantation | Les échantillons ont été resserrés après détection d’une intersection avec les classeurs de l’établi. Le dernier contrôle spatial des trois socles renvoie zéro chevauchement avec le décor. |
+
+Le simulateur iPhone 13 a affiché les textes du prompt en portrait (388 × 762). Le maintien à la souris sur le bouton généré en simulation mobile n’a pas déclenché l’achat. Un essai au doigt sur appareil et à la manette reste à faire. La capture Studio a rendu le HUD sur fond uni, y compris au spawn. Le cadrage et l’éclairage de l’établi restent à valider visuellement. Aucun achat en Robux ni écriture de profil de production.
+
+**Relais Supplies.** Deux clients de rang 11 ont activé le prompt sur le même stock Evil Cola. Un seul a reçu la caisse. Son départ a réouvert le stock. Le deuxième a pris la nouvelle caisse et a livré au distributeur pour 4 E$, 20 XP et une tâche comptée. Aucun paiement au ramassage. Le test a placé les personnages aux postes et utilisé les prompts du jeu. Il ne mesure pas la marche entre les salles. Voir [[FEAT-0005 - Premières tâches Supplies]].
+
+Les sessions sont arrêtées, les deux jeux de scripts temporaires retirés, l’attribut de profils fictifs effacé et Studio revenu en Edit. Aucun enregistrement cloud ni publication.
+
+Le build Rojo final réussit. Les 70 sources compilées avec Lune correspondent aux 70 scripts Rojo du place en mode Edit après normalisation des fins de ligne. Les 310 wikilinks du Vault relevés hors blocs de code ont une cible.
+
+## 2026-11-26 — Registre des missions et jalons de carrière
+
+[[FEAT-0009 - Registre des missions]] relie le crédit de tâche, la progression personnelle et le portefeuille. Rotation déterministe de deux variantes par période. Le profil v4 conserve les progrès et applique les primes dans le même rappel que le salaire et l’XP. Les trois jalons de carrière utilisent le total des tâches et le rang existants.
+
+- Studio sur profil vierge fictif. Treize crédits de tâches Facilities ont versé 44 E$ au total, soit 26 E$ de salaires, 6 E$ de primes du dossier, 3 E$ pour Daily et 9 E$ pour Weekly. La treizième tâche n’a pas redéclenché le versement Weekly.
+- Règles testées de part et d’autre du lundi minuit UTC avec les deux variantes. Les anciennes tâches disparaissent des périodes courantes et la première tâche suivante repart de zéro.
+- Ouverture du registre et navigation Daily, Weekly et Career à la souris. Vérification du panneau final sur iPhone 13 simulé en portrait, sans débordement du texte.
+- Les crédits de l’essai ont utilisé le point d’entrée du service Tasks via DevTools. La découverte de la mission en jeu libre, la reconnexion sur une clé fictive v4 et la navigation à la manette restent à tester. Studio est revenu en Edit et l’attribut de profils fictifs a été retiré.
+
+## 2026-11-26 — HUD du portefeuille d'après la maquette
+
+`Client/UI/WalletHud.luau` redessiné en Frames (sans image) pour reproduire la maquette fournie : octogones cuivre et bois, ligne Wallet verte à rayures, badge « $ », pastille dorée du solde, Company funds « Soon », jauge Energy à 10 segments. Placement, échelle tactile, masquage du HUD et couleurs de la jauge inchangés. Voir [[Interface et paramètres]].
+
+Tests Play (Studio MCP, bureau 1615 × 963) : panneau affiché en bas à gauche (300 × 152), solde E$187 et jauge pleine, capture comparée à la maquette puis tailles de texte agrandies ; aucune erreur console nouvelle. Non testés : tactile portrait et paysage, échelle d'interface modifiée, solde à 5 chiffres ou plus, jauge basse (couleurs ambre et rouge).
+
+## 2026-11-26 — Bandeau du haut d'après la maquette
+
+`Client/UI/CareerHud.luau` redessiné (770 × 133) d'après la maquette fournie ; primitives extraites dans `Client/UI/CopperKit.luau`, que `WalletHud` utilise aussi (rendu inchangé). Jour, heure, étoiles et OPEN restent des valeurs de maquette ; rang, titre et XP suivent les attributs du joueur. Voir [[Interface et paramètres]].
+
+Tests Play (Studio MCP, bureau) : bandeau centré en haut, rang 10, Head of Facilities, 228/341 XP et barre à 67 %, capture comparée à la maquette puis textes agrandis ; portefeuille identique après la factorisation ; aucune erreur console nouvelle. Non testés : écrans étroits et tactile (réduction par UIScale), état CLOSED, rang maximal, titres longs (tronqués).
+
+## 2026-11-26 — HUD sur mobile et bandeau remonté sur PC
+
+`CareerHud` : variante tactile compacte en bas au centre et bandeau remonté au niveau des boutons Roblox sur PC large ; `WalletHud` : coin haut gauche réduit en tactile ; `Departments` : onglet abaissé en tactile. Voir [[Interface et paramètres]].
+
+Tests Play (Studio MCP) : PC 1615 × 963, bandeau aligné sur le bouton Paramètres ; simulateur iPhone 17 Pro paysage (750 × 381, entrée tactile), portefeuille et Missions en haut à gauche, bandeau compact entre le stick et le saut, onglet Departments sans chevauchement après correction ; aucune erreur console nouvelle ; simulateur remis par défaut. Non testés : portrait, tablette, petits téléphones (Galaxy A06), manette, PC étroit (bandeau non remonté).

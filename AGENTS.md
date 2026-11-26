@@ -13,6 +13,8 @@
 
 Ouvre le Skill correspondant à l’intention principale et ajoute les autres seulement si leurs domaines sont concernés. Le dossier généraliste `roblox-dev` est une référence complémentaire. Recoupe ses indications dépendantes de la version avec les sources officielles et les outils effectivement exposés.
 
+Installe les skills du projet depuis la racine Git. Avant d’ajouter un guide externe, vérifie si un skill couvre déjà le même usage et conserve les règles propres à Evil Inc dans le guide retenu.
+
 | Skill | Quand l’utiliser |
 | --- | --- |
 | [luau](.agents/skills/luau/SKILL.md) | Écrit, type et refactorise du Luau lorsque la demande porte sur la syntaxe, le mode strict, les ModuleScripts, les types exportés ou les génériques. |
@@ -26,7 +28,9 @@ Ouvre le Skill correspondant à l’intention principale et ajoute les autres se
 | [roblox-testing](.agents/skills/roblox-testing/SKILL.md) | Écrit ou exécute des tests Roblox quand la demande porte sur les tests unitaires, la régression, l’intégration client-serveur ou les playtests via Studio MCP. |
 | [roblox-monetization](.agents/skills/roblox-monetization/SKILL.md) | Implémente ou audite les passes et Developer Products Roblox quand la demande concerne MarketplaceService, les droits d’achat, les reçus et l’attribution des récompenses. |
 | [roblox-animation](.agents/skills/roblox-animation/SKILL.md) | Crée et diagnostique les animations de rigs, AnimationTracks, tweens et effets visuels Roblox quand la priorité, le timing, la réplication ou les transitions sont à régler. |
-| [roblox-building](.agents/skills/roblox-building/SKILL.md) | Construit ou optimise les maps, salles, modèles 3D, collisions, terrain et éclairage dans Studio lorsqu’une intervention sur l’environnement est demandée. |
+| [roblox-building](.agents/skills/roblox-building/SKILL.md) | Construit ou optimise la géométrie, le terrain, l’éclairage et les collisions de la map. |
+| [roblox-physics](.agents/skills/roblox-physics/SKILL.md) | Règle les contraintes, assemblages, groupes de collision, requêtes spatiales et la propriété réseau des pièces. |
+| [roblox-characters](.agents/skills/roblox-characters/SKILL.md) | Gère le cycle de vie du personnage, les rigs, le respawn et les outils équipés. |
 | [luau-tooling](.agents/skills/luau-tooling/SKILL.md) | Configure et dépanne la chaîne Luau et Git lorsque la tâche concerne Rojo, Rokit, Wally, Selene, StyLua, Lune, Luau LSP ou leur intégration. |
 | [roblox-code-review](.agents/skills/roblox-code-review/SKILL.md) | Audite une modification, des scripts ou un système Roblox quand une revue explicite doit identifier bugs, régressions, risques de sécurité, coûts et problèmes de maintenabilité. |
 

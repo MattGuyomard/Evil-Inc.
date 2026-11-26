@@ -1,6 +1,6 @@
 --!strict
 -- Retour visuel provisoire de la Phase 1 (le kit UI de la Phase 2 le remplacera) :
--- * mini-HUD : titre, rang, barre d'XP, solde EvilBucks ;
+-- * progression de carrière et accès au registre des missions ;
 -- * notifications courtes envoyées par le serveur ;
 -- * fenêtre de promotion quand un nouveau département est débloqué.
 
@@ -8,17 +8,17 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
-local GameConfig = require(ReplicatedStorage.Shared.GameConfig)
 local Ranks = require(ReplicatedStorage.Shared.Ranks)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local CareerHud = require(script.Parent.Parent.UI.CareerHud)
+local MissionRegister = require(script.Parent.Parent.UI.MissionRegister)
+local WalletHud = require(script.Parent.Parent.UI.WalletHud)
 
 local player = Players.LocalPlayer
-local attributes = GameConfig.Attributes
 
 local charcoal = Color3.fromHex("1E1A18")
 local paper = Color3.fromHex("F3EBD9")
 local brass = Color3.fromHex("C9A25E")
-local muted = Color3.fromHex("8A7F70")
 local kindColors = {
 	reward = Color3.fromHex("7FE8B8"),
 	rank = Color3.fromHex("E8C88E"),
@@ -46,84 +46,23 @@ local function text(parent: Instance, name: string, size: number, color: Color3,
 	return label
 end
 
-local function buildHud(gui: ScreenGui)
-	local panel = Instance.new("Frame")
-	panel.Name = "Career"
-	panel.BackgroundColor3 = charcoal
-	panel.BackgroundTransparency = 0.12
-	panel.Position = UDim2.fromOffset(12, 12)
-	panel.Size = UDim2.fromOffset(250, 66)
-	panel.Parent = gui
-	corner(panel, 8)
-	local stroke = Instance.new("UIStroke")
-	stroke.Color = brass
-	stroke.Transparency = 0.5
-	stroke.Parent = panel
-
-	local title = text(panel, "Title", 15, paper, Enum.Font.GothamBold)
-	title.Position = UDim2.fromOffset(12, 6)
-	title.Size = UDim2.new(1, -24, 0, 20)
-	title.TextTruncate = Enum.TextTruncate.AtEnd
-	local sub = text(panel, "Rank", 12, muted, Enum.Font.GothamMedium)
-	sub.Position = UDim2.fromOffset(12, 26)
-	sub.Size = UDim2.new(1, -100, 0, 16)
-	local money = text(panel, "EvilBucks", 14, brass, Enum.Font.GothamBold)
-	money.AnchorPoint = Vector2.new(1, 0)
-	money.Position = UDim2.new(1, -12, 0, 25)
-	money.Size = UDim2.fromOffset(90, 18)
-	money.TextXAlignment = Enum.TextXAlignment.Right
-
-	local bar = Instance.new("Frame")
-	bar.Name = "XPBar"
-	bar.BackgroundColor3 = Color3.fromHex("3A332E")
-	bar.Position = UDim2.fromOffset(12, 48)
-	bar.Size = UDim2.new(1, -24, 0, 8)
-	bar.Parent = panel
-	corner(bar, 4)
-	local fill = Instance.new("Frame")
-	fill.Name = "Fill"
-	fill.Size = UDim2.fromScale(0, 1)
-	fill.Parent = bar
-	corner(fill, 4)
-
-	local function refresh()
-		local rank = player:GetAttribute(attributes.rank)
-		if typeof(rank) ~= "number" then
-			panel.Visible = false
-			return
-		end
-		panel.Visible = player:GetAttribute("HideHud") ~= true
-		local xp = player:GetAttribute(attributes.xp)
-		local department = player:GetAttribute(attributes.department)
-		local info = Ranks.get(rank)
-		local assigned = if typeof(department) == "string" then Ranks.department(department) else nil
-		local shown = if assigned and rank >= assigned.firstRank then Ranks.get(math.min(rank, assigned.lastRank)) else info
-		title.Text = shown.title
-		title.TextColor3 = shown.color
-		local need = Ranks.xpToNext(rank)
-		local current = if typeof(xp) == "number" then xp else 0
-		sub.Text = if need == math.huge then `Rank {rank} · max` else `Rank {rank} · {current}/{need} XP`
-		fill.BackgroundColor3 = shown.department.color
-		TweenService:Create(fill, TweenInfo.new(0.35), {
-			Size = UDim2.fromScale(if need == math.huge then 1 else math.clamp(current / need, 0, 1), 1),
-		}):Play()
-		local balance = player:GetAttribute(attributes.currency)
-		money.Text = `{GameConfig.Currency.symbol}{if typeof(balance) == "number" then balance else 0}`
-	end
-	for _, name in { attributes.rank, attributes.xp, attributes.department, attributes.currency, "HideHud" } do
-		player:GetAttributeChangedSignal(name):Connect(refresh)
-	end
-	refresh()
-end
-
-local function buildToasts(gui: ScreenGui)
+local function buildToasts(gui: ScreenGui, career: GuiObject)
 	local stack = Instance.new("Frame")
 	stack.Name = "Toasts"
 	stack.BackgroundTransparency = 1
 	stack.AnchorPoint = Vector2.new(0.5, 0)
-	stack.Position = UDim2.new(0.5, 0, 0, 14)
-	stack.Size = UDim2.fromOffset(420, 200)
+	stack.Size = UDim2.new(1, -24, 0, 200)
 	stack.Parent = gui
+	local function position()
+		local below = if career.Visible then career.Position.Y.Offset + career.AbsoluteSize.Y + 50 else 14
+		stack.Position = UDim2.new(0.5, 0, 0, below)
+	end
+	career:GetPropertyChangedSignal("AbsoluteSize"):Connect(position)
+	career:GetPropertyChangedSignal("Visible"):Connect(position)
+	position()
+	local bounds = Instance.new("UISizeConstraint")
+	bounds.MaxSize = Vector2.new(420, 200)
+	bounds.Parent = stack
 	local layout = Instance.new("UIListLayout")
 	layout.Padding = UDim.new(0, 6)
 	layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
@@ -139,8 +78,9 @@ local function buildToasts(gui: ScreenGui)
 		toast.TextXAlignment = Enum.TextXAlignment.Center
 		toast.BackgroundColor3 = charcoal
 		toast.BackgroundTransparency = 0.15
-		toast.AutomaticSize = Enum.AutomaticSize.X
-		toast.Size = UDim2.fromOffset(0, 34)
+		toast.AutomaticSize = Enum.AutomaticSize.Y
+		toast.Size = UDim2.new(1, 0, 0, 34)
+		toast.TextWrapped = true
 		local pad = Instance.new("UIPadding")
 		pad.PaddingLeft = UDim.new(0, 14)
 		pad.PaddingRight = UDim.new(0, 14)
@@ -233,7 +173,7 @@ local function buildPromotion(gui: ScreenGui)
 			return
 		end
 		band.BackgroundColor3 = department.color
-		join.Text = `Rejoindre {department.name}`
+		join.Text = `Join {department.name}`
 		body.Text = `You can now become {department.name} ({department.subtitle}).\nYou can also change your assignment later in the Departments menu.`
 		overlay.Visible = true
 	end
@@ -262,8 +202,10 @@ function Module.start()
 	gui.DisplayOrder = 8
 	gui.IgnoreGuiInset = false
 	gui.Parent = player:WaitForChild("PlayerGui")
-	buildHud(gui)
-	buildToasts(gui)
+	local career, missions = CareerHud.mount(gui)
+	MissionRegister.mount(missions)
+	WalletHud.mount(gui, missions)
+	buildToasts(gui, career)
 	buildPromotion(gui)
 end
 

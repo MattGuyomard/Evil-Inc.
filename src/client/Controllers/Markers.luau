@@ -91,6 +91,7 @@ function Module.start()
 		end
 		accumulator = 0
 		local department = player:GetAttribute("Department")
+		local rank = player:GetAttribute("CareerRank")
 		local character = player.Character
 		local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
 		local seen: { [ProximityPrompt]: boolean } = {}
@@ -99,6 +100,7 @@ function Module.start()
 				local taskId = descendant:GetAttribute("TaskId")
 				local definition = if typeof(taskId) == "string" then TaskCatalog.get(taskId) else nil
 				if definition and descendant.Enabled and definition.department == department
+					and typeof(rank) == "number" and rank >= definition.minRank
 					and player:GetAttribute("ShowTaskMarkers") ~= false then
 					seen[descendant] = true
 					local marker = markers[descendant] or build(descendant, Assets.Icons[definition.icon] or "")

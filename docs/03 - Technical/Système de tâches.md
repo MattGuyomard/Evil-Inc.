@@ -15,6 +15,8 @@ Le service `src/server/Services/Tasks.luau` applique les règles :
 
 Les fonctionnalités (`src/server/Features`) gèrent le décor et l'interaction ; elles ne donnent jamais de récompense elles-mêmes.
 
+Après le crédit d’une occurrence par `Tasks.complete`, le service `Energy` prélève 10 points au joueur. Une occurrence refusée, répétée ou annulée ne coûte rien. Le salaire de base et les récompenses des missions continuent d’être crédités séparément de l’énergie. Voir [[FEAT-0012 - Énergie]].
+
 ## Gestes
 
 | Geste | Interaction | Exemple |

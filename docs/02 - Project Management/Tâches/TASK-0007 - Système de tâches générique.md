@@ -25,3 +25,7 @@ Catalogue, service Tasks, 4 gestes, Clean the Floor migré, tâche aléatoire (p
 [[FEAT-0004 - Tableau et terrarium]] réutilise la couverture de surface et introduit une station de choix avec retour visuel. [[FEAT-0005 - Premières tâches Supplies]] introduit le portage. Les quatre tâches ont crédité le profil en solo dans Studio.
 
 La refonte de [[FEAT-0001 - Clean the Floor]] et de [[FEAT-0006 - Entretien Custodial]] valide les quatre nouveaux parcours en solo et les règles via Lune. La concurrence à deux joueurs et la validation tactile restent ouvertes.
+
+Le 26 novembre, deux clients Studio ont présenté la même occurrence au service de crédit lors de l’essai du [[FEAT-0007 - Dossier de succursale]]. Un seul profil a été crédité pour cette occurrence. Restent à jouer à deux le geste sur un même objet physique, le remplacement d’un porteur et la chaîne du réacteur.
+
+Le relais sur le stock physique Evil Cola a ensuite été validé avec deux clients, départ du premier porteur et livraison par le second. Voir [[FEAT-0005 - Premières tâches Supplies]]. La concurrence dans un mini-jeu en focus et la chaîne du réacteur restent ouvertes.

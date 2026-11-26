@@ -11,6 +11,9 @@ local FOLDER_NAME = "Remotes"
 local declarations: { [string]: "RemoteEvent" | "RemoteFunction" | "UnreliableRemoteEvent" } = {
 	-- Departments : lecture du classement d'un département.
 	GetDepartmentBoard = "RemoteFunction",
+	-- Poste personnel : demande au serveur et réponse au seul titulaire.
+	UseWorkstation = "RemoteEvent",
+	OfficeDialogue = "RemoteEvent",
 	-- Tâches à geste : le serveur ouvre l'interface (TaskPrompt), le client
 	-- renvoie le résultat (TaskAction), le serveur le valide.
 	TaskPrompt = "RemoteEvent",

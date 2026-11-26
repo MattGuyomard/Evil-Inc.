@@ -11,9 +11,9 @@ Profils joueurs gérés par **ProfileStore 1.0.3** (Wally `lm-loleris/profilesto
 | --- | --- |
 | Store | `PlayerData` en jeu publié, `PlayerData_Studio` dans Studio |
 | Clé | `Player_<UserId>`, UserId associé au profil |
-| Version de schéma | 2 |
+| Version de schéma | 4 |
 
-## Schéma v1
+## Champs du profil
 
 | Champ | Type | Défaut |
 | --- | --- | --- |
@@ -26,6 +26,9 @@ Profils joueurs gérés par **ProfileStore 1.0.3** (Wally `lm-loleris/profilesto
 | `Stats.TasksByDepartment` | table id → nombre | vide |
 | `Stats.TasksById` | table id de tâche → nombre | vide |
 | `Settings` | paramètres (v2) : volumes musique/effets/ambiance, muet, repères, titres, taille d'interface, HUD | voir `Shared/Settings.luau` |
+| `OwnedBroomFinishes` | dictionnaire des finitions achetées (v3) | vide |
+| `BroomFinish` | identifiant de la finition sélectionnée (v3) | `standard` |
+| `WorkJournal` | période quotidienne et hebdomadaire courante, avec compteur ou types validés (v4) | vide |
 | `FirstJoin`, `LastJoin` | horodatage Unix | 0 |
 
 ## Cycle de session
@@ -34,7 +37,13 @@ Profils joueurs gérés par **ProfileStore 1.0.3** (Wally `lm-loleris/profilesto
 
 Les autres services lisent avec `PlayerData.get` et écrivent avec `PlayerData.update`, qui réplique ensuite les attributs du joueur.
 
+Les profils v2 obtiennent les champs de finition à la réconciliation et passent en v3 à la migration. La finition standard est toujours disponible. Une sélection inconnue ou non possédée revient à la finition standard. Voir [[FEAT-0008 - Finitions de balai]].
+
+La v4 ajoute le registre de missions aux profils existants. L’état de mission et la prime sont enregistrés ensemble avec le crédit de tâche. La progression des jalons Career provient des champs historiques. Voir [[FEAT-0009 - Registre des missions]].
+
 ## Tests
+
+Pour un Play économique jetable, définir l’attribut booléen `UseMockProfiles` de `ServerStorage` à vrai avant le lancement. En Studio, les profils de cette session utilisent alors `ProfileStore.Mock`. Retirer l’attribut après l’essai pour retrouver le store Studio habituel. Le jeu publié utilise toujours le store du jeu. Voir [[ADR-0007 - Quota local de succursale]].
 
 Le 26 novembre 2026 en Studio : chargement, mise à jour des statistiques par `TaskCompleted`, persistance de la monnaie, du rang et des statistiques après relance, refus d'un département verrouillé. Outil Studio : `ServerStorage.DevTools` (absent en jeu publié). Non testé : concurrence entre deux serveurs, arrêt du serveur pendant une sauvegarde.
 

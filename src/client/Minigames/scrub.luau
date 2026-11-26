@@ -6,6 +6,7 @@
 
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
+local Finishes = require(game:GetService("ReplicatedStorage").Shared.BroomFinishes)
 
 local Pointer = require(script.Parent.Pointer)
 local TaskPanel = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("TaskPanel")) :: any
@@ -16,11 +17,11 @@ Module.mode = "panel"
 local W, H = 560, 560
 local S = 82
 local C = Vector2.new(W / 2, H / 2)
-local BRISTLE = Color3.fromRGB(214, 170, 96)
 local BRISTLE_DIRTY = Color3.fromRGB(96, 66, 42)
 
 function Module.start(ctx: any)
-	local caption = TaskPanel.zoneName(ctx.model) or "Sol"
+	local finish = Finishes.byId[ctx.payload.finishId] or Finishes.default
+	local caption = TaskPanel.zoneName(ctx.model) or "Office floor"
 	local panel = TaskPanel.open({ width = W, height = H, caption = caption, screen = Color3.fromRGB(110, 36, 48) })
 	panel.onClose(ctx.close)
 	local content = panel.content
@@ -81,9 +82,9 @@ function Module.start(ctx: any)
 	broom.Size = UDim2.fromOffset(1, 1)
 	broom.ZIndex = 30
 	broom.Parent = content
-	local handle = TaskPanel.box(broom, { pos = Vector2.new(60, -150), size = Vector2.new(18, 320), color = Color3.fromRGB(150, 102, 60), stroke = 3, radius = -1, rotation = 22, z = 30 })
-	local head = TaskPanel.box(broom, { pos = Vector2.new(0, -10), size = Vector2.new(116, 22), color = Color3.fromRGB(66, 82, 70), stroke = 3, radius = 6, z = 32 })
-	local bristles = TaskPanel.box(broom, { pos = Vector2.new(0, 14), size = Vector2.new(108, 28), color = BRISTLE, stroke = 3, radius = 4, z = 31 })
+	local handle = TaskPanel.box(broom, { pos = Vector2.new(60, -150), size = Vector2.new(18, 320), color = finish.handle, stroke = 3, radius = -1, rotation = 22, z = 30 })
+	local head = TaskPanel.box(broom, { pos = Vector2.new(0, -10), size = Vector2.new(116, 22), color = finish.head, stroke = 3, radius = 6, z = 32 })
+	local bristles = TaskPanel.box(broom, { pos = Vector2.new(0, 14), size = Vector2.new(108, 28), color = finish.bristles, stroke = 3, radius = 4, z = 31 })
 	for k = -4, 4 do
 		local line = TaskPanel.box(bristles, { pos = Vector2.new(54 + k * 11, 14), size = Vector2.new(2, 22), color = Color3.fromRGB(150, 110, 60), z = 32 })
 		line.Active = false
@@ -95,7 +96,7 @@ function Module.start(ctx: any)
 		elseif dried then "Dried coffee: scrub over it several times!" else "Scrub the stain with the broom", Vector2.new(W / 2, 30), Vector2.new(W - 40, 36), 26, nil, 50)
 	local wear = if typeof(ctx.payload.wear) == "number" then ctx.payload.wear else 0
 	local function paintWear()
-		bristles.BackgroundColor3 = BRISTLE:Lerp(BRISTLE_DIRTY, math.clamp(wear, 0, 1))
+		bristles.BackgroundColor3 = finish.bristles:Lerp(BRISTLE_DIRTY, math.clamp(wear, 0, 1))
 		if wear >= 1 then
 			hint.Text = "Broom too dirty! Rinse it in the bucket"
 			hint.TextColor3 = Color3.fromRGB(255, 210, 90)

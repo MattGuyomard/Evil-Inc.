@@ -11,4 +11,4 @@ Le dépôt contient un mapping Rojo racine et trois scripts de démarrage. Studi
 
 Reprendre une session depuis le [[Dashboard]], le [[Devlog]] et la [[Roadmap]]. Sources techniques et périmètre dans [[Architecture technique]] et [[Systèmes Roblox]].
 
-La vision et le rôle du joueur sont documentés dans le [[GDD]]. La boucle initiale reste à valider. Voir [[Audit initial de la carte]].
+La vision et le rôle du joueur sont documentés dans le [[GDD]]. Les tâches rémunérées utilisent la réserve du joueur décrite dans [[FEAT-0012 - Énergie]]. La découverte de cette boucle par un nouveau joueur reste à observer. Voir [[Roadmap]].

@@ -6,10 +6,10 @@ statut: "livree"
 
 # FEAT-0002 - Departments
 
-La flèche à gauche fait coulisser le panneau. Departments ouvre le registre des sept départements (Facilities à Management). La sélection change les travaux et le classement affichés. Elle ne modifie pas le rang ou l’affectation du joueur.
+La flèche à gauche déroule l’accès au registre des sept départements (Facilities à Management). Le registre reprend le cadre bois, le CRT, les onglets, le laiton et le voile du menu Settings. Cliquer sur le voile ferme le registre comme la croix. En portrait, les onglets défilent horizontalement et les deux panneaux sont empilés.
 
-Facilities liste Clean the Floor, disponible dans la version actuelle. Le filtre des travaux ne présente pas les intitulés de rang comme des tâches. Les autres départements restent vides jusqu’à livraison de leurs activités.
+Changer d’onglet affiche les tâches de ce département et leurs rangs, d’après le catalogue partagé. Pour un département débloqué, « Open to you » accompagne « Claim Department ». À rang insuffisant, « Rank N required » accompagne « Closed ». Le département en cours affiche « Current department » et « Claimed ». Seule la demande « Claim Department » peut changer l’affectation, après validation du profil côté serveur.
 
-Le classement présente jusqu’à cinq joueurs ayant terminé des tâches. Clean the Floor crédite exactement une réussite pour la tache effacée côté serveur. En jeu publié, Facilities utilise un OrderedDataStore et un cache de lecture. Studio utilise les résultats de la session sans écrire dans les données publiées. En cas d’indisponibilité, l’interface peut afficher le dernier classement ou la session, avec son périmètre indiqué.
+Le classement Facilities présente jusqu’à cinq joueurs, leurs avatars et une ligne « You ». En jeu publié, le classement utilise l’OrderedDataStore existant et son cache. En cas d’indisponibilité, l’interface indique si elle affiche le cache ou la session. « You » reprend le score du classement lorsque le joueur y figure, ou le compteur personnel du profil hors classement. En mode session, dont Studio pour Facilities, la ligne compte uniquement les tâches de la session. Les autres départements affichent le compteur personnel de leur profil, avec un message indiquant que leur classement est indisponible.
 
-Sources : `src/client/Controllers/Departments.luau`, `src/server/Features/Departments.luau`, abonné à `GameEvents.TaskCompleted`. Voir [[Progression]] et [[FEAT-0001 - Clean the Floor]].
+Le registre est construit par `src/client/UI/DepartmentsView.luau`, piloté par `src/client/Controllers/Departments.luau` et alimenté par `src/server/Features/Departments.luau`, abonné à `GameEvents.TaskCompleted`. Voir [[Interface et paramètres]], [[Progression]] et [[FEAT-0001 - Clean the Floor]].

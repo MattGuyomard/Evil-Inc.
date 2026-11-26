@@ -1,7 +1,7 @@
 ---
 type: tache
 id: "TASK-0018"
-statut: "a_faire"
+statut: "en_cours"
 priorite: "basse"
 systeme: null
 ---
@@ -16,6 +16,10 @@ Finances communes, quotas d'équipe et PNJ du GDD.
 
 ## Critères de validation
 
-À préciser lors de la conception.
+Deux collègues peuvent contribuer au même dossier avec leurs propres tâches. Une occurrence disputée rapporte un seul crédit. Le HUD de chaque joueur et le tableau doivent afficher le même état après ouverture puis épuisement de la prime. Les finances communes et les interactions de jeu avec les PNJ restent à concevoir.
+
+[[FEAT-0011 - Employés et visiteurs]] livre la première simulation d’ambiance. L’accueil des visiteurs par les joueurs reste à intégrer.
 
 ## Preuves et tests
+
+Le premier prototype de quota, retiré depuis, est décrit dans [[FEAT-0007 - Dossier de succursale]]. Résultats de session dans le [[Devlog]].

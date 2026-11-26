@@ -20,7 +20,7 @@ function ToolChoices.create(gui: ScreenGui, names: {string}, onChoose: (number) 
 	end
 	for i, name in names do
 		local button, backdrop = Kit.button(row, {
-			name = name, text = name, color = Kit.Colors.tealHeader, textSize = 17,
+			name = name, text = name, color = Kit.Colors.tealHeader, textSize = 17, sound = "gameplay",
 			size = UDim2.new(1 / #names, -6, 1, 0),
 			position = UDim2.new((i - 1) / #names, 3, 0, 0),
 		})

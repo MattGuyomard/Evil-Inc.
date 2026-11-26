@@ -33,16 +33,9 @@ function Module.start()
 	gui.ResetOnSpawn = false
 	gui.DisplayOrder = 20
 	gui.IgnoreGuiInset = true
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.Enabled = false
 	gui.Parent = player:WaitForChild("PlayerGui")
-
-	local dim = Instance.new("Frame")
-	dim.Name = "Dim"
-	dim.BackgroundColor3 = Color3.new(0, 0, 0)
-	dim.BackgroundTransparency = 0.45
-	dim.Size = UDim2.fromScale(1, 1)
-	dim.Active = true
-	dim.Parent = gui
 
 	-- Cadre principal : bois + bordure métal.
 	local window = Kit.panel(gui, "EI_PanelWood", {
@@ -51,6 +44,7 @@ function Module.start()
 		Position = UDim2.fromScale(0.5, 0.5),
 		Size = UDim2.fromOffset(DESIGN.X, DESIGN.Y),
 	})
+	local dim = Kit.menuBackdrop(gui, window)
 	Kit.fitScale(window, DESIGN, gui)
 
 	-- En-tête : logo, bandes, titre, écran CRT, fermeture.
@@ -69,7 +63,7 @@ function Module.start()
 	})
 	Kit.image(window, "EI_CRT", { Name = "CRT", Position = UDim2.fromOffset(755, 14), Size = UDim2.fromOffset(170, 120) })
 	local closeX = Kit.button(window, {
-		name = "CloseX", color = C.red, text = "X", textSize = 38,
+		name = "CloseX", color = C.red, text = "X", textSize = 38, sound = "silent",
 		size = UDim2.fromOffset(62, 58), position = UDim2.fromOffset(926, 20),
 	})
 
@@ -146,7 +140,7 @@ function Module.start()
 		size = UDim2.fromOffset(210, 62), position = UDim2.new(0, 212, 1, -78),
 	})
 	local closeButton = Kit.button(content, {
-		name = "Close", color = C.red, icon = "X", text = "Close", textSize = 28,
+		name = "Close", color = C.red, icon = "X", text = "Close", textSize = 28, sound = "silent",
 		size = UDim2.fromOffset(190, 62), position = UDim2.new(0, 432, 1, -78),
 	})
 
@@ -345,6 +339,7 @@ function Module.start()
 	-- Ouverture, fermeture, actions
 	----------------------------------------------------------------------
 	local function open()
+		Kit.menuClick()
 		draft = table.clone(ClientSettings.get())
 		gui.Enabled = true
 		select(selected)
@@ -357,16 +352,21 @@ function Module.start()
 		ClientSettings.revert()
 		gui.Enabled = false
 	end
+	local function dismiss()
+		close()
+		Kit.menuClick()
+	end
 	Module.toggle = function()
 		if gui.Enabled then
-			close()
+			dismiss()
 		else
 			open()
 		end
 	end
 
-	closeX.Activated:Connect(close)
-	closeButton.Activated:Connect(close)
+	closeX.Activated:Connect(dismiss)
+	closeButton.Activated:Connect(dismiss)
+	dim.Activated:Connect(dismiss)
 	applyButton.Activated:Connect(function()
 		ClientSettings.apply()
 		draft = table.clone(ClientSettings.get())
@@ -391,7 +391,7 @@ function Module.start()
 		if not playerGui then
 			return
 		end
-		for _, name in { "Feedback", "Focus", "DepartmentsMenu", "TopBar", "SettingsMenu", "DevPanel" } do
+		for _, name in { "Feedback", "Focus", "TopBar", "SettingsMenu", "DevPanel" } do
 			local screen = playerGui:FindFirstChild(name)
 			if screen then
 				local scale = screen:FindFirstChild("UserScale") :: UIScale?
@@ -409,10 +409,6 @@ function Module.start()
 		-- Attributs locaux (non répliqués) lus par Feedback et Markers.
 		player:SetAttribute("HideHud", values.HideHud)
 		player:SetAttribute("ShowTaskMarkers", values.ShowTaskMarkers)
-		local departments = playerGui:FindFirstChild("DepartmentsMenu")
-		if departments and departments:IsA("ScreenGui") then
-			departments.Enabled = not values.HideHud
-		end
 		for _, other in Players:GetPlayers() do
 			if other ~= player then
 				local head = other.Character and other.Character:FindFirstChild("Head")

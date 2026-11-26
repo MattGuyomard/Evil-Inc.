@@ -186,7 +186,7 @@ function Career.start()
 		local changed = Career.setDepartment(player, departmentId)
 		if changed then
 			local department = Ranks.department(departmentId)
-			Notify.send(player, "info", `Affectation : {if department then department.name else departmentId}`)
+			Notify.send(player, "info", `Assignment: {if department then department.name else departmentId}`)
 		end
 		return changed
 	end

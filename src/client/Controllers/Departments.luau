@@ -1,345 +1,226 @@
 --!strict
--- Menu Departments : registre des départements, travaux et classement.
+-- Registre Departments : navigation, affectation et classement répliqué.
+local GuiService = game:GetService("GuiService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+
+-- Hauteur de l'onglet Departments : plus bas en tactile pour laisser la place
+-- au portefeuille et au bouton Missions (haut gauche), au-dessus du stick.
+local function drawerHeight(): number
+	local touch = UserInputService.TouchEnabled and UserInputService.PreferredInput == Enum.PreferredInput.Touch
+	return if touch then 0.6 else 0.45
+end
+
+local Ranks = require(ReplicatedStorage.Shared.Ranks)
+local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local TaskCatalog = require(ReplicatedStorage.Shared.TaskCatalog)
+local ClientSettings = require(script.Parent.Parent.UI.ClientSettings)
+local DepartmentsView = require(script.Parent.Parent.UI.DepartmentsView)
+local Kit = require(script.Parent.Parent.UI.Kit)
+
+local DRAWER_WIDTH = 168
+local TRANSITION = TweenInfo.new(0.23, Enum.EasingStyle.Cubic, Enum.EasingDirection.Out)
 local Module = {}
 
 function Module.start()
-	local Players = game:GetService("Players")
-	local ReplicatedStorage = game:GetService("ReplicatedStorage")
-	local Remotes = require(ReplicatedStorage.Shared.Remotes)
-	local TweenService = game:GetService("TweenService")
-
 	local player = Players.LocalPlayer
-	local playerGui = player:WaitForChild("PlayerGui")
 	local query = Remotes.func("GetDepartmentBoard")
-
-	local ink = Color3.fromHex("253834")
-	local charcoal = Color3.fromHex("162823")
-	local paper = Color3.fromHex("F3EBD9")
-	local parchment = Color3.fromHex("E9DEC8")
-	local muted = Color3.fromHex("526760")
-	local brass = Color3.fromHex("D5AF71")
-	local white = Color3.fromHex("FFF7E5")
-	local transition = TweenInfo.new(0.23, Enum.EasingStyle.Cubic, Enum.EasingDirection.Out)
-
-	local Ranks = require(ReplicatedStorage.Shared.Ranks)
-	local departments = {}
-	for _, department in Ranks.departments() do
-		table.insert(departments, { id = department.id, name = department.name, color = department.color:ToHex(), code = department.code, firstRank = department.firstRank })
-	end
-	type Row = { userId: number, name: string, count: number }
-
-	local function frame(parent: Instance, name: string, color: Color3): Frame
-		local panel = Instance.new("Frame")
-		panel.Name = name
-		panel.BorderSizePixel = 0
-		panel.BackgroundColor3 = color
-		panel.Parent = parent
-		return panel
-	end
-
-	local function label(parent: Instance, name: string, value: string, size: number, color: Color3, font: Enum.Font?): TextLabel
-		local item = Instance.new("TextLabel")
-		item.Name = name
-		item.BackgroundTransparency = 1
-		item.Text = value
-		item.TextSize = size
-		item.TextColor3 = color
-		item.Font = font or Enum.Font.GothamMedium
-		item.TextXAlignment = Enum.TextXAlignment.Left
-		item.Parent = parent
-		return item
-	end
-
-	local function button(parent: Instance, name: string, value: string): TextButton
-		local item = Instance.new("TextButton")
-		item.Name = name
-		item.Text = value
-		item.TextColor3 = white
-		item.TextSize = 15
-		item.Font = Enum.Font.GothamMedium
-		item.BackgroundColor3 = ink
-		item.BorderSizePixel = 0
-		item.Parent = parent
-		return item
-	end
-
-	local function scroller(parent: Instance, name: string): ScrollingFrame
-		local scroll = Instance.new("ScrollingFrame")
-		scroll.Name = name
-		scroll.BackgroundTransparency = 1
-		scroll.BorderSizePixel = 0
-		scroll.ScrollBarThickness = 4
-		scroll.ScrollBarImageColor3 = muted
-		scroll.CanvasSize = UDim2.fromOffset(0, 0)
-		scroll.Parent = parent
-		return scroll
-	end
+	local changeDepartment = Remotes.func("ChangeDepartment")
+	local departments = Ranks.departments()
 
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "DepartmentsMenu"
 	gui.ResetOnSpawn = false
-	gui.DisplayOrder = 5
-	gui.Parent = playerGui
+	gui.DisplayOrder = 19
+	gui.IgnoreGuiInset = true
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 
-	local drawer = frame(gui, "Drawer", charcoal)
-	drawer.AnchorPoint = Vector2.new(0, 0.5)
-	drawer.Size = UDim2.fromOffset(164, 74)
-	drawer.Position = UDim2.new(0, -164, 0.45, 0)
-	local open = button(drawer, "Departments", "Departments")
-	open.Size = UDim2.new(1, -16, 1, -16)
-	open.Position = UDim2.fromOffset(8, 8)
-	local arrow = button(drawer, "Toggle", "›")
-	arrow.Size = UDim2.fromOffset(40, 46)
-	arrow.Position = UDim2.new(1, 0, 0.5, -23)
-	arrow.TextSize = 25
-	arrow.TextColor3 = brass
+	local drawer = Kit.panel(gui, "EI_PanelWood", {
+		Name = "Drawer", AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.new(0, -DRAWER_WIDTH, drawerHeight(), 0), Size = UDim2.fromOffset(DRAWER_WIDTH, 68),
+	})
+	local open = Kit.button(drawer, {
+		name = "Departments", text = "Departments", color = Kit.Colors.tabIdle, textSize = 20,
+		position = UDim2.fromOffset(7, 6), size = UDim2.fromOffset(154, 55),
+	})
+	local arrow, _, arrowLabel = Kit.button(drawer, {
+		name = "Toggle", text = ">", color = Kit.Colors.tabIdle, textColor = Kit.Colors.amber, textSize = 22,
+		anchor = Vector2.new(0, 0.5), position = UDim2.fromScale(1, 0.5), size = UDim2.fromOffset(38, 47),
+	})
+	assert(arrowLabel)
+	open.Selectable = false
+	open.NextSelectionRight = arrow
 
-	local overlay = frame(gui, "Overlay", charcoal)
-	overlay.Size = UDim2.fromScale(1, 1)
-	overlay.BackgroundTransparency = 0.3
-	overlay.Active = true
-	overlay.Visible = false
-
-	local window = frame(overlay, "Registry", paper)
-	window.AnchorPoint = Vector2.new(0.5, 0.5)
-	window.Position = UDim2.fromScale(0.5, 0.5)
-	window.Size = UDim2.fromScale(0.9, 0.82)
-	local limit = Instance.new("UISizeConstraint")
-	limit.MaxSize = Vector2.new(890, 560)
-	limit.Parent = window
-	local header = frame(window, "Header", charcoal)
-	header.Size = UDim2.new(1, 0, 0, 54)
-	local heading = label(header, "Title", "Departments", 22, white, Enum.Font.GothamBold)
-	heading.Position = UDim2.fromOffset(18, 0)
-	heading.Size = UDim2.new(1, -72, 1, 0)
-	local close = button(header, "Close", "×")
-	close.AnchorPoint = Vector2.new(1, 0.5)
-	close.Position = UDim2.new(1, -10, 0.5, 0)
-	close.Size = UDim2.fromOffset(38, 38)
-	close.TextSize = 23
-
-	local navigation = scroller(window, "DepartmentList")
-	navigation.AutomaticCanvasSize = Enum.AutomaticSize.Y
-	local navLayout = Instance.new("UIListLayout")
-	navLayout.Padding = UDim.new(0, 5)
-	navLayout.SortOrder = Enum.SortOrder.LayoutOrder
-	navLayout.Parent = navigation
-	local tabs: { TextButton } = {}
-	for index, department in departments do
-		local tab = button(navigation, department.name, department.code .. "   " .. department.name)
-		tab.LayoutOrder = index
-		tab.TextXAlignment = Enum.TextXAlignment.Left
-		tab.TextSize = 13
-		tab.TextWrapped = true
-		local inset = Instance.new("UIPadding")
-		inset.PaddingLeft = UDim.new(0, 10)
-		inset.PaddingRight = UDim.new(0, 7)
-		inset.Parent = tab
-		tabs[index] = tab
-	end
-
-	local content = scroller(window, "Details")
-	content.AutomaticCanvasSize = Enum.AutomaticSize.Y
-	local accent = frame(content, "Accent", brass)
-	accent.Size = UDim2.new(1, -6, 0, 5)
-	local name = label(content, "DepartmentName", "", 22, ink, Enum.Font.GothamBold)
-	name.Position = UDim2.fromOffset(0, 13)
-	name.Size = UDim2.new(1, -200, 0, 38)
-	name.TextWrapped = true
-	local assign = button(content, "Assign", "")
-	assign.AnchorPoint = Vector2.new(1, 0)
-	assign.Position = UDim2.new(1, -8, 0, 15)
-	assign.Size = UDim2.fromOffset(180, 34)
-	assign.TextSize = 13
-	local TaskCatalog = require(ReplicatedStorage.Shared.TaskCatalog)
-	local changeDepartment = Remotes.func("ChangeDepartment")
-	local jobs = frame(content, "Jobs", parchment)
-	local scores = frame(content, "Leaderboard", parchment)
-
-	local function cardTitle(card: Frame, value: string)
-		local text = label(card, "Title", value, 15, ink, Enum.Font.GothamBold)
-		text.Position = UDim2.fromOffset(12, 4)
-		text.Size = UDim2.new(1, -24, 0, 31)
-	end
-
-	cardTitle(jobs, "Unlocked jobs")
-	cardTitle(scores, "Top 5")
-	local taskRow = label(jobs, "AvailableWork", "", 14, ink)
-	taskRow.Position = UDim2.fromOffset(12, 40)
-	taskRow.Size = UDim2.new(1, -24, 1, -46)
-	taskRow.TextYAlignment = Enum.TextYAlignment.Top
-	taskRow.TextWrapped = true
-	local scoreStatus = label(scores, "Scope", "", 12, muted)
-	scoreStatus.Position = UDim2.fromOffset(12, 33)
-	scoreStatus.Size = UDim2.new(1, -24, 0, 24)
-	scoreStatus.TextWrapped = true
-	local scoreRows: { TextLabel } = {}
-	local scoreCounts: { TextLabel } = {}
-	for place = 1, 5 do
-		local row = frame(scores, "Place" .. place, if place % 2 == 0 then parchment else paper)
-		row.Position = UDim2.new(0, 8, 0, 61 + (place - 1) * 29)
-		row.Size = UDim2.new(1, -16, 0, 28)
-		local who = label(row, "Employee", "", 13, ink)
-		who.Position = UDim2.fromOffset(7, 0)
-		who.Size = UDim2.new(1, -63, 1, 0)
-		who.TextTruncate = Enum.TextTruncate.AtEnd
-		local count = label(row, "Jobs", "", 13, ink, Enum.Font.GothamBold)
-		count.Position = UDim2.new(1, -52, 0, 0)
-		count.Size = UDim2.fromOffset(45, 28)
-		count.TextXAlignment = Enum.TextXAlignment.Right
-		scoreRows[place] = who
-		scoreCounts[place] = count
-	end
-
-	local function layout()
-		local narrow = window.AbsoluteSize.X < 630
-		navigation.Position = UDim2.fromOffset(12, 66)
-		navigation.Size = if narrow then UDim2.new(1, -24, 0, 49) else UDim2.new(0, 176, 1, -78)
-		navigation.AutomaticCanvasSize = if narrow then Enum.AutomaticSize.X else Enum.AutomaticSize.Y
-		navigation.ScrollingDirection = if narrow then Enum.ScrollingDirection.X else Enum.ScrollingDirection.Y
-		navLayout.FillDirection = if narrow then Enum.FillDirection.Horizontal else Enum.FillDirection.Vertical
-		for _, tab in tabs do
-			tab.Size = if narrow then UDim2.fromOffset(137, 43) else UDim2.new(1, -6, 0, 43)
-		end
-		content.Position = if narrow then UDim2.fromOffset(12, 127) else UDim2.fromOffset(200, 66)
-		content.Size = if narrow then UDim2.new(1, -24, 1, -139) else UDim2.new(1, -212, 1, -78)
-		jobs.Position = UDim2.fromOffset(0, 56)
-		jobs.Size = if narrow then UDim2.new(1, -6, 0, 100) else UDim2.new(0.43, -7, 0, 212)
-		scores.Position = if narrow then UDim2.fromOffset(0, 166) else UDim2.new(0.43, 2, 0, 56)
-		scores.Size = if narrow then UDim2.new(1, -6, 0, 212) else UDim2.new(0.57, -8, 0, 212)
-	end
-	window:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout)
-	layout()
+	local overlay = Kit.frame(gui, {
+		Name = "Overlay", Size = UDim2.fromScale(1, 1), Visible = false,
+	})
+	local view = DepartmentsView.new(overlay, departments)
+	local dim = Kit.menuBackdrop(overlay, view.window)
+	gui.Parent = player:WaitForChild("PlayerGui")
 
 	local drawerOpen = false
 	local slide: Tween? = nil
 	arrow.Activated:Connect(function()
 		drawerOpen = not drawerOpen
-		arrow.Text = if drawerOpen then "‹" else "›"
+		open.Selectable = drawerOpen
+		arrow.NextSelectionLeft = if drawerOpen then open else nil
+		arrowLabel.Text = if drawerOpen then "<" else ">"
 		if slide then slide:Cancel() end
-		slide = TweenService:Create(drawer, transition, {
-			Position = UDim2.new(0, if drawerOpen then 0 else -164, 0.45, 0),
-		})
-		slide:Play()
+		local position = UDim2.new(0, if drawerOpen then 0 else -DRAWER_WIDTH, drawerHeight(), 0)
+		if GuiService.ReducedMotionEnabled then
+			drawer.Position = position
+		else
+			slide = TweenService:Create(drawer, TRANSITION, { Position = position })
+			slide:Play()
+		end
 	end)
 
 	local selected = 1
 	local requestVersion = 0
 	local refreshScheduled = false
+	local claiming = false
+	local errorText: string? = nil
+	local previousFocus: GuiObject? = nil
 
-	local function showRows(rows: { Row })
-		for place, labelItem in scoreRows do
-			local item = rows[place]
-			labelItem.Text = if item then ("%02d   %s"):format(place, item.name) else ""
-			scoreCounts[place].Text = if item then tostring(item.count) else ""
-		end
+	local function getRank(): number?
+		local rank = player:GetAttribute("CareerRank")
+		return if typeof(rank) == "number" then rank else nil
 	end
 
-	local function refresh()
+	local function updateAccess()
+		local department = departments[selected]
+		local rank = getRank()
+		local access: DepartmentsView.Access = if not rank then "loading"
+			elseif rank < department.firstRank then "locked"
+			elseif player:GetAttribute("Department") == department.id then "current"
+			elseif claiming then "claiming" else "open"
+		view.updateAccess(access, department.firstRank, errorText)
+		view.updateRank(rank)
+	end
+
+	local function refreshBoard(clear: boolean)
 		requestVersion += 1
 		local version = requestVersion
 		local department = departments[selected]
-		if department.name ~= "Facilities" then
-			scoreStatus.Text = "No jobs completed yet"
-			showRows({})
-			return
-		end
-		scoreStatus.Text = "Loading…"
+		if clear then view.showBoard({}, "loading", nil) end
 		task.spawn(function()
-			local ok, rows, scope = pcall(query.InvokeServer, query, department.name)
+			local ok, rows, scope, personal = pcall(query.InvokeServer, query, department.id)
 			if ok and scope == "busy" then
 				task.wait(1.05)
 				if version ~= requestVersion then return end
-				ok, rows, scope = pcall(query.InvokeServer, query, department.name)
+				ok, rows, scope, personal = pcall(query.InvokeServer, query, department.id)
 			end
 			if version ~= requestVersion or not overlay.Visible then return end
-			if not ok or not rows then
-				scoreStatus.Text = "Leaderboard unavailable"
+			if not ok or typeof(rows) ~= "table" then
+				view.showBoard({}, "error", nil)
 				return
 			end
-			showRows(rows)
-			if scope == "session" or scope == "fallback" then
-				scoreStatus.Text = if #rows == 0 then "Session · no scores" else "Session leaderboard"
-			elseif scope == "delayed" then
-				scoreStatus.Text = "Global leaderboard · update pending"
-			else
-				scoreStatus.Text = if #rows == 0 then "Global · no scores" else "Global leaderboard"
-			end
+			view.showBoard(rows, if typeof(scope) == "string" then scope else "error", if typeof(personal) == "number" then personal else nil)
 		end)
 	end
 
 	local function selectDepartment(index: number)
 		selected = index
+		errorText = nil
 		local department = departments[index]
-		name.Text = department.name
-		accent.BackgroundColor3 = Color3.fromHex(department.color)
-		local rank = player:GetAttribute("CareerRank")
-		rank = if typeof(rank) == "number" then rank else 1
-		local lines = {}
-		for _, definition in TaskCatalog.forDepartment(department.id) do
-			local lock = if rank >= definition.minRank then "" else "  🔒"
-			table.insert(lines, `• {definition.name} — rank {definition.minRank}{lock}`)
-		end
-		taskRow.Text = if #lines > 0 then table.concat(lines, "\n") else "No jobs yet."
-		local current = player:GetAttribute("Department")
-		if current == department.id then
-			assign.Text = "Current assignment"
-			assign.BackgroundColor3 = muted
-			assign.AutoButtonColor = false
-		elseif rank >= department.firstRank then
-			assign.Text = "Join this department"
-			assign.BackgroundColor3 = ink
-			assign.AutoButtonColor = true
-		else
-			assign.Text = `🔒 Rank {department.firstRank} required`
-			assign.BackgroundColor3 = muted
-			assign.AutoButtonColor = false
-		end
-		for i, tab in tabs do
-			tab.BackgroundColor3 = if i == index then brass else ink
-			tab.TextColor3 = if i == index then charcoal else white
-		end
-		showRows({})
-		content.CanvasPosition = Vector2.zero
-		refresh()
+		local tasks = TaskCatalog.forDepartment(department.id)
+		table.sort(tasks, function(a, b)
+			return a.minRank < b.minRank or (a.minRank == b.minRank and a.name < b.name)
+		end)
+		view.selectDepartment(index, department, tasks)
+		view.revealTab(index)
+		updateAccess()
+		refreshBoard(true)
 	end
-	for index, tab in tabs do
-		tab.Activated:Connect(function() selectDepartment(index) end)
+	for index, tab in view.tabs do
+		tab.Activated:Connect(function()
+			if index ~= selected then selectDepartment(index) end
+		end)
+		tab.SelectionGained:Connect(function() view.revealTab(index) end)
 	end
-	local assigning = false
-	assign.Activated:Connect(function()
+
+	view.claim.Activated:Connect(function()
 		local department = departments[selected]
-		local rank = player:GetAttribute("CareerRank")
-		if assigning or typeof(rank) ~= "number" or rank < department.firstRank or player:GetAttribute("Department") == department.id then
+		local rank = getRank()
+		if claiming or not rank or not Ranks.isUnlocked(rank, department.id) or player:GetAttribute("Department") == department.id then
 			return
 		end
-		assigning = true
-		pcall(changeDepartment.InvokeServer, changeDepartment, department.id)
-		assigning = false
-	end)
-	local function reselect()
+		local requested = selected
+		claiming = true
+		errorText = nil
+		updateAccess()
+		local ok, accepted = pcall(changeDepartment.InvokeServer, changeDepartment, department.id)
+		claiming = false
 		if overlay.Visible then
-			selectDepartment(selected)
+			if selected == requested and (not ok or accepted ~= true) and player:GetAttribute("Department") ~= department.id then
+				errorText = "Could not claim. Try again."
+			end
+			updateAccess()
 		end
+	end)
+
+	local function close()
+		if not overlay.Visible then return end
+		local focus = GuiService.SelectedObject
+		overlay.Visible = false
+		drawer.Visible = true
+		requestVersion += 1
+		if focus and focus:IsDescendantOf(overlay) then
+			local target = previousFocus
+			GuiService.SelectedObject = if gui.Enabled and target and target.Parent and target.Selectable then target else nil
+		end
+		previousFocus = nil
 	end
-	player:GetAttributeChangedSignal("CareerRank"):Connect(reselect)
-	player:GetAttributeChangedSignal("Department"):Connect(reselect)
 
 	open.Activated:Connect(function()
+		if overlay.Visible then return end
+		previousFocus = GuiService.SelectedObject
+		drawer.Visible = false
 		overlay.Visible = true
 		selectDepartment(selected)
+		if UserInputService.PreferredInput == Enum.PreferredInput.Gamepad
+			or UserInputService.PreferredInput == Enum.PreferredInput.MicroGamepad then
+			GuiService.SelectedObject = view.tabs[selected]
+		end
 	end)
-	close.Activated:Connect(function()
-		overlay.Visible = false
-		requestVersion += 1
+	local function dismiss()
+		if not overlay.Visible then return end
+		close()
+		Kit.menuClick()
+	end
+	view.close.Activated:Connect(dismiss)
+	dim.Activated:Connect(dismiss)
+	UserInputService.InputBegan:Connect(function(input, processed)
+		if overlay.Visible and not processed and (input.KeyCode == Enum.KeyCode.Escape or input.KeyCode == Enum.KeyCode.ButtonB) then
+			dismiss()
+		end
 	end)
 
+	local function applySettings()
+		local settings = ClientSettings.get()
+		view.setScale(settings.UiScale)
+		if settings.HideHud then close() end
+		gui.Enabled = not settings.HideHud
+	end
+	ClientSettings.Changed:Connect(applySettings)
+	applySettings()
+	for _, attribute in { "CareerRank", "Department" } do
+		player:GetAttributeChangedSignal(attribute):Connect(function()
+			if overlay.Visible then
+				errorText = nil
+				updateAccess()
+			end
+		end)
+	end
+
 	local function refreshIfVisible()
-		if refreshScheduled or not overlay.Visible or selected ~= 1 then return end
+		if refreshScheduled or not overlay.Visible or departments[selected].id ~= "Facilities" then return end
 		refreshScheduled = true
 		task.delay(1.1, function()
 			refreshScheduled = false
-			if overlay.Visible and selected == 1 then refresh() end
+			if overlay.Visible and departments[selected].id == "Facilities" then refreshBoard(false) end
 		end)
 	end
 	player:GetAttributeChangedSignal("FacilitiesJobsThisSession"):Connect(refreshIfVisible)

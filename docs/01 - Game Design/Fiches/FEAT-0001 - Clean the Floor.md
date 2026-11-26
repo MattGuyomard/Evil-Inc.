@@ -13,3 +13,5 @@ Le serveur compose chaque tache de plusieurs nappes de tailles différentes. Le 
 Cinq taches au maximum dans le bureau. Le serveur contrôle le balai attribué, son équipement, la distance et les déplacements du geste. Il garde la saleté restante de la tache et l’usure du balai pendant la partie. Le râtelier utilise le repère Studio `BroomSpot` de Maintenance.
 
 Le flux passe par le focus commun. Voir [[Système de tâches]] et [[Devlog]] pour les preuves et les essais restants.
+
+Le râtelier délivre le balai avec la finition équipée et la couleur suit le joueur jusque dans le panneau de nettoyage. La visibilité du prompt dépend de la proximité. Le serveur vérifie la ligne de vue du personnage au manche avant de remettre l’outil. Voir [[FEAT-0008 - Finitions de balai]].

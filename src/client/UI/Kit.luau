@@ -59,6 +59,32 @@ function Kit.frame(parent: Instance, props: Props?): Frame
 	return frame
 end
 
+function Kit.menuBackdrop(parent: Instance, window: GuiObject): TextButton
+	local backdrop = Instance.new("TextButton")
+	backdrop.Name = "Dim"
+	backdrop.Text = ""
+	backdrop.BorderSizePixel = 0
+	backdrop.BackgroundColor3 = Color3.new(0, 0, 0)
+	backdrop.BackgroundTransparency = 0.45
+	backdrop.Size = UDim2.fromScale(1, 1)
+	backdrop.AutoButtonColor = false
+	backdrop.Selectable = false
+	backdrop.Parent = parent
+
+	-- Capture les clics sur le bois et les espaces vides, sous les contrôles.
+	window.ZIndex = backdrop.ZIndex + 1
+	local shield = Instance.new("TextButton")
+	shield.Name = "WindowInputShield"
+	shield.Text = ""
+	shield.BackgroundTransparency = 1
+	shield.Size = UDim2.fromScale(1, 1)
+	shield.AutoButtonColor = false
+	shield.Selectable = false
+	shield.ZIndex = 0
+	shield.Parent = window
+	return backdrop
+end
+
 function Kit.text(parent: Instance, text: string, size: number, props: Props?): TextLabel
 	local label = Instance.new("TextLabel")
 	label.BackgroundTransparency = 1
@@ -115,7 +141,16 @@ function Kit.stripes(parent: Instance, colors: { Color3 }, props: Props?): Frame
 	return holder
 end
 
-local function pressFeedback(button: GuiButton, scaleTarget: GuiObject)
+local lastMenuClick: Sound? = nil
+
+function Kit.menuClick()
+	if lastMenuClick and lastMenuClick.Parent then
+		lastMenuClick:Destroy()
+	end
+	lastMenuClick = Assets.play("menuClick", nil, 0.28)
+end
+
+local function pressFeedback(button: GuiButton, scaleTarget: GuiObject, sound: ("menu" | "gameplay" | "silent")?)
 	local scale = Instance.new("UIScale")
 	scale.Parent = scaleTarget
 	local tween = TweenInfo.new(0.08)
@@ -132,7 +167,11 @@ local function pressFeedback(button: GuiButton, scaleTarget: GuiObject)
 		TweenService:Create(scale, tween, { Scale = 1.03 }):Play()
 	end)
 	button.Activated:Connect(function()
-		Assets.play("click", nil, 0.35)
+		if sound == "gameplay" then
+			Assets.play("click", nil, 0.35)
+		elseif sound ~= "silent" then
+			Kit.menuClick()
+		end
 	end)
 end
 
@@ -147,6 +186,7 @@ export type ButtonOptions = {
 	anchor: Vector2?,
 	name: string?,
 	tab: boolean?, -- utilise EI_Tab au lieu de EI_Btn
+	sound: ("menu" | "gameplay" | "silent")?,
 }
 
 -- Bouton teinté : fond EI_Btn/EI_Tab, icône (image ou glyphe) et texte.
@@ -200,7 +240,7 @@ function Kit.button(parent: Instance, options: ButtonOptions): (ImageButton, Ima
 			TextStrokeTransparency = 0.7,
 		})
 	end
-	pressFeedback(button, skin)
+	pressFeedback(button, skin, options.sound)
 	return button, skin, label
 end
 
@@ -324,7 +364,7 @@ function Kit.checkbox(parent: Instance, props: Props, value: boolean, onChange: 
 	set(value)
 	box.Activated:Connect(function()
 		set(not current)
-		Assets.play("click", nil, 0.35)
+		Kit.menuClick()
 		onChange(current)
 	end)
 	return { set = set, get = function() return current end }

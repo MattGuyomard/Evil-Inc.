@@ -8,6 +8,7 @@ local Module = {}
 function Module.start()
 	local CollectionService = game:GetService("CollectionService")
 	local Players = game:GetService("Players")
+	local Finishes = require(game:GetService("ReplicatedStorage").Shared.BroomFinishes)
 	local ServerScriptService = game:GetService("ServerScriptService")
 
 	local Notify = require(ServerScriptService.Server.Services.Notify)
@@ -82,7 +83,7 @@ function Module.start()
 	local function makeBroom(): Tool
 		local tool = Instance.new("Tool")
 		tool.Name = BROOM_NAME
-		tool.ToolTip = "Hold click (or your finger) and scrub the stain."
+		tool.ToolTip = "Scrub stains and rinse in the bucket. Choose a finish at the Maintenance workbench."
 		tool.CanBeDropped = false
 		local handle = visualPart("Handle", Vector3.new(0.21, 4.5, 0.21), Color3.fromRGB(136, 94, 55))
 		handle.Massless = true
@@ -145,6 +146,25 @@ function Module.start()
 	rack.Parent = runtime
 
 	local granted: { [Player]: Tool } = {}
+	local function issueBroom(player: Player): Tool
+		local broom = broomTemplate:Clone()
+		local function paint()
+			local id = player:GetAttribute(Finishes.equippedAttribute)
+			local finish = (if typeof(id) == "string" then Finishes.byId[id] else nil) or Finishes.default
+			local handle = broom:FindFirstChild("Handle") :: BasePart
+			local head = broom:FindFirstChild("BroomHead") :: BasePart
+			local bristles = broom:FindFirstChild("Bristles") :: BasePart
+			handle.Color = finish.handle
+			head.Color = finish.head
+			bristles.Color = finish.bristles
+			broom:SetAttribute("FinishId", finish.id)
+		end
+		paint()
+		local connection = player:GetAttributeChangedSignal(Finishes.equippedAttribute):Connect(paint)
+		broom.Destroying:Once(function() connection:Disconnect() end)
+		granted[player] = broom
+		return broom
+	end
 	local lastAction: { [Player]: number } = {}
 	-- Tache visée par un joueur parti chercher le balai (pour le chemin guidé).
 	local pendingStain: { [Player]: BasePart } = {}
@@ -176,6 +196,8 @@ function Module.start()
 
 	local pickupPart = rack:FindFirstChild("Handle") :: BasePart
 	local pickup = makePrompt(pickupPart, "TakeBroom", "Take the broom", "Broom")
+	-- La caméra peut être derrière la cloison ; canInteract contrôle le trajet depuis le joueur.
+	pickup.RequiresLineOfSight = false
 	pickup.Triggered:Connect(function(player)
 		if not pickup.Enabled or not canInteract(player, pickupPart.Position) then
 			return
@@ -188,8 +210,7 @@ function Module.start()
 		if current then
 			current:Destroy()
 		end
-		local broom = broomTemplate:Clone()
-		granted[player] = broom
+		local broom = issueBroom(player)
 		broom.Parent = backpack
 		local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
 		if humanoid then humanoid:EquipTool(broom) end
@@ -391,6 +412,7 @@ function Module.start()
 			Tasks.openGesture(player, {
 				taskId = taskId, key = key, origin = point, maxDistance = 10,
 				payload = {model = stain, bucket = rinseAt, dried = dried, residue = residue, wear = wear(), compact = true, cells = cells,
+					finishId = broom:GetAttribute("FinishId"),
 					camera = CFrame.lookAt(center + Vector3.yAxis * 11.5, center, -Vector3.zAxis)},
 				isCurrent = function() return stain.Parent == stains end,
 				canContinue = function(owner) return broom.Parent == owner.Character end,
@@ -438,8 +460,7 @@ function Module.start()
 		if not stain then return false end
 		local broom = granted[player]
 		if not broom or not broom.Parent then
-			broom = broomTemplate:Clone()
-			granted[player] = broom
+			broom = issueBroom(player)
 			broom.Parent = character
 		else
 			humanoid:EquipTool(broom)

@@ -4,19 +4,23 @@
 -- Les autres services passent par PlayerData.get / PlayerData.update.
 
 local Players = game:GetService("Players")
+local HttpService = game:GetService("HttpService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local ServerScriptService = game:GetService("ServerScriptService")
+local ServerStorage = game:GetService("ServerStorage")
 
 local ProfileStore = require(ServerScriptService.ServerPackages.ProfileStore)
+local Finishes = require(ReplicatedStorage.Shared.BroomFinishes)
 local GameConfig = require(ReplicatedStorage.Shared.GameConfig)
 local Ranks = require(ReplicatedStorage.Shared.Ranks)
 local Settings = require(ReplicatedStorage.Shared.Settings)
 local Signal = require(ReplicatedStorage.Shared.Signal)
+local Journal = require(ReplicatedStorage.Shared.WorkJournal)
 
 -- Studio écrit dans un store séparé : aucun essai ne touche aux données publiées.
 local STORE_NAME = if RunService:IsStudio() then "PlayerData_Studio" else "PlayerData"
-local SCHEMA_VERSION = 2
+local SCHEMA_VERSION = 4
 
 export type Stats = {
 	TasksCompleted: number,
@@ -30,7 +34,10 @@ export type Data = {
 	XP: number,
 	Department: string,
 	EvilBucks: number,
+	OwnedBroomFinishes: { [string]: boolean },
+	BroomFinish: string,
 	Stats: Stats,
+	WorkJournal: Journal.State,
 	Settings: Settings.Settings,
 	FirstJoin: number,
 	LastJoin: number,
@@ -42,12 +49,15 @@ local TEMPLATE: Data = {
 	XP = 0,
 	Department = "Facilities",
 	EvilBucks = 0,
+	OwnedBroomFinishes = {},
+	BroomFinish = Finishes.default.id,
 	Stats = {
 		TasksCompleted = 0,
 		TasksByDepartment = {},
 		TasksById = {},
 	},
 	Settings = table.clone(Settings.DEFAULTS),
+	WorkJournal = {},
 	FirstJoin = 0,
 	LastJoin = 0,
 }
@@ -59,9 +69,19 @@ local MIGRATIONS: { [number]: (data: any) -> () } = {
 	[2] = function(data)
 		data.Settings = Settings.sanitize(data.Settings)
 	end,
+	[3] = function(data)
+		if typeof(data.OwnedBroomFinishes) ~= "table" then data.OwnedBroomFinishes = {} end
+		if typeof(data.BroomFinish) ~= "string" then data.BroomFinish = Finishes.default.id end
+	end,
+	[4] = function(data)
+		if typeof(data.WorkJournal) ~= "table" then data.WorkJournal = {} end
+	end,
 }
 
-local store = ProfileStore.New(STORE_NAME, TEMPLATE)
+local persistentStore = ProfileStore.New(STORE_NAME, TEMPLATE)
+-- Les essais économiques peuvent partir d'un profil vierge en mémoire à chaque Play.
+local store = if RunService:IsStudio() and ServerStorage:GetAttribute("UseMockProfiles") == true
+	then persistentStore.Mock else persistentStore
 local profiles: { [Player]: any } = {}
 
 local PlayerData = {
@@ -89,6 +109,12 @@ local function sanitize(data: Data)
 	data.XP = math.max(0, if typeof(data.XP) == "number" then data.XP else 0)
 	data.EvilBucks = math.max(0, if typeof(data.EvilBucks) == "number" then math.floor(data.EvilBucks) else 0)
 	data.Settings = Settings.sanitize(data.Settings)
+	if typeof(data.WorkJournal) ~= "table" then data.WorkJournal = {} end
+	if typeof(data.OwnedBroomFinishes) ~= "table" then data.OwnedBroomFinishes = {} end
+	if typeof(data.BroomFinish) ~= "string" or not Finishes.byId[data.BroomFinish]
+		or (data.BroomFinish ~= Finishes.default.id and data.OwnedBroomFinishes[data.BroomFinish] ~= true) then
+		data.BroomFinish = Finishes.default.id
+	end
 	if typeof(data.Department) ~= "string" or not Ranks.isUnlocked(data.Rank, data.Department) then
 		data.Department = Ranks.highestDepartment(data.Rank).id
 	end
@@ -101,6 +127,22 @@ local function replicate(player: Player, data: Data)
 	player:SetAttribute(attributes.department, data.Department)
 	player:SetAttribute(attributes.currency, data.EvilBucks)
 	player:SetAttribute(attributes.isDev, GameConfig.isDev(player))
+	for _, finish in Finishes.all do
+		player:SetAttribute(Finishes.ownedAttribute(finish.id), finish.price == 0 or data.OwnedBroomFinishes[finish.id] == true)
+	end
+	player:SetAttribute(Finishes.equippedAttribute, data.BroomFinish)
+end
+
+function PlayerData.publishJournal(player: Player, data: Data)
+	local stats = data.Stats
+	local function safeCount(value: unknown): number
+		return if typeof(value) == "number" and value >= 0 and value < math.huge then math.floor(value) else 0
+	end
+	player:SetAttribute(Journal.attribute, HttpService:JSONEncode({
+		periods = data.WorkJournal,
+		jobs = if typeof(stats) == "table" then safeCount(stats.TasksCompleted) else 0,
+		rank = data.Rank,
+	}))
 end
 
 local function release(player: Player)
@@ -150,6 +192,7 @@ local function load(player: Player)
 
 	profiles[player] = profile
 	replicate(player, data)
+	PlayerData.publishJournal(player, data)
 	player:SetAttribute(GameConfig.Attributes.dataLoaded, true)
 	PlayerData.Loaded:Fire(player, data)
 end

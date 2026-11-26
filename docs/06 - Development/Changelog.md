@@ -4,6 +4,51 @@ type: historique
 
 # Changelog
 
+## Non publié — Bandeau de carrière et pauses des employés
+
+- Bandeau supérieur en deux rangées. Jour, heure, étoiles, progression vers la prochaine étoile et ouverture sont illustrés par des valeurs de maquette. Le rang, le titre et la jauge d’XP suivent le joueur. La jauge d’énergie du portefeuille n’affiche plus de nombre. Voir [[Interface et paramètres]].
+- Les employés peuvent s’asseoir ou prendre un café dans la salle de pause pendant leur tournée. Voir [[FEAT-0011 - Employés et visiteurs]].
+
+## Non publié — Énergie et salle de pause
+
+- Jauge d’énergie active dans le portefeuille. Chaque tâche réussie coûte 10 points et le joueur récupère plus vite sur une chaise ou un fauteuil. Deux fontaines à eau dans l’open space et machine à café utilisable dans la salle de pause. Voir [[FEAT-0012 - Énergie]].
+- Retrait du panneau d’accueil, du quota de succursale, de sa prime et de leurs indicateurs du HUD. Voir [[FEAT-0007 - Dossier de succursale]].
+
+## Non publié — Employés et visiteurs
+
+- Quatre employés avec postes réservés et conversations, deux files de visiteurs à l’accueil avec jauge de satisfaction et départ à l’expiration. Voir [[FEAT-0011 - Employés et visiteurs]].
+- Patience portée à trois minutes. Tenues de bureau du catalogue, visiteurs inspirés des amis, bulles natives, collisions joueur–PNJ désactivées et reprise des déplacements après le fauteuil.
+
+## Non publié — Bureau personnel
+
+- Attribution d’un bureau libre dans l’open space, plaque de rang personnalisée et terminal individuel au fond Evil Inc. Voir [[FEAT-0010 - Bureau personnel]].
+
+## Non publié — Portefeuille
+
+- Nouveau HUD de portefeuille au style de Departments. Affiche les EvilBucks, la prime de succursale active et les emplacements de trésorerie et d’énergie. Voir [[Interface et paramètres]].
+
+## Non publié — Registre des missions
+
+- Missions quotidiennes et hebdomadaires avec versement automatique. Ajout de trois jalons de carrière et migration des profils en v4. Voir [[FEAT-0009 - Registre des missions]].
+
+## Non publié — Finitions de balai (2026-11-26)
+
+- Premier achat en EvilBucks sur l’établi de Maintenance. Les finitions possédées et équipées sont enregistrées dans le profil v3 et visibles pendant le travail. Voir [[FEAT-0008 - Finitions de balai]] et [[DataStore]].
+
+## Non publié — Dossier de succursale (2026-11-26)
+
+- Tableau de service à l’accueil, suivi dans le HUD et prime d’équipe sur les trois interventions suivant le quota. Les repères personnels tiennent compte du rang. Voir [[FEAT-0007 - Dossier de succursale]].
+- Les essais économiques peuvent démarrer avec des profils Studio en mémoire. Voir [[DataStore]].
+
+## Non publié — Registre Departments (2026-11-26)
+
+- Refonte du registre dans le style de Settings. Ajout des états d’accès par rang, de la mise en page portrait et du compteur personnel « You » dans le panneau de classement. Voir [[FEAT-0002 - Departments]].
+- Voile plein écran et clic sonore communs à Departments et Settings. Fermeture au clic extérieur, correction du fond du pictogramme Sales.
+
+## Outillage — Skills du dépôt (2026-11-26)
+
+- Retrait de l’installation imbriquée de `roblox-brain` et de son lockfile. Ajout des guides de physique et de personnages, et mise à jour du guide UI à partir de `awesome-gamedev-agent-skills`.
+
 ## Non publié — Entretien Custodial (2026-11-26)
 
 - Refonte du sol avec empreinte du balai, café séché, rinçage et seuil de 95 %. Voir [[FEAT-0001 - Clean the Floor]].
@@ -68,6 +113,9 @@ type: historique
 - Map reconstruite d'après le plan de référence : accueil avec banque face à l'entrée, open space à îlots en croix, lounge, Facilities, Creature Care, Branch Management, Meeting, Laboratoire, Break Room, People Office, Printing, Supplies, ville tout autour. Voir [[ADR-0004 - Reconstruction de la map (plan de référence)]].
 - Empty the Trash en panneaux 2D façon Among Us (corbeille, installation du sac) et chemin en pointillés entre les étapes. Voir [[Système de tâches]].
 - Toutes les tâches existantes passent en panneaux 2D façon Among Us ; chemins guidés pour le balai, l'arrosoir et la caisse Evil Cola.
+- HUD repensés pour mobile (portefeuille en haut à gauche, bandeau compact en bas au centre) ; sur PC le bandeau remonte au niveau du bouton Paramètres. Voir [[Interface et paramètres]].
+- Bandeau du haut (jour, heure, étoiles, OPEN, rang et XP) refait d'après la maquette, même style que le portefeuille. Voir [[Interface et paramètres]].
+- HUD du portefeuille (bas gauche) refait d'après la maquette : cadre cuivre octogonal, pastille dorée du solde, jauge Energy segmentée. Voir [[Interface et paramètres]].
 - Nouvelle tâche Facilities rang 6 : Clean Suspicious Residue (résidu vert qui bulle, 34 XP, 5 E$). Voir [[Système de tâches]].
 - Tous les textes du jeu passent en anglais (interfaces, prompts, notifications, panneaux de tâches, outils, panneaux de la map, messages console). Voir [[ADR-0006 - Textes du jeu en anglais]].
 - Fiche « Tâche en cours » en haut à droite pendant un chemin guidé (tâche, consigne, croix pour abandonner l'étape) ; les bulles des autres tâches sont masquées pendant le guidage. Voir [[Système de tâches]].

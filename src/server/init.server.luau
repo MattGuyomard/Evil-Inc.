@@ -15,6 +15,7 @@ local features = script.Features
 local orderedServices = {
 	require(services.PlayerData),
 	require(services.Career),
+	require(services.Energy),
 	require(services.Tasks),
 	require(services.SettingsService),
 	require(services.DevTools), -- Studio uniquement

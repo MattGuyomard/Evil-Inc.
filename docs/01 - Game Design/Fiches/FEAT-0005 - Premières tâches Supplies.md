@@ -18,3 +18,5 @@ La capsule indique un service. Un mauvais casier laisse la tâche disponible et 
 La caisse est remise et équipée au Stockage. La livraison exige que le porteur l’ait équipée et soit devant le distributeur. Le départ du porteur, la réapparition de son personnage ou une durée de portage de 120 s remettent une caisse en circulation.
 
 Voir [[Système de tâches]], [[TASK-0013 - Départements suivants]] et [[Devlog]].
+
+Relais testé avec deux clients Studio de rang 11 sur une caisse apparue naturellement. Deux tentatives au Stockage donnent un seul porteur. Son départ remet une caisse en circulation. Le collègue resté en jeu la prend, la livre au distributeur et obtient une seule récompense de 20 XP et 4 E$. Les personnages ont été positionnés aux postes pour isoler la concurrence et le crédit.

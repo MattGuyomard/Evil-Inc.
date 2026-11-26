@@ -1,7 +1,7 @@
 ---
 type: tache
 id: "TASK-0014"
-statut: "a_faire"
+statut: "termine"
 priorite: "normale"
 systeme: null
 ---
@@ -12,10 +12,12 @@ Phase 5 de la [[Roadmap]].
 
 ## Résultat attendu
 
-Quêtes tirées chaque jour et chaque semaine, branchées sur les signaux de jeu.
+Rotation déterministe des missions quotidiennes et hebdomadaires, alimentée par le crédit des tâches.
 
 ## Critères de validation
 
 Réinitialisation UTC fiable, progression sauvegardée, récompense unique.
 
 ## Preuves et tests
+
+[[FEAT-0009 - Registre des missions]] relie les objectifs au HUD et au crédit serveur. Deux versements uniques vérifiés sur profil Studio en mémoire. Le test des règles couvre minuit UTC, le lundi et les deux types de missions. Voir [[Devlog]].

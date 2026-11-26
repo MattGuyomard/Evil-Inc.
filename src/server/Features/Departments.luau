@@ -10,7 +10,9 @@ function Module.start()
 	local ServerScriptService = game:GetService("ServerScriptService")
 
 	local Remotes = require(ReplicatedStorage.Shared.Remotes)
+	local Ranks = require(ReplicatedStorage.Shared.Ranks)
 	local GameEvents = require(ServerScriptService.Server.Services.GameEvents)
+	local PlayerData = require(ServerScriptService.Server.Services.PlayerData)
 	local RunService = game:GetService("RunService")
 
 	local BOARD_SIZE = 5
@@ -111,15 +113,30 @@ function Module.start()
 
 	local query = Remotes.func("GetDepartmentBoard")
 	query.OnServerInvoke = function(player: Player, department: unknown)
-		if department ~= "Facilities" then
-			return {}, "empty"
+		if typeof(department) ~= "string" or not Ranks.department(department) then
+			return {}, "empty", nil
 		end
 		local now = os.clock()
-		if now - (lastRequest[player] or -math.huge) < 1 then
-			return nil, "busy"
+		if department == "Facilities" then
+			if now - (lastRequest[player] or -math.huge) < 1 then
+				return nil, "busy", nil
+			end
+			lastRequest[player] = now
 		end
-		lastRequest[player] = now
-		return facilitiesBoard()
+		local rows, scope = {}, "empty"
+		if department == "Facilities" then
+			rows, scope = facilitiesBoard()
+			if scope == "session" or scope == "fallback" then
+				local personal = session[player.UserId]
+				return rows, scope, if personal then personal.count else 0
+			end
+		end
+		local profile = PlayerData.get(player)
+		local counts = if profile and typeof(profile.Stats) == "table" then profile.Stats.TasksByDepartment else nil
+		local count = if typeof(counts) == "table" then counts[department] else nil
+		local personal = if typeof(count) == "number" and count >= 0 and count < math.huge then math.floor(count)
+			elseif profile then 0 else nil
+		return rows, scope, personal
 	end
 	Players.PlayerRemoving:Connect(function(player)
 		lastRequest[player] = nil

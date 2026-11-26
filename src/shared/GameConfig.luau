@@ -14,6 +14,15 @@ return table.freeze({
 		name = "EvilBucks",
 		symbol = "E$",
 	}),
+	Energy = table.freeze({
+		max = 100,
+		taskCost = 10,
+		standingPerSecond = 1,
+		seatedPerSecond = 5,
+		water = 10,
+		coffee = 70,
+		drinkCooldown = 30,
+	}),
 	-- Attributs de Player répliqués par le serveur (lecture seule côté client).
 	Attributes = table.freeze({
 		dataLoaded = "DataLoaded",
@@ -21,6 +30,7 @@ return table.freeze({
 		xp = "XP",
 		department = "Department",
 		currency = "EvilBucks",
+		energy = "Energy",
 		isDev = "IsDev",
 	}),
 })
