@@ -34,7 +34,7 @@ end
 
 -- Fonctionnalité qui sait lancer chaque tâche (Dev Tool).
 local function starterFor(taskId: string): any
-	if taskId == "facilities.clean_floor" then
+	if taskId == "facilities.clean_floor" or taskId == "facilities.clean_residue" then
 		return feature("CleanTheFloor")
 	end
 	if taskId == "facilities.empty_trash" then

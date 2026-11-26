@@ -68,5 +68,6 @@ type: historique
 - Map reconstruite d'après le plan de référence : accueil avec banque face à l'entrée, open space à îlots en croix, lounge, Facilities, Creature Care, Branch Management, Meeting, Laboratoire, Break Room, People Office, Printing, Supplies, ville tout autour. Voir [[ADR-0004 - Reconstruction de la map (plan de référence)]].
 - Empty the Trash en panneaux 2D façon Among Us (corbeille, installation du sac) et chemin en pointillés entre les étapes. Voir [[Système de tâches]].
 - Toutes les tâches existantes passent en panneaux 2D façon Among Us ; chemins guidés pour le balai, l'arrosoir et la caisse Evil Cola.
+- Nouvelle tâche Facilities rang 6 : Clean Suspicious Residue (résidu vert qui bulle, 34 XP, 5 E$). Voir [[Système de tâches]].
 - Tous les textes du jeu passent en anglais (interfaces, prompts, notifications, panneaux de tâches, outils, panneaux de la map, messages console). Voir [[ADR-0006 - Textes du jeu en anglais]].
 - Fiche « Tâche en cours » en haut à droite pendant un chemin guidé (tâche, consigne, croix pour abandonner l'étape) ; les bulles des autres tâches sont masquées pendant le guidage. Voir [[Système de tâches]].

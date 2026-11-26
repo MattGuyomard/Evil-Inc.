@@ -190,3 +190,9 @@ Environ 235 chaînes traduites dans `src` (client, serveur, `TaskCatalog`, messa
 Incident pendant l'intervention : vers 16 h 05, la sauvegarde de dossiers OneDrive (compte Efrei) a déplacé le Bureau, projet compris, vers `OneDrive - Efrei\Bureau`. Aucun fichier perdu : copie de secours, comparaison fichier par fichier, sauvegarde du Bureau désactivée par l'utilisateur, projet remis sur le Bureau. Il reste dans `OneDrive - Efrei\Bureau\Roblox_Project` 1 086 doublons, tous présents sur le Bureau.
 
 Tests Play (Studio MCP, solo) : tous les prompts du monde en anglais (19 libellés relevés) ; parcours Clean the Floor sans balai avec notification, fiche « CURRENT TASK » et consigne en anglais (capture) ; balayage des textes du PlayerGui : seuls 2 faux positifs (« × », code « LE » de Legal) ; aucune erreur console nouvelle. Non testés : chaque panneau ouvert un par un après traduction (textes vérifiés dans le code), menus Paramètres et Departments ouverts, tactile et manette. La place modifiée en mode Edit n'est pas enregistrée.
+
+## 2026-11-26 — Clean Suspicious Residue
+
+Nouvelle tâche Facilities de rang 6, variante de Clean the Floor : entrée `TaskCatalog`, apparition et rendu serveur, panneau vert avec bulles, lancement par le Dev Tool. Voir [[Système de tâches]] et [[Idées]].
+
+Tests Play (Studio MCP, solo) : lancement par le Dev Tool (`DevAction startTask`), panneau ouvert avec E (pastilles vertes, bulles, consigne anglaise), balai encrassé puis rincé au seau, nettoyage complet joué à la souris, crédit observé (+34 XP, +5 E$). Aucune erreur console nouvelle. Non testés : apparition naturelle au Laboratoire (le résidu testé est apparu en Branch Management, cas des 25 % hors zone), chemin vers le balai depuis un résidu, refus sous le rang 6, tactile, manette, deux joueurs. Le crédit a été versé sur le profil Studio.

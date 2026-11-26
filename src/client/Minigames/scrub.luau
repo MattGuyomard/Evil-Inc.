@@ -51,19 +51,24 @@ function Module.start(ctx: any)
 	local blots: { Frame } = {}
 	local strengths: { number } = {}
 	local dried = ctx.payload.dried == true
+	-- Clean Suspicious Residue : même geste, résidu vert fluo qui bulle
+	local residue = ctx.payload.residue == true
+	local GOO = Color3.fromRGB(110, 230, 70)
 	for i, cell in ctx.payload.cells do
 		local p = toPx(cell.point)
 		local size = 34 + (i * 7) % 12
-		local color = if dried then Color3.fromRGB(86, 56, 38) else Color3.fromRGB(70, 38, 24)
+		local color = if residue then GOO elseif dried then Color3.fromRGB(86, 56, 38) else Color3.fromRGB(70, 38, 24)
 		local blot = TaskPanel.box(content, { pos = p, size = Vector2.new(size, size), color = color, radius = -1, z = 6, transparency = 0.05 })
-		if dried then
+		if residue then
+			TaskPanel.stroke(blot, 2, Color3.fromRGB(40, 120, 30))
+		elseif dried then
 			TaskPanel.stroke(blot, 2, Color3.fromRGB(120, 84, 56))
 		end
 		blots[i] = blot
 		strengths[i] = cell.strength
 	end
 	-- reflet de café frais
-	if not dried and #blots > 0 then
+	if not dried and not residue and #blots > 0 then
 		local first = blots[1]
 		TaskPanel.box(first, { pos = Vector2.new(12, 12), size = Vector2.new(10, 6), color = Color3.fromRGB(150, 110, 80), radius = -1, rotation = -30, z = 7 })
 	end
@@ -86,7 +91,8 @@ function Module.start(ctx: any)
 	local _3 = handle
 	local _4 = head
 
-	local hint = TaskPanel.text(content, if dried then "Dried coffee: scrub over it several times!" else "Scrub the stain with the broom", Vector2.new(W / 2, 30), Vector2.new(W - 40, 36), 26, nil, 50)
+	local hint = TaskPanel.text(content, if residue then "Suspicious residue: scrub hard, it fights back!"
+		elseif dried then "Dried coffee: scrub over it several times!" else "Scrub the stain with the broom", Vector2.new(W / 2, 30), Vector2.new(W - 40, 36), 26, nil, 50)
 	local wear = if typeof(ctx.payload.wear) == "number" then ctx.payload.wear else 0
 	local function paintWear()
 		bristles.BackgroundColor3 = BRISTLE:Lerp(BRISTLE_DIRTY, math.clamp(wear, 0, 1))
@@ -151,7 +157,33 @@ function Module.start(ctx: any)
 
 	-- Rinçage : clapotis tant que le balai trempe dans le seau
 	local splashing = 0
+	-- bulles du résidu : une bulle verte monte d'une pastille restante et éclate
+	local bubbleClock = 0
+	local function bubble()
+		local alive = {}
+		for i, blot in blots do
+			if (strengths[i] or 0) > 0 then table.insert(alive, blot) end
+		end
+		if #alive == 0 then return end
+		local from = alive[math.random(1, #alive)]
+		local start = Vector2.new(from.Position.X.Offset, from.Position.Y.Offset)
+		local b = TaskPanel.circle(content, start, 10, Color3.fromRGB(170, 255, 130), 2, 7)
+		b.BackgroundTransparency = 0.2
+		TweenService:Create(b, TweenInfo.new(0.7), { Position = UDim2.fromOffset(start.X + math.random(-12, 12), start.Y - 40),
+			Size = UDim2.fromOffset(24, 24), BackgroundTransparency = 1 }):Play()
+		task.delay(0.72, function() b:Destroy() end)
+		if math.random() < 0.35 then
+			ctx.sound("creatureGlop", 0.15, 1.2 + math.random() * 0.4, 0.4)
+		end
+	end
 	local step = RunService.RenderStepped:Connect(function(dt)
+		if residue then
+			bubbleClock += dt
+			if bubbleClock > 0.35 then
+				bubbleClock = 0
+				bubble()
+			end
+		end
 		-- position envoyée à chaque image tant que le clic est maintenu (le rinçage
 		-- demande de rester 0,4 s dans le seau)
 		if pressed then

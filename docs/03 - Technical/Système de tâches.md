@@ -96,3 +96,7 @@ Chemins guidés : balai (Clean the Floor), arrosoir puis robinet puis plante (Wa
 ## Langue du jeu (26 novembre 2026)
 
 Tous les textes visibles par le joueur sont en anglais : prompts, notifications, consignes et tampons des panneaux, fiche de guidage, descriptions du `TaskCatalog`, menus Paramètres, Departments et Dev Tool, outils portés, étiquettes des stations générées et panneaux de la map. Les noms des dossiers de zone de `Workspace.Office` (Accueil, Réunion, Créatures…) restent des clés internes ; `ZONE_NAMES` les traduit à l'affichage. Voir [[ADR-0006 - Textes du jeu en anglais]].
+
+## Clean Suspicious Residue (26 novembre 2026)
+
+Variante de Clean the Floor gérée par `Features/CleanTheFloor.luau` (`facilities.clean_residue`, Facilities, Custodial, rang 6, 34 XP, 5 E$). 30 % des apparitions sont des résidus (2 au maximum en même temps), placés à 75 % au Laboratoire ou aux Créatures. Le résidu est toujours tenace (2 ou 3 passages par cellule, comme le café séché), en Neon vert avec bulles (`ParticleEmitter`) et lueur (`PointLight`). Même balai, même rinçage et même validation serveur (`CustodialRules.floor`) ; le panneau `scrub.luau` reçoit `payload.residue` (pastilles vertes, bulles qui éclatent, son `creatureGlop`). Le chemin vers le balai et le retour au résidu utilisent la fiche de guidage avec la bonne tâche. Le Dev Tool lance la tâche (`DevTools.starterFor`).

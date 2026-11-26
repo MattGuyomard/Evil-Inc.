@@ -18,7 +18,7 @@ Problème : aucune tâche aux rangs 6 à 10. Priorité V1 :
 
 | Prio | Tâche | Rang | Pourquoi |
 | --- | --- | --- | --- |
-| 1 | Clean suspicious residue | 6 | Emblématique (substance verte), reprend Clean the Floor |
+| 1 | ✅ Clean suspicious residue (fait le 26/11) | 6 | Emblématique (substance verte), reprend Clean the Floor |
 | 2 | Clear the paper jam | 6 | Nouvelle mécanique : tirer doucement sinon la feuille se déchire (Printing) |
 | 3 | Replace fluorescent tubes | 7 | Dévisser, quart de tour, grésillement |
 | 4 | Fix the security cameras | 8 | Réaligner l'image d'un écran de surveillance |
