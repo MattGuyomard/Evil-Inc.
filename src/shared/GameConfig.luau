@@ -14,10 +14,19 @@ return table.freeze({
 		name = "EvilBucks",
 		symbol = "E$",
 	}),
+	-- Déplacement : marche par défaut (aussi StarterPlayer.CharacterWalkSpeed dans
+	-- default.project.json), sprint (Shift / bouton mobile), élargissement du champ
+	-- de vision pendant la course.
+	Movement = table.freeze({
+		walkSpeed = 18,
+		sprintSpeed = 22,
+		sprintFovBoost = 8,
+	}),
 	Energy = table.freeze({
 		max = 100,
 		taskCost = 10,
 		standingPerSecond = 1,
+		sprintPerSecond = 2, -- perte pendant la course (pas de récupération)
 		seatedPerSecond = 5,
 		water = 10,
 		coffee = 70,

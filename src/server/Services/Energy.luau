@@ -17,13 +17,30 @@ type State = {
 local states: { [Player]: State } = {}
 local Energy = {}
 
+-- Course détectée côté serveur par la vitesse réelle au sol (la marche plafonne à
+-- Movement.walkSpeed) : pas de récupération et perte de sprintPerSecond.
+local RUN_THRESHOLD = GameConfig.Movement.walkSpeed + 1.5
+
+local function isRunning(humanoid: Humanoid): boolean
+	local root = humanoid.RootPart
+	if not root or humanoid.FloorMaterial == Enum.Material.Air then
+		return false
+	end
+	local velocity = root.AssemblyLinearVelocity
+	return Vector2.new(velocity.X, velocity.Z).Magnitude > RUN_THRESHOLD
+end
+
 local function recover(player: Player, state: State, now: number)
 	local elapsed = now - state.updatedAt
 	state.updatedAt = now
-	if state.value >= config.max then return end
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	if not humanoid or humanoid.Health <= 0 then return end
+	if isRunning(humanoid) then
+		state.value = math.max(0, state.value - config.sprintPerSecond * elapsed)
+		return
+	end
+	if state.value >= config.max then return end
 	local seat = humanoid.SeatPart
 	local seated = seat and seat:IsA("Seat") and seat.Occupant == humanoid
 	local rate = if seated then config.seatedPerSecond else config.standingPerSecond

@@ -18,3 +18,7 @@ Le joueur rejoint le serveur avec 100 points. Une tâche validée coûte 10 poin
 L’eau et le café ont chacun un délai de 30 secondes par joueur. Les deux fontaines partagent le délai de l’eau. Une boisson prise à pleine énergie ne déclenche aucun délai. L’énergie et les délais restent en mémoire pendant la session, y compris après une réapparition. Voir [[Interface et paramètres]], [[Système de tâches]] et [[Architecture technique]].
 
 Le 26 novembre 2026, le Play solo a vérifié le coût d’une tâche, la récupération, les gains des boissons et leur disponibilité après le délai. Voir [[Devlog]].
+
+## Course (26 novembre 2026)
+
+Courir (Shift, L3 ou bouton RUN) coûte 2 d'énergie par seconde et suspend la récupération de 1 par seconde. Le serveur mesure la vitesse réelle ; à 0 d'énergie, le joueur ne peut plus courir. Voir [[Interface et paramètres]].

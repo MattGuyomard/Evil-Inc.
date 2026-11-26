@@ -56,6 +56,236 @@ function Rules.stationChoice(expected: number, responses: {string}, onWrong: ((n
 end
 
 
+-- Clear the Paper Jam : ouvrir la trappe ("hatch"), puis tirer la feuille
+-- (nombre 0..1, extraction). Tirer plus vite que TEAR_SPEED déchire la feuille :
+-- il reste un morceau à 15 % qu'il faut ressortir doucement.
+local TEAR_SPEED = 0.85 -- longueur de feuille par seconde
+function Rules.paperJam()
+	local hatch, pulled, tears = false, 0, 0
+	return function(input: any, dt: number): (boolean, any?)
+		if input == "hatch" then
+			if hatch then return false end
+			hatch = true
+			return false, { hatch = true, pulled = pulled }
+		end
+		if not hatch or typeof(input) ~= "number" or not (input >= 0 and input <= 1) then
+			return false
+		end
+		if input <= pulled then
+			return false
+		end
+		local delta = input - pulled
+		local speed = delta / math.max(dt, 1 / 30)
+		if speed > TEAR_SPEED or delta > 0.25 then
+			tears += 1
+			pulled = 0.15
+			return false, { torn = true, pulled = pulled, tears = tears }
+		end
+		pulled = input
+		return pulled >= 0.98, { pulled = pulled }
+	end
+end
+
+-- Replace Fluorescent Tubes : 2 vis à dévisser (3 tours chacune, "s1"/"s2"),
+-- quart de tour de l'ancien tube (angle 0 → 90), "remove", "insert" du neuf,
+-- quart de tour retour (90 → 0).
+function Rules.fluorescent()
+	local turns = { 0, 0 }
+	local lastTurn = 0
+	local stage = "screws" -- screws → twistOut → remove → insert → twistIn
+	local angle = 0
+	return function(input: any, _: number): (boolean, any?)
+		local now = os.clock()
+		if stage == "screws" and (input == "s1" or input == "s2") then
+			local index = if input == "s1" then 1 else 2
+			if turns[index] >= 3 or now - lastTurn < 0.12 then return false end
+			lastTurn = now
+			turns[index] += 1
+			if turns[1] >= 3 and turns[2] >= 3 then
+				stage = "twistOut"
+			end
+			return false, { stage = stage, turns = { turns[1], turns[2] } }
+		end
+		if typeof(input) == "number" and input >= -5 and input <= 95 then
+			if stage == "twistOut" then
+				angle = math.max(angle, math.clamp(input, 0, 90))
+				if angle >= 85 then
+					stage = "remove"
+					return false, { stage = stage }
+				end
+			elseif stage == "twistIn" then
+				angle = math.min(angle, math.clamp(input, 0, 90))
+				if angle <= 5 then
+					return true, { stage = "done" }
+				end
+			end
+			return false
+		end
+		if input == "remove" and stage == "remove" then
+			stage = "insert"
+			return false, { stage = stage }
+		end
+		if input == "insert" and stage == "insert" then
+			stage, angle = "twistIn", 90
+			return false, { stage = stage }
+		end
+		return false
+	end
+end
+
+-- Fix the Security Cameras : l'image part d'un décalage (x, y ∈ [-1, 1]) et
+-- d'une inclinaison (a, degrés) tirés par le serveur. Le client envoie l'état
+-- courant { x, y, a } ; chaque échantillon ne peut s'écarter que peu du
+-- précédent (pas de téléportation). Alignée (|x|,|y| ≤ 0,06, |a| ≤ 2,5°) et
+-- tenue 0,8 s : verrouillée.
+function Rules.cameraAlign(startX: number, startY: number, startA: number)
+	local x, y, a = startX, startY, startA
+	local hold, elapsed = 0, 0
+	return function(input: any, dt: number): (boolean, any?)
+		elapsed += dt
+		if typeof(input) ~= "table" then return false end
+		local nx, ny, na = input.x, input.y, input.a
+		if typeof(nx) ~= "number" or typeof(ny) ~= "number" or typeof(na) ~= "number"
+			or not (finite(nx) and finite(ny) and finite(na)) then
+			return false
+		end
+		if math.abs(nx - x) > 0.25 or math.abs(ny - y) > 0.25 or math.abs(na - a) > 12 then
+			return false, { x = x, y = y, a = a }
+		end
+		x, y, a = math.clamp(nx, -1, 1), math.clamp(ny, -1, 1), math.clamp(na, -40, 40)
+		local aligned = math.abs(x) <= 0.06 and math.abs(y) <= 0.06 and math.abs(a) <= 2.5
+		hold = if aligned then hold + dt else 0
+		return hold >= 0.8 and elapsed >= 1.5, { hold = math.min(1, hold / 0.8) }
+	end
+end
+
+-- Repair the Blast Doors : 6 coups de pompe ("pump", au moins 0,22 s d'écart),
+-- puis le code de dérogation (4 chiffres tirés par le serveur, "key:N" un par un).
+function Rules.blastDoor(code: string)
+	local pumps, lastPump = 0, 0
+	local typed = ""
+	return function(input: any, _: number): (boolean, any?)
+		if typeof(input) ~= "string" then return false end
+		local now = os.clock()
+		if input == "pump" then
+			if pumps >= 6 or now - lastPump < 0.22 then return false end
+			lastPump = now
+			pumps += 1
+			return false, { pumps = pumps }
+		end
+		local digit = string.match(input, "^key:(%d)$")
+		if digit and pumps >= 6 then
+			typed ..= digit
+			if #typed < #code then
+				return false, { typed = #typed }
+			end
+			if typed == code then
+				return true, { typed = #typed }
+			end
+			typed = ""
+			return false, { wrong = true, typed = 0 }
+		end
+		return false
+	end
+end
+
+-- Calibrate the Backup Generator : 3 aiguilles dont la zone verte dérive (calculée
+-- ici, envoyée dans chaque instantané). Le client envoie la position des 3
+-- curseurs { 0..1 } ; écart par échantillon borné. Chaque cadran tenu dans le
+-- vert (± 0,07) 1,5 s d'affilée se verrouille (sa dérive s'arrête) ; les 3
+-- verrouillés : calibré. Jouable avec un seul pointeur.
+function Rules.generator(seed: number)
+	local random = Random.new(seed)
+	local phase = { random:NextNumber(0, 6), random:NextNumber(0, 6), random:NextNumber(0, 6) }
+	local speed = { random:NextNumber(0.25, 0.45), random:NextNumber(0.3, 0.5), random:NextNumber(0.2, 0.4) }
+	local sliders = { 0.5, 0.5, 0.5 }
+	local clock = 0
+	local holds = { 0, 0, 0 }
+	local locked = { false, false, false }
+	local frozen = { 0, 0, 0 }
+	local function targets(): { number }
+		return {
+			0.5 + math.sin(clock * speed[1] + phase[1]) * 0.32,
+			0.5 + math.sin(clock * speed[2] + phase[2]) * 0.32,
+			0.5 + math.sin(clock * speed[3] + phase[3]) * 0.32,
+		}
+	end
+	return function(input: any, dt: number): (boolean, any?)
+		clock += dt
+		if typeof(input) ~= "table" then return false end
+		for i = 1, 3 do
+			local value = input[i]
+			if typeof(value) ~= "number" or not finite(value) then return false end
+			if math.abs(value - sliders[i]) <= 0.3 then
+				sliders[i] = math.clamp(value, 0, 1)
+			end
+		end
+		local t = targets()
+		local count = 0
+		for i = 1, 3 do
+			if locked[i] then
+				t[i] = frozen[i]
+				count += 1
+			elseif math.abs(sliders[i] - t[i]) <= 0.07 then
+				holds[i] += dt
+				if holds[i] >= 1.5 then
+					locked[i] = true
+					frozen[i] = t[i]
+					count += 1
+				end
+			else
+				holds[i] = 0
+			end
+		end
+		return count == 3, { targets = t, locked = { locked[1], locked[2], locked[3] },
+			holds = { math.min(1, holds[1] / 1.5), math.min(1, holds[2] / 1.5), math.min(1, holds[3] / 1.5) } }
+	end
+end
+
+-- Inspect Suspicious Packages. Coordonnées normalisées dans la face du colis
+-- (0..1). Étape « listen » : le stéthoscope { s = "listen", x, y } doit rester
+-- 1 s à moins de 0,12 du point de bruit (tiré ici, jamais envoyé) ; l'instantané
+-- donne seulement l'intensité. Étape « cut » : { s = "cut", x, y } le long de la
+-- bande de scotch (|y - 0,5| ≤ 0,07), de gauche à droite, sans dépasser 1,2/s ;
+-- sortir de la bande fait repartir la découpe de zéro.
+Rules.PackageContents = { "a very angry hamster", "a ticking clock (just a clock)", "a pigeon with a resume",
+	"400 rubber ducks", "a smaller suspicious package", "the CEO's lost lunch" }
+function Rules.package(spotX: number, spotY: number, content: number)
+	local stage = "listen"
+	local hold, cut = 0, 0
+	return function(input: any, dt: number): (boolean, any?)
+		if typeof(input) ~= "table" then return false end
+		local x, y = input.x, input.y
+		if typeof(x) ~= "number" or typeof(y) ~= "number" or not (finite(x) and finite(y)) then return false end
+		x, y = math.clamp(x, 0, 1), math.clamp(y, 0, 1)
+		if stage == "listen" and input.s == "listen" then
+			local distance = Vector2.new(x - spotX, y - spotY).Magnitude
+			hold = if distance <= 0.12 then hold + dt else 0
+			if hold >= 1 then
+				stage = "cut"
+				return false, { stage = "cut", spot = { spotX, spotY } }
+			end
+			return false, { intensity = math.clamp(1 - distance / 0.7, 0, 1), hold = hold }
+		elseif stage == "cut" and input.s == "cut" then
+			if math.abs(y - 0.5) > 0.07 then
+				if cut > 0 then
+					cut = 0
+					return false, { cut = 0, slipped = true }
+				end
+				return false
+			end
+			if x > cut and x - cut <= math.max(dt, 1 / 60) * 1.2 + 0.02 then
+				cut = x
+			end
+			if cut >= 0.95 then
+				return true, { cut = 1, content = content }
+			end
+			return false, { cut = cut }
+		end
+		return false
+	end
+end
+
 -- Dépoussiérage en panneau 2D : écran (10 × 8 cellules) et clavier (10 × 3),
 -- coordonnées du panneau (unités, origine au centre, Y vers le haut).
 Rules.DustLayout = table.freeze({

@@ -102,3 +102,28 @@ Tous les textes visibles par le joueur sont en anglais : prompts, notifications,
 ## Clean Suspicious Residue (26 novembre 2026)
 
 Variante de Clean the Floor gérée par `Features/CleanTheFloor.luau` (`facilities.clean_residue`, Facilities, Custodial, rang 6, 34 XP, 5 E$). 30 % des apparitions sont des résidus (2 au maximum en même temps), placés à 75 % au Laboratoire ou aux Créatures. Le résidu est toujours tenace (2 ou 3 passages par cellule, comme le café séché), en Neon vert avec bulles (`ParticleEmitter`) et lueur (`PointLight`). Même balai, même rinçage et même validation serveur (`CustodialRules.floor`) ; le panneau `scrub.luau` reçoit `payload.residue` (pastilles vertes, bulles qui éclatent, son `creatureGlop`). Le chemin vers le balai et le retour au résidu utilisent la fiche de guidage avec la bonne tâche. Le Dev Tool lance la tâche (`DevTools.starterFor`).
+
+## Clear the Paper Jam et Replace Fluorescent Tubes (26 novembre 2026)
+
+Deux stations de `Features/OfficeJobs.luau` (`setupFocus`), lançables par le Dev Tool.
+
+- `facilities.clear_paper_jam` (rang 6, Maintenance, 36 XP, 5 E$) : une des 4 photocopieuses de Printing se bloque (feuille qui dépasse, voyant `Display` qui clignote en rouge). Panneau `paper_jam.luau` : ouvrir la trappe (`"hatch"`), saisir la feuille et la tirer vers la gauche (`ctx.sample`, 0 à 1). `GestureRules.paperJam` mesure la vitesse : au-delà de 0,85 longueur/s (ou un saut de plus de 0,25), la feuille se déchire et repart à 0,15. Le client affiche une jauge de tension, le serveur seul décide de la déchirure.
+- `facilities.replace_tube` (rang 7, Maintenance, 40 XP, 6 E$) : un plafonnier (`CeilingLights…Diffuser`, 241) au hasard clignote ; l'interaction se fait 9 studs sous la lampe. Panneau `fluorescent.luau` : 2 vis (3 tours chacune, `"s1"`/`"s2"`, au moins 0,12 s entre deux tours), capot qui tombe, quart de tour de l'ancien tube (angle 0 → 90), `"remove"`, clic sur le tube neuf (`"insert"`), quart de tour retour (90 → 0), grésillement puis « LIGHTS ON! ». `GestureRules.fluorescent` impose l'ordre des étapes ; l'affichage suit les instantanés du serveur (tours de vis, étape).
+
+## Fix the Security Cameras (26 novembre 2026)
+
+`facilities.fix_cameras` (rang 8, Technical, 44 XP, 6 E$), station de `Features/OfficeJobs.luau`. Six caméras murales sont créées au démarrage dans un coin du plafond de Hall, OpenSpace, Accueil, Stockage, Pause et Laboratoire (`Office.OfficeJobs.SecurityCameras`). En panne : la caméra pique du nez, voyant éteint, gerbes d'étincelles ; l'interaction se fait 8 studs sous la caméra (repère orienté vers le centre de la pièce). Panneau `camera_align.luau` : écran de surveillance dont l'image est décalée, inclinée et parasitée ; glisser l'image pour la recentrer, glisser sur la molette TILT pour la redresser, jauge SIGNAL LOCK. `GestureRules.cameraAlign` part du décalage tiré par le serveur, refuse les sauts (> 0,25 en position ou > 12° par échantillon) et valide après 0,8 s d'alignement (|x|, |y| ≤ 0,06, |a| ≤ 2,5°) et au moins 1,5 s d'effort.
+
+## Repair the Blast Doors et Calibrate the Backup Generator (26 novembre 2026)
+
+Stations de `Features/OfficeJobs.luau`. Avec elles, Facilities a au moins une tâche à chaque rang de 1 à 10.
+
+- `facilities.repair_blast_door` (rang 9, Technical, 48 XP, 7 E$) : porte blindée créée au bord du sol du Laboratoire (cadre, tablier en tôle avec bandes jaunes, gyrophare). En panne : tablier coincé à mi-hauteur, gyrophare rouge, étincelles ; réparée, elle remonte. Panneau `blast_door.luau` : 6 coups de levier hydraulique (glisser de haut en bas), puis le code à 4 chiffres du post-it au clavier. `GestureRules.blastDoor(code)` : code tiré par le serveur, 0,22 s minimum entre deux coups, code faux remis à zéro.
+- `facilities.calibrate_generator` (rang 10, Technical, 55 XP, 8 E$) : groupe électrogène dans un coin du sol Technique (fumée, vibration, gyrophare en panne). Panneau `generator.luau` : 3 cadrans dont la zone verte dérive (calculée par le serveur et envoyée dans chaque instantané) et 3 curseurs. Chaque cadran tenu 1,5 s dans le vert se verrouille ; les 3 verrouillés : calibré. Choix de conception : une première version exigeait les 3 en même temps, impossible avec un seul pointeur.
+
+## Deliver Internal Files et Inspect Suspicious Packages (26 novembre 2026)
+
+Supplies, dans `Features/OfficeJobs.luau`.
+
+- `supplies.deliver_files` (rang 12, Mailroom, 60 XP, 8 E$) : pile de dossiers aux casiers du Mailroom ; « Take the files » donne l'outil « Internal Files » et désigne un poste tiré au hasard parmi les ordinateurs taggés `OfficeComputer` (repère `FileDesk` déplacé dessus). Chemin guidé, fiche avec croix d'abandon (`onCancel` → dossier repris, pile réapparaît 3 s plus tard), délai maximal 150 s, remise au moins 3 s après la prise, crédit par `Tasks.complete`.
+- `supplies.inspect_package` (rang 15, Stockroom, 70 XP, 10 E$) : colis sur la palette du Stockage qui tremble et fait du bruit. Panneau `package.luau` : stéthoscope à promener (le battement accélère selon l'intensité envoyée par le serveur ; le point de bruit n'est jamais envoyé), 1 s dessus pour le trouver ; puis découpe du scotch au cutter de gauche à droite sans quitter la bande (sinon on repart de zéro), vitesse bornée ; contenu absurde tiré par le serveur (`GestureRules.PackageContents`). Règle : `GestureRules.package`.

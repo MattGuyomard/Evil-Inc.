@@ -90,6 +90,8 @@ function CareerHud.mount(gui: ScreenGui): (Frame, Frame)
 	local scale = Instance.new("UIScale")
 	scale.Parent = root
 	local missions = Kit.frame(gui, { Name = "MissionAccess", Size = UDim2.fromOffset(120, 0), Visible = false })
+	local missionsScale = Instance.new("UIScale")
+	missionsScale.Parent = missions
 	local title = Kit.titleFont()
 	local labelFont = Kit.labelFont()
 
@@ -204,7 +206,7 @@ function CareerHud.mount(gui: ScreenGui): (Frame, Frame)
 	local function layout()
 		local viewport = gui.AbsoluteSize
 		local settings = ClientSettings.get()
-		local touch = UserInputService.TouchEnabled and UserInputService.PreferredInput == Enum.PreferredInput.Touch
+		local touch = CopperKit.touchLayout(viewport)
 		fullBoard.Visible = not touch
 		compactBoard.Visible = touch
 		calendarOuter.Visible = not touch
@@ -216,13 +218,18 @@ function CareerHud.mount(gui: ScreenGui): (Frame, Frame)
 			ratingOuter.Position = UDim2.fromOffset(177, 18)
 			statusOuter.Position = UDim2.fromOffset(371, 18)
 			root.Size = UDim2.fromOffset(COMPACT_W, COMPACT_H)
-			local gutter = math.max(140, viewport.X * 0.2)
-			scale.Scale = math.min(0.62 * settings.UiScale, math.max(0.3, (viewport.X - 2 * gutter) / COMPACT_W))
+			local factor = CopperKit.touchFactor(viewport)
+			local portrait = viewport.Y > viewport.X
+			-- paysage : entre le stick et le saut ; portrait : au-dessus d'eux,
+			-- sur toute la largeur
+			local gutter = if portrait then 10 else math.max(140, viewport.X * 0.2)
+			scale.Scale = math.min(0.62 * factor * settings.UiScale, math.max(0.3, (viewport.X - 2 * gutter) / COMPACT_W))
 			root.AnchorPoint = Vector2.new(0.5, 1)
-			root.Position = UDim2.new(0.5, 0, 1, -6)
+			root.Position = UDim2.new(0.5, 0, 1, if portrait then -math.ceil(150 * factor) else -6)
 			-- Missions sous le portefeuille (haut gauche)
-			local walletHeight = CopperKit.WalletSize.Y * CopperKit.TouchWalletScale * settings.UiScale
+			local walletHeight = CopperKit.WalletSize.Y * CopperKit.TouchWalletScale * factor * settings.UiScale
 			missions.Position = UDim2.fromOffset(12, 8 + math.ceil(walletHeight) + 6)
+			missionsScale.Scale = factor * settings.UiScale
 			return
 		end
 		clockOuter.Position = UDim2.fromOffset(277, 18)
@@ -230,7 +237,10 @@ function CareerHud.mount(gui: ScreenGui): (Frame, Frame)
 		statusOuter.Position = UDim2.fromOffset(633, 18)
 		root.Size = UDim2.fromOffset(WIDTH, HEIGHT)
 		-- même maquette sur tous les écrans, réduite pour tenir en largeur
-		scale.Scale = math.min(settings.UiScale, math.max(0.35, (viewport.X - 20) / WIDTH))
+		-- proportions de la maquette validée en 1920 × 1080
+		local desktop = CopperKit.desktopScale(viewport)
+		scale.Scale = math.min(desktop * settings.UiScale, math.max(0.35, (viewport.X - 20) / WIDTH))
+		missionsScale.Scale = desktop * settings.UiScale
 		local height = HEIGHT * scale.Scale
 		local sideSpace = (viewport.X - WIDTH * scale.Scale) / 2
 		-- Sur un écran assez large, le bandeau remonte au niveau des boutons

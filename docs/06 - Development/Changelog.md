@@ -113,6 +113,15 @@ type: historique
 - Map reconstruite d'après le plan de référence : accueil avec banque face à l'entrée, open space à îlots en croix, lounge, Facilities, Creature Care, Branch Management, Meeting, Laboratoire, Break Room, People Office, Printing, Supplies, ville tout autour. Voir [[ADR-0004 - Reconstruction de la map (plan de référence)]].
 - Empty the Trash en panneaux 2D façon Among Us (corbeille, installation du sac) et chemin en pointillés entre les étapes. Voir [[Système de tâches]].
 - Toutes les tâches existantes passent en panneaux 2D façon Among Us ; chemins guidés pour le balai, l'arrosoir et la caisse Evil Cola.
+- Nouvelles tâches Supplies : Deliver Internal Files (rang 12) et Inspect Suspicious Packages (rang 15). Voir [[Système de tâches]].
+- Nouvelles tâches Facilities rang 9 et 10 : Repair the Blast Doors et Calibrate the Backup Generator ; Facilities couvre désormais les rangs 1 à 10. Voir [[Système de tâches]].
+- Nouvelle tâche Facilities rang 8 : Fix the Security Cameras (6 caméras dans le bureau). Voir [[Système de tâches]].
+- La course consomme 2 d'énergie par seconde et bloque la récupération ; impossible de courir à 0. Voir [[FEAT-0012 - Énergie]].
+- Vitesse de marche 18, sprint 22 (Shift, L3 ou bouton RUN sur mobile) avec effet caméra de course. Voir [[Interface et paramètres]].
+- PC : les HUD gardent les proportions validées en 1920 × 1080 sur toute taille d'écran. Voir [[Interface et paramètres]].
+- Mobile : la disposition des HUD ne bascule plus en PC quand le clavier sert ; bulles de tâches, repères et bulles de discussion réduits sur petit écran. Voir [[Interface et paramètres]].
+- Nouvelles tâches Facilities : Clear the Paper Jam (rang 6) et Replace Fluorescent Tubes (rang 7). Voir [[Système de tâches]].
+- HUD tactiles adaptés aux tablettes (taille selon l'écran) et au portrait ; onglet Departments sous Missions. Voir [[Interface et paramètres]].
 - HUD repensés pour mobile (portefeuille en haut à gauche, bandeau compact en bas au centre) ; sur PC le bandeau remonte au niveau du bouton Paramètres. Voir [[Interface et paramètres]].
 - Bandeau du haut (jour, heure, étoiles, OPEN, rang et XP) refait d'après la maquette, même style que le portefeuille. Voir [[Interface et paramètres]].
 - HUD du portefeuille (bas gauche) refait d'après la maquette : cadre cuivre octogonal, pastille dorée du solde, jauge Energy segmentée. Voir [[Interface et paramètres]].

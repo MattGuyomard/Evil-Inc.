@@ -55,4 +55,20 @@ Voir [[Système de tâches]] et [[FEAT-0003 - Incidents Facilities]].
 ### Disposition PC et mobile des HUD (26 novembre 2026)
 
 - PC : le bandeau du haut remonte au niveau des boutons Roblox (Paramètres) quand il reste au moins 290 px de chaque côté (`GuiService:GetGuiInset`), sinon il reste sous la barre Roblox. Portefeuille en bas à gauche.
-- Tactile (`PreferredInput == Touch`) : portefeuille en haut à gauche réduit (`CopperKit.TouchWalletScale` = 0,55), bouton Missions dessous ; bandeau compact (507 × 129 : heure, étoiles, OPEN, puis rang et XP, sans calendrier ni titre) en bas au centre, entre le stick et le saut ; onglet Departments abaissé à 60 % de la hauteur pour ne pas chevaucher Missions.
+- Tactile (`PreferredInput == Touch`) : portefeuille en haut à gauche réduit (`CopperKit.TouchWalletScale` = 0,55), bouton Missions dessous ; bandeau compact (507 × 129 : heure, étoiles, OPEN, puis rang et XP, sans calendrier ni titre) en bas au centre, entre le stick et le saut ; onglet Departments placé sous le bouton Missions réel (au moins à 60 % de la hauteur), recalé quand l'écran change.
+- Taille tactile : facteur `CopperKit.touchFactor` = plus petit côté de l'écran / 400, borné entre 1 et 1,8 (téléphone 1, iPad jusqu'à 1,8). En portrait, le bandeau compact passe au-dessus du stick et du saut, sur toute la largeur.
+
+### Mise à l'échelle tactile et bulles (26 novembre 2026)
+
+- Choix de la disposition : `CopperKit.touchLayout(viewport)` = appareil tactile ET (entrée tactile active OU petit côté de l'écran < 1050 px), manette exclue. Utilisé par `WalletHud`, `CareerHud` et l'onglet Departments. Avant, la disposition suivait `PreferredInput` seul et basculait en PC dès qu'une touche clavier était utilisée (émulateur).
+- `Controllers/BillboardScale.luau` : tous les `BillboardGui` du PlayerGui et du Workspace (bulles de tâches, repère de guidage, « Your desk », visiteurs…) sont réduits selon le petit côté de l'écran / 720, entre 0,55 et 1 (taille d'origine dans l'attribut `BaseSize`, `UIScale` « AutoScale » pour le contenu ; exclusion par l'attribut `NoAutoScale`). La taille du texte du bubble chat suit le même facteur. PC et tablettes inchangés.
+- Échelle PC : `CopperKit.desktopScale` = min(largeur / 1920, hauteur / 1080) de l'écran entier (caméra), borné entre 0,45 et 1,5, multiplié par le réglage de taille d'interface. Référence validée : en 1920 × 1080, le bandeau fait 770 px (40 % de la largeur). Appliquée au bandeau, au portefeuille, au bouton Missions (UIScale) et à l'onglet Departments (UIScale, position fermée ajustée).
+
+### Déplacement et sprint (26 novembre 2026)
+
+- Marche 18 (`StarterPlayer.CharacterWalkSpeed` dans `default.project.json`), course 22 ; valeurs dans `GameConfig.Movement`.
+- `Controllers/Sprint.luau` : Shift gauche/droit maintenu (PC, action « EvilSprint » prioritaire, remplace le verrouillage Shift de Roblox), L3 (manette), bouton rond « RUN » à bascule en tactile, placé au-dessus à gauche du bouton de saut. La vitesse n'est modifiée que si elle vaut 18 ou 22 (gel du mode focus et vitesse du Dev Tool respectés).
+- Effet de course : le champ de vision passe de sa valeur de base à +8 (lissé) et la caméra oscille légèrement (`Humanoid.CameraOffset`) tant que le joueur court en mouvement au sol ; seulement avec la caméra de jeu normale.
+- Menu Paramètres, onglet Controls : ligne « Shift — Sprint (hold) ».
+- Énergie : pendant la course, pas de récupération et perte de 2 par seconde (`GameConfig.Energy.sprintPerSecond`). Le serveur (`Services/Energy`) détecte la course par la vitesse réelle au sol (> marche + 1,5 studs/s), sans faire confiance au client. À 0 d'énergie, le client ne lance plus la course.
+- Limite connue : la vitesse est fixée côté client (le personnage appartient au client) ; pas de contrôle anti-triche de vitesse côté serveur.

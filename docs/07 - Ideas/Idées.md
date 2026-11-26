@@ -19,11 +19,11 @@ Problème : aucune tâche aux rangs 6 à 10. Priorité V1 :
 | Prio | Tâche | Rang | Pourquoi |
 | --- | --- | --- | --- |
 | 1 | ✅ Clean suspicious residue (fait le 26/11) | 6 | Emblématique (substance verte), reprend Clean the Floor |
-| 2 | Clear the paper jam | 6 | Nouvelle mécanique : tirer doucement sinon la feuille se déchire (Printing) |
-| 3 | Replace fluorescent tubes | 7 | Dévisser, quart de tour, grésillement |
-| 4 | Fix the security cameras | 8 | Réaligner l'image d'un écran de surveillance |
-| 5 | Repair the blast doors | 9 | Séquence façon Restore Power, grosse porte qui s'ouvre |
-| 6 | Calibrate the backup generator | 10 | Tâche finale, jauge du manomètre, chaîne de la panne |
+| 2 | ✅ Clear the paper jam (fait le 26/11) | 6 | Nouvelle mécanique : tirer doucement sinon la feuille se déchire (Printing) |
+| 3 | ✅ Replace fluorescent tubes (fait le 26/11) | 7 | Dévisser, quart de tour, grésillement |
+| 4 | ✅ Fix the security cameras (fait le 26/11) | 8 | Réaligner l'image d'un écran de surveillance |
+| 5 | ✅ Repair the blast doors (fait le 26/11) | 9 | Séquence façon Restore Power, grosse porte qui s'ouvre |
+| 6 | ✅ Calibrate the backup generator (fait le 26/11) | 10 | Tâche finale, jauge du manomètre, chaîne de la panne |
 
 Bonus rapides : Replace the water cooler (transport + chemin guidé), Fix the thermostat (jauge), Dust the vents (comme Dust a Computer).
 
@@ -31,10 +31,14 @@ Plus tard : Make coffee, Collect newspapers, Refill soap dispensers, Unclog the 
 
 ### Supplies (rangs 11 à 20)
 
-Déjà en jeu : Sort the Pneumatic Mail (Sort incoming mail), Restock Evil Cola (Restock the vending machines). V1 : Deliver internal mail / files (transport + chemin guidé), Inspect suspicious packages (colis qui fait du bruit). Le reste plus tard.
+Déjà en jeu : Sort the Pneumatic Mail (Sort incoming mail), Restock Evil Cola (Restock the vending machines), ✅ Deliver Internal Files (rang 12, fait le 26/11), ✅ Inspect Suspicious Packages (rang 15, fait le 26/11). Le reste plus tard.
 
 ### Sales, Accounts, Legal, HR, Management (rangs 21 à 70)
 
 Hors V1 : ils demandent des systèmes génériques à construire d'abord (dialogue PNJ, ordinateur rétro, vérification de documents, tri). Pour la V1, bloquer la progression au-delà du rang 20 avec un « Coming soon ».
 
 Familles de mécaniques réutilisables : nettoyage, réparation, transport, vérification de documents, informatique, dialogue, tri. Tâches emblématiques à garder : Suspicious residue, Blast doors, Inspect suspicious packages, Prepare a secret shipment, Sell henchman insurance, Review lair construction costs, Review death ray permits, Recruit henchmen, Handle a corporate crisis, Host the board meeting.
+
+## Note de l'entreprise (étoiles du bandeau) — règles proposées (26 novembre 2026)
+
+À faire plus tard. Chaque tâche réussie par un joueur rapporte 0,1 point d'étoile à l'entreprise ; 10 points = 1 étoile (5 étoiles maximum). Rater une tâche peut retirer jusqu'à 0,3 point. La jauge jaune sous les étoiles montre la progression vers l'étoile suivante. Reste à définir : ce qui compte comme un échec, la remise à zéro (par jour de bureau ?) et ce que rapportent les étoiles. Aujourd'hui le bandeau affiche des valeurs fixes (2 étoiles).

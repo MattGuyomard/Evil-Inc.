@@ -1,5 +1,6 @@
 --!strict
 
+local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -9,11 +10,19 @@ local Notify = require(Services.Notify)
 local Guide = require(Services.Guide)
 local Tasks = require(Services.Tasks)
 local TaskCatalog = require(ReplicatedStorage.Shared.TaskCatalog)
+local Assets = require(ReplicatedStorage.Shared.Assets)
 
 local PLAN = "facilities.erase_plan"
 local FEED = "facilities.feed_specimens"
 local MAIL = "supplies.sort_capsule"
 local COLA = "supplies.restock_cola"
+local JAM = "facilities.clear_paper_jam"
+local TUBE = "facilities.replace_tube"
+local CAMS = "facilities.fix_cameras"
+local BLAST = "facilities.repair_blast_door"
+local GENERATOR = "facilities.calibrate_generator"
+local FILES = "supplies.deliver_files"
+local PACKAGE = "supplies.inspect_package"
 local BRASS = Color3.fromRGB(173, 133, 70)
 local METAL = Color3.fromRGB(47, 55, 52)
 local RED = Color3.fromRGB(146, 43, 38)
@@ -23,7 +32,7 @@ local starters: {[string]: (Player) -> boolean} = {}
 local OfficeJobs = {}
 
 function OfficeJobs.handles(taskId: string): boolean
-	return taskId == PLAN or taskId == FEED or taskId == MAIL or taskId == COLA
+	return taskId == PLAN or taskId == FEED or taskId == MAIL or taskId == COLA or taskId == JAM or taskId == TUBE or taskId == CAMS or taskId == BLAST or taskId == GENERATOR or taskId == FILES or taskId == PACKAGE
 end
 
 function OfficeJobs.devStart(player: Player, taskId: string): boolean
@@ -364,6 +373,494 @@ local function setupCola(runtime: Folder, map: Instance)
 	end
 end
 
+-- Clear the Paper Jam : une photocopieuse de Printing (au hasard) se bloque,
+-- feuille froissée qui dépasse et voyant rouge.
+local function setupCopier(runtime: Folder, map: Instance)
+	local printing = map:FindFirstChild("Printing")
+	local copiers: {Model} = {}
+	for _, child in if printing then printing:GetChildren() else {} do
+		if child:IsA("Model") and child.Name == "Copier" then table.insert(copiers, child) end
+	end
+	if #copiers == 0 then
+		warn("[OfficeJobs] No copier in Printing")
+		return
+	end
+	local function top(copier: Model): CFrame
+		local cf, size = copier:GetBoundingBox()
+		return cf * CFrame.new(0, size.Y / 2 + 0.6, 0)
+	end
+	local model, anchor = station(runtime, "PaperJam", top(copiers[1]), 8)
+	local sheet = prop(model, "JammedSheet", Vector3.new(1.3, 0.04, 0.9), anchor.CFrame, Color3.fromRGB(245, 243, 236))
+	local current = copiers[1]
+	local lamp: BasePart? = nil
+	local lampColor = Color3.new()
+	local blink = 0
+	setupFocus(JAM, model, anchor, "Clear the jam", 20, NumberRange.new(45, 80),
+		function()
+			current = copiers[random:NextInteger(1, #copiers)]
+			local cf = top(current)
+			anchor.CFrame = cf
+			sheet.CFrame = cf * CFrame.new(0, -0.45, 0) * CFrame.Angles(math.rad(18), 0, math.rad(-8))
+		end,
+		function(active)
+			sheet.Transparency = if active then 0 else 1
+			if lamp then lamp.Color = lampColor end
+			blink += 1
+			lamp = current:FindFirstChild("Display") :: BasePart?
+			if lamp and lamp:IsA("BasePart") then
+				lampColor = lamp.Color
+				if active then
+					local myBlink = blink
+					task.spawn(function()
+						local on = false
+						while blink == myBlink and lamp and lamp.Parent do
+							on = not on
+							lamp.Color = if on then Color3.fromRGB(230, 40, 30) else lampColor
+							task.wait(0.4)
+						end
+					end)
+				end
+			end
+		end,
+		function()
+			return { model = current }, GestureRules.paperJam()
+		end)
+end
+
+-- Replace Fluorescent Tubes : un plafonnier (CeilingLights) au hasard grésille
+-- et clignote ; l'interaction se fait sous la lampe.
+local function setupLights(runtime: Folder, map: Instance)
+	local folder = map:FindFirstChild("CeilingLights")
+	local diffusers: {BasePart} = {}
+	for _, item in if folder then folder:GetDescendants() else {} do
+		if item:IsA("BasePart") and item.Name == "Diffuser" then table.insert(diffusers, item) end
+	end
+	if #diffusers == 0 then
+		warn("[OfficeJobs] No ceiling light diffusers")
+		return
+	end
+	local model, anchor = station(runtime, "FlickeringLight", CFrame.new(diffusers[1].Position - Vector3.yAxis * 9), 8)
+	local current = diffusers[1]
+	local saved = { transparency = 0, color = Color3.new() }
+	local flicker = 0
+	setupFocus(TUBE, model, anchor, "Replace the tube", 30, NumberRange.new(50, 90),
+		function()
+			current = diffusers[random:NextInteger(1, #diffusers)]
+			anchor.CFrame = CFrame.new(current.Position - Vector3.yAxis * 9)
+		end,
+		function(active)
+			flicker += 1
+			if active then
+				saved.transparency, saved.color = current.Transparency, current.Color
+				local myFlicker = flicker
+				local diffuser = current
+				task.spawn(function()
+					while flicker == myFlicker and diffuser.Parent do
+						diffuser.Transparency = if random:NextNumber() < 0.5 then 0.85 else saved.transparency
+						diffuser.Color = if diffuser.Transparency > 0.5 then Color3.fromRGB(90, 90, 80) else saved.color
+						task.wait(random:NextNumber(0.05, 0.35))
+					end
+				end)
+			else
+				current.Transparency, current.Color = saved.transparency, saved.color
+			end
+		end,
+		function()
+			return { model = model }, GestureRules.fluorescent()
+		end)
+end
+
+-- Fix the Security Cameras : 6 caméras murales posées au plafond de plusieurs
+-- pièces ; l'une tombe en panne (pend vers le bas, voyant éteint, étincelles).
+local CAMERA_ZONES = { "Hall", "OpenSpace", "Accueil", "Stockage", "Pause", "Laboratoire" }
+local function setupCameras(runtime: Folder, office: Instance)
+	type Camera = { body: BasePart, led: BasePart, sparks: ParticleEmitter, rest: CFrame, center: Vector3 }
+	local cameras: {Camera} = {}
+	local folder = Instance.new("Folder")
+	folder.Name = "SecurityCameras"
+	folder.Parent = runtime
+	for _, zoneName in CAMERA_ZONES do
+		local zone = office:FindFirstChild(zoneName)
+		local floor = zone and zone:FindFirstChildWhichIsA("BasePart")
+		if floor then
+			local corner = floor.CFrame * CFrame.new(floor.Size.X / 2 - 2, floor.Size.Y / 2 + 11.5, -floor.Size.Z / 2 + 2)
+			local mount = CFrame.lookAt(corner.Position, floor.Position + Vector3.yAxis * (floor.Size.Y / 2 + 3))
+			local model = Instance.new("Model")
+			model.Name = "SecurityCamera"
+			prop(model, "Bracket", Vector3.new(0.3, 0.9, 0.3), mount * CFrame.new(0, 0.45, 0.4), METAL)
+			local body = prop(model, "Body", Vector3.new(0.7, 0.6, 1.4), mount, Color3.fromRGB(220, 220, 214))
+			local lens = prop(model, "Lens", Vector3.new(0.2, 0.45, 0.45), mount * CFrame.new(0, 0, -0.75) * CFrame.Angles(0, math.rad(90), 0), Color3.fromRGB(20, 20, 24))
+			lens.Shape = Enum.PartType.Cylinder
+			local led = prop(model, "LED", Vector3.new(0.12, 0.12, 0.05), mount * CFrame.new(0.22, 0.18, -0.71), Color3.fromRGB(230, 30, 30))
+			led.Material = Enum.Material.Neon
+			local sparks = Instance.new("ParticleEmitter")
+			sparks.Color = ColorSequence.new(Color3.fromRGB(255, 220, 120))
+			sparks.LightEmission = 1
+			sparks.Size = NumberSequence.new(0.12, 0)
+			sparks.Lifetime = NumberRange.new(0.2, 0.5)
+			sparks.Speed = NumberRange.new(4, 8)
+			sparks.SpreadAngle = Vector2.new(60, 60)
+			sparks.Acceleration = Vector3.new(0, -25, 0)
+			sparks.Rate = 0
+			sparks.Parent = body
+			model.Parent = folder
+			table.insert(cameras, { body = body, led = led, sparks = sparks, rest = body.CFrame, center = floor.Position })
+			local _ = lens
+		end
+	end
+	if #cameras == 0 then
+		warn("[OfficeJobs] No zone floor for security cameras")
+		return
+	end
+	local function anchorFor(camera: Camera): CFrame
+		-- orienté vers le centre de la pièce (le Dev Tool place le joueur devant)
+		local position = camera.rest.Position - Vector3.yAxis * 8
+		return CFrame.lookAt(position, Vector3.new(camera.center.X, position.Y, camera.center.Z))
+	end
+	local model, anchor = station(runtime, "BrokenCamera", anchorFor(cameras[1]), 8)
+	local current = cameras[1]
+	local burst = 0
+	local startX, startY, startA = 0.6, -0.5, 18
+	setupFocus(CAMS, model, anchor, "Fix the camera", 40, NumberRange.new(60, 100),
+		function()
+			current = cameras[random:NextInteger(1, #cameras)]
+			anchor.CFrame = anchorFor(current)
+			local function side(): number return if random:NextNumber() < 0.5 then -1 else 1 end
+			startX = side() * random:NextNumber(0.45, 0.85)
+			startY = side() * random:NextNumber(0.35, 0.75)
+			startA = side() * random:NextNumber(12, 26)
+		end,
+		function(active)
+			burst += 1
+			local camera = current
+			-- en panne : la caméra pique du nez, voyant éteint, étincelles régulières
+			camera.body.CFrame = if active then camera.rest * CFrame.Angles(math.rad(-35), math.rad(20), 0) else camera.rest
+			camera.led.Transparency = if active then 0.9 else 0
+			if active then
+				local myBurst = burst
+				task.spawn(function()
+					while burst == myBurst and camera.body.Parent do
+						camera.sparks:Emit(random:NextInteger(6, 14))
+						task.wait(random:NextNumber(0.8, 2.2))
+					end
+				end)
+			end
+		end,
+		function()
+			return { model = model, start = { x = startX, y = startY, a = startA } },
+				GestureRules.cameraAlign(startX, startY, startA)
+		end)
+end
+
+local function zoneFloor(office: Instance, name: string): BasePart?
+	local zone = office:FindFirstChild(name)
+	return zone and zone:FindFirstChildWhichIsA("BasePart")
+end
+
+local function warningLight(model: Model, cf: CFrame): (BasePart, PointLight)
+	local lamp = prop(model, "WarningLight", Vector3.new(0.6, 0.4, 0.6), cf, Color3.fromRGB(230, 40, 30))
+	lamp.Material = Enum.Material.Neon
+	lamp.Transparency = 1
+	local light = Instance.new("PointLight")
+	light.Color = Color3.fromRGB(255, 60, 40)
+	light.Range = 14
+	light.Enabled = false
+	light.Parent = lamp
+	return lamp, light
+end
+
+-- Repair the Blast Doors : porte blindée à l'entrée du Laboratoire, coincée à
+-- mi-hauteur quand elle est en panne, relevée une fois réparée.
+local function setupBlastDoor(runtime: Folder, office: Instance)
+	local floor = zoneFloor(office, "Laboratoire")
+	if not floor then
+		warn("[OfficeJobs] Laboratoire floor not found for the blast door")
+		return
+	end
+	local top = floor.Size.Y / 2
+	local base = floor.CFrame * CFrame.new(0, top, -floor.Size.Z / 2 + 1.2)
+	local doorModel = Instance.new("Model")
+	doorModel.Name = "BlastDoor"
+	local STRIPE = Color3.fromRGB(230, 180, 40)
+	prop(doorModel, "FrameLeft", Vector3.new(1.2, 11, 1.6), base * CFrame.new(-6.1, 5.5, 0), Color3.fromRGB(70, 72, 76))
+	prop(doorModel, "FrameRight", Vector3.new(1.2, 11, 1.6), base * CFrame.new(6.1, 5.5, 0), Color3.fromRGB(70, 72, 76))
+	prop(doorModel, "Lintel", Vector3.new(13.4, 1.4, 1.6), base * CFrame.new(0, 11.7, 0), Color3.fromRGB(70, 72, 76))
+	local open = base * CFrame.new(0, 15.6, 0)
+	local stuck = base * CFrame.new(0, 9.2, 0)
+	local slab = prop(doorModel, "Slab", Vector3.new(11, 9.5, 0.9), open, Color3.fromRGB(110, 114, 118))
+	slab.Material = Enum.Material.DiamondPlate
+	for i = -2, 2 do
+		local stripe = prop(doorModel, "Hazard", Vector3.new(1, 0.9, 0.95), open * CFrame.new(i * 2.2, -4.2, 0) * CFrame.Angles(0, 0, math.rad(35)), STRIPE)
+		local weld = Instance.new("WeldConstraint")
+		weld.Part0, weld.Part1 = slab, stripe
+		weld.Parent = stripe
+		stripe.Anchored = false
+	end
+	local lamp, light = warningLight(doorModel, base * CFrame.new(0, 12.8, -0.9))
+	local sparks = Instance.new("ParticleEmitter")
+	sparks.Color = ColorSequence.new(Color3.fromRGB(255, 220, 120))
+	sparks.LightEmission = 1
+	sparks.Size = NumberSequence.new(0.15, 0)
+	sparks.Lifetime = NumberRange.new(0.2, 0.5)
+	sparks.Speed = NumberRange.new(5, 9)
+	sparks.SpreadAngle = Vector2.new(70, 70)
+	sparks.Acceleration = Vector3.new(0, -25, 0)
+	sparks.Rate = 0
+	sparks.Parent = slab
+	doorModel.Parent = runtime
+	local anchorCf = CFrame.lookAt((base * CFrame.new(4.2, 3.2, -2.5)).Position, floor.Position + Vector3.yAxis * (top + 3.2))
+	local model, anchor = station(runtime, "BlastDoorPanel", anchorCf, 8)
+	local code = "0000"
+	local cycle = 0
+	setupFocus(BLAST, model, anchor, "Repair the door", 50, NumberRange.new(80, 130),
+		function()
+			code = string.format("%04d", random:NextInteger(0, 9999))
+		end,
+		function(active)
+			cycle += 1
+			lamp.Transparency = if active then 0 else 1
+			light.Enabled = active
+			if active then
+				slab.CFrame = stuck
+				local myCycle = cycle
+				task.spawn(function()
+					local on = true
+					while cycle == myCycle and slab.Parent do
+						on = not on
+						lamp.Transparency = if on then 0 else 0.7
+						light.Enabled = on
+						if random:NextNumber() < 0.4 then sparks:Emit(random:NextInteger(8, 16)) end
+						task.wait(0.5)
+					end
+				end)
+			else
+				-- réparée : la porte remonte lentement
+				local from = slab.CFrame
+				task.spawn(function()
+					for t = 0, 1, 0.05 do
+						slab.CFrame = from:Lerp(open, t)
+						task.wait(0.05)
+					end
+					slab.CFrame = open
+				end)
+			end
+		end,
+		function()
+			return { model = model, code = code }, GestureRules.blastDoor(code)
+		end)
+end
+
+-- Calibrate the Backup Generator : groupe électrogène de Facilities qui gronde
+-- et fume quand il dérive.
+local function setupGenerator(runtime: Folder, office: Instance)
+	local floor = zoneFloor(office, "Technique")
+	if not floor then
+		warn("[OfficeJobs] Technique floor not found for the generator")
+		return
+	end
+	local top = floor.Size.Y / 2
+	local base = floor.CFrame * CFrame.new(floor.Size.X / 2 - 4, top, floor.Size.Z / 2 - 3.5)
+	local genModel = Instance.new("Model")
+	genModel.Name = "BackupGenerator"
+	local OLIVE = Color3.fromRGB(86, 98, 62)
+	prop(genModel, "Skid", Vector3.new(6.4, 0.4, 3.4), base * CFrame.new(0, 0.2, 0), Color3.fromRGB(40, 40, 44))
+	local body = prop(genModel, "Body", Vector3.new(6, 3.4, 3), base * CFrame.new(0, 2.1, 0), OLIVE)
+	prop(genModel, "Panel", Vector3.new(1.8, 1.4, 0.1), base * CFrame.new(-1.6, 2.4, -1.55), Color3.fromRGB(30, 32, 34))
+	local pipe = prop(genModel, "Exhaust", Vector3.new(0.5, 2.2, 0.5), base * CFrame.new(2.2, 4.9, 0.6), Color3.fromRGB(60, 60, 64))
+	local smoke = Instance.new("ParticleEmitter")
+	smoke.Color = ColorSequence.new(Color3.fromRGB(70, 70, 70))
+	smoke.Size = NumberSequence.new(0.6, 2.4)
+	smoke.Transparency = NumberSequence.new(0.4, 1)
+	smoke.Lifetime = NumberRange.new(1.5, 2.5)
+	smoke.Speed = NumberRange.new(2, 3)
+	smoke.SpreadAngle = Vector2.new(15, 15)
+	smoke.EmissionDirection = Enum.NormalId.Top
+	smoke.Rate = 0
+	smoke.Parent = pipe
+	local lamp, light = warningLight(genModel, base * CFrame.new(-2.6, 4, -1.2))
+	genModel.Parent = runtime
+	local rest = body.CFrame
+	local anchorCf = CFrame.lookAt((base * CFrame.new(-1.6, 2.6, -3.8)).Position, (base * CFrame.new(-1.6, 2.6, 0)).Position)
+	local model, anchor = station(runtime, "GeneratorPanel", anchorCf, 8)
+	local seed = 1
+	local cycle = 0
+	setupFocus(GENERATOR, model, anchor, "Calibrate the generator", 60, NumberRange.new(90, 140),
+		function()
+			seed = random:NextInteger(1, 1000000)
+		end,
+		function(active)
+			cycle += 1
+			smoke.Rate = if active then 6 else 0
+			lamp.Transparency = if active then 0 else 1
+			light.Enabled = active
+			body.CFrame = rest
+			if active then
+				local myCycle = cycle
+				task.spawn(function()
+					while cycle == myCycle and body.Parent do
+						-- grondement : légère vibration
+						body.CFrame = rest * CFrame.new(random:NextNumber(-0.04, 0.04), 0, random:NextNumber(-0.04, 0.04))
+						task.wait(0.06)
+					end
+					body.CFrame = rest
+				end)
+			end
+		end,
+		function()
+			return { model = model }, GestureRules.generator(seed)
+		end)
+end
+
+-- Deliver Internal Files : une pile de dossiers apparaît aux casiers du Mailroom ;
+-- le dossier se livre à un poste de travail tiré au hasard (tag OfficeComputer),
+-- avec chemin guidé et fiche (croix = abandon).
+local function setupFiles(runtime: Folder, map: Instance)
+	local cubbies = partAt(map, "Supplies", "Mailroom", "Cubbies")
+	local desks = CollectionService:GetTagged("OfficeComputer")
+	if not cubbies or #desks == 0 then
+		warn("[OfficeJobs] Mailroom cubbies or office desks not found for file delivery")
+		return
+	end
+	local pileCF = CFrame.lookAlong(cubbies.Position + Vector3.new(2.2, -1.6, 3), Vector3.xAxis)
+	local shelf, source = station(runtime, "FileStack", pileCF, 7)
+	local pile = prop(shelf, "Files", Vector3.new(1.4, 0.7, 1.9), pileCF, Color3.fromRGB(214, 180, 110))
+	local tab = prop(shelf, "Tab", Vector3.new(0.4, 0.15, 0.5), pileCF * CFrame.new(0.3, 0.42, 0.4), Color3.fromRGB(200, 50, 40))
+	local dropModel, destination = station(runtime, "FileDesk", pileCF, 7)
+	local _ = dropModel
+	local pickup = promptAt(source, "PickupFiles", "Take the files", FILES)
+	local deliver = promptAt(destination, "DeliverFiles", "Deliver the files", FILES)
+	local cargo: Cargo? = nil
+	local available = false
+	local function setAvailable(value: boolean)
+		available = value
+		pickup.Enabled = value
+		pile.Transparency = if value then 0 else 1
+		tab.Transparency = if value then 0 else 1
+	end
+	local function finish(current: Cargo, completed: boolean)
+		if cargo ~= current then return end
+		cargo = nil
+		if current.leaving then current.leaving:Disconnect() end
+		current.tool:Destroy()
+		Guide.clear(current.player)
+		deliver.Enabled = false
+		task.delay(if completed then random:NextNumber(40, 70) else 3, function()
+			if shelf:IsDescendantOf(workspace) and not cargo then setAvailable(true) end
+		end)
+	end
+	local function deskPosition(desk: Instance): Vector3?
+		if desk:IsA("Model") then return desk:GetPivot().Position end
+		if desk:IsA("BasePart") then return desk.Position end
+		return nil
+	end
+	local function take(player: Player): boolean
+		if cargo or not available or not admit(player, pickup, source, FILES) then return false end
+		local character = player.Character
+		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+		local backpack = player:FindFirstChildOfClass("Backpack")
+		if not humanoid or not backpack then return false end
+		local target = desks[random:NextInteger(1, #desks)]
+		local position = deskPosition(target)
+		if not position then return false end
+		destination.CFrame = CFrame.new(position + Vector3.new(0, 0.4, 0))
+		local tool = Instance.new("Tool")
+		tool.Name = "Internal Files"
+		tool.ToolTip = "Deliver to the marked desk"
+		tool.CanBeDropped = false
+		tool.Grip = CFrame.new(0, -0.2, -0.4)
+		local handle = prop(tool, "Handle", Vector3.new(1.1, 0.25, 1.5), CFrame.identity, Color3.fromRGB(214, 180, 110))
+		handle.Anchored = false
+		handle.Massless = true
+		local current: Cargo = { player = player, tool = tool, pickupTime = os.clock(), occurrence = {} }
+		cargo = current
+		setAvailable(false)
+		deliver.Enabled = true
+		current.leaving = player.CharacterRemoving:Connect(function() finish(current, false) end)
+		tool.Parent = backpack
+		humanoid:EquipTool(tool)
+		Assets.play("paperGrab", source, 0.5)
+		Notify.send(player, "info", "Deliver the files to the marked desk.")
+		Guide.show(player, destination, "File drop-off", {taskId = FILES, step = "Deliver the files to the marked desk",
+			onCancel = function() finish(current, false) end})
+		task.delay(150, function() finish(current, false) end)
+		return true
+	end
+	pickup.Triggered:Connect(take)
+	deliver.Triggered:Connect(function(player)
+		local current = cargo
+		if not current or current.player ~= player or not admit(player, deliver, destination, FILES) then return end
+		if current.tool.Parent ~= player.Character then
+			Notify.send(player, "denied", "Equip the files to hand them over.")
+			return
+		end
+		if os.clock() - current.pickupTime < 3 then return end
+		if Tasks.complete(player, FILES, current.occurrence) then
+			Assets.play("paperDrop", destination, 0.6)
+			finish(current, true)
+		end
+	end)
+	Players.PlayerRemoving:Connect(function(player)
+		local current = cargo
+		if current and current.player == player then finish(current, false) end
+	end)
+	setAvailable(false)
+	task.delay(25, function() if not cargo then setAvailable(true) end end)
+	starters[FILES] = function(player)
+		if cargo then return false end
+		setAvailable(true)
+		approach(player, source)
+		return take(player)
+	end
+end
+
+-- Inspect Suspicious Packages : un colis tremble et fait du bruit au Stockage.
+local function setupPackage(runtime: Folder, map: Instance)
+	local pallet = partAt(map, "Supplies", "Stockroom", "Pallet")
+	if not pallet then
+		warn("[OfficeJobs] Stockroom pallet not found for the suspicious package")
+		return
+	end
+	local boxCF = CFrame.lookAlong(pallet.Position + Vector3.new(2.6, 1.3, 1.2), -Vector3.zAxis)
+	local model, anchor = station(runtime, "SuspiciousPackage", boxCF, 7)
+	local box = prop(model, "Box", Vector3.new(2, 1.5, 1.6), boxCF, Color3.fromRGB(176, 132, 82))
+	prop(model, "Tape", Vector3.new(2.05, 0.2, 1.65), boxCF * CFrame.new(0, 0.4, 0), Color3.fromRGB(220, 200, 150))
+	local tape = model:FindFirstChild("Tape") :: BasePart
+	local spot = { 0.5, 0.5 }
+	local content = 1
+	local cycle = 0
+	setupFocus(PACKAGE, model, anchor, "Inspect the package", 35, NumberRange.new(70, 120),
+		function()
+			spot = { random:NextNumber(0.15, 0.85), random:NextNumber(0.2, 0.8) }
+			content = random:NextInteger(1, #GestureRules.PackageContents)
+		end,
+		function(active)
+			cycle += 1
+			box.Transparency = if active then 0 else 1
+			tape.Transparency = if active then 0 else 1
+			box.CFrame = boxCF
+			if active then
+				local myCycle = cycle
+				task.spawn(function()
+					while cycle == myCycle and box.Parent do
+						-- secousses et bruits suspects
+						for _ = 1, 6 do
+							box.CFrame = boxCF * CFrame.Angles(0, 0, math.rad(random:NextNumber(-6, 6)))
+							task.wait(0.05)
+						end
+						box.CFrame = boxCF
+						Assets.play(if random:NextNumber() < 0.5 then "creatureGrowl" else "binKnock", box, 0.35, random:NextNumber(0.8, 1.4), 0.8)
+						task.wait(random:NextNumber(1.2, 2.8))
+					end
+					box.CFrame = boxCF
+				end)
+			end
+		end,
+		function()
+			return { model = model, content = GestureRules.PackageContents[content] },
+				GestureRules.package(spot[1], spot[2], content)
+		end)
+end
+
 function OfficeJobs.start()
 	local office = workspace:FindFirstChild("Office")
 	local map = office and office:FindFirstChild("Map")
@@ -378,6 +875,13 @@ function OfficeJobs.start()
 	setupFeeder(runtime, map)
 	setupMail(runtime, map)
 	setupCola(runtime, map)
+	setupCopier(runtime, map)
+	setupLights(runtime, map)
+	setupCameras(runtime, office)
+	setupBlastDoor(runtime, office)
+	setupGenerator(runtime, office)
+	setupFiles(runtime, map)
+	setupPackage(runtime, map)
 end
 
 return OfficeJobs

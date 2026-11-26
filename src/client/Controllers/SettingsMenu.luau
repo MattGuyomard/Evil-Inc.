@@ -275,6 +275,7 @@ function Module.start()
 			keyRow(2, "Q", "Leave a task")
 			keyRow(3, "← →", "Rotate (frames)")
 			keyRow(4, "Click / Space", "Use the object")
+			keyRow(5, "Shift", "Sprint (hold)")
 		end },
 	}
 

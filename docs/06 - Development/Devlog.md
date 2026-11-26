@@ -319,3 +319,55 @@ Tests Play (Studio MCP, bureau) : bandeau centré en haut, rang 10, Head of Faci
 `CareerHud` : variante tactile compacte en bas au centre et bandeau remonté au niveau des boutons Roblox sur PC large ; `WalletHud` : coin haut gauche réduit en tactile ; `Departments` : onglet abaissé en tactile. Voir [[Interface et paramètres]].
 
 Tests Play (Studio MCP) : PC 1615 × 963, bandeau aligné sur le bouton Paramètres ; simulateur iPhone 17 Pro paysage (750 × 381, entrée tactile), portefeuille et Missions en haut à gauche, bandeau compact entre le stick et le saut, onglet Departments sans chevauchement après correction ; aucune erreur console nouvelle ; simulateur remis par défaut. Non testés : portrait, tablette, petits téléphones (Galaxy A06), manette, PC étroit (bandeau non remonté).
+
+## 2026-11-26 — Tests mobiles des HUD (petit téléphone, tablette, portrait)
+
+Simulateur Studio, Play, entrée tactile. iPhone 7 (667 × 375) : correct. Galaxy A06 (705 × 338) : onglet Departments sur le bas du bouton Missions, corrigé (placé sous le bouton Missions réel, recalé à chaque changement d'écran). iPad Pro 13 (1375 × 1032) : HUD minuscules, corrigé par `CopperKit.touchFactor` (jusqu'à × 1,8). iPhone 17 Pro portrait : portefeuille trop grand et bandeau minuscule, corrigé (facteur sur le plus petit côté, bandeau au-dessus du stick et du saut). Captures finales sans chevauchement, aucune erreur console nouvelle ; simulateur remis par défaut. Remarque : le bouton Missions garde sa taille fixe sur tablette. Non testés : manette, consoles, tablette en portrait.
+
+## 2026-11-26 — Clear the Paper Jam et Replace Fluorescent Tubes
+
+Catalogue, règles serveur (`GestureRules.paperJam`, `GestureRules.fluorescent`), stations `OfficeJobs` (photocopieuse et plafonnier au hasard) et panneaux `paper_jam.luau`, `fluorescent.luau`. Voir [[Système de tâches]] et [[Idées]].
+
+Tests Play (Studio MCP, PC, Dev Tool) : photocopieuse, trappe ouverte, traction trop rapide déchirée par le serveur (message et morceau arraché), puis traction lente jusqu'au bout, crédit observé (+36 XP, +5 E$). Plafonnier : 2 × 3 tours de vis, capot tombé, quart de tour, tube neuf posé, quart de tour retour, « LIGHTS ON! », crédit observé (+40 XP, +6 E$). Aucune erreur console nouvelle. Non testés : apparition naturelle (délais aléatoires), visibilité du clignotement en jeu, tactile, refus sous les rangs 6 et 7, réseau dégradé (seuil de déchirure). Crédits versés sur le profil Studio.
+
+## 2026-11-26 — Revue d'échelle des HUD sur mobile
+
+Cause de la bascule signalée : la disposition tactile suivait `PreferredInput`, qui passe à `KeyboardAndMouse` dès qu'on se déplace au clavier dans l'émulateur. Règle commune `CopperKit.touchLayout` (appareil tactile + entrée tactile ou petit écran), conforme au Skill roblox-ui (composition selon la taille d'écran). Bulles trop grandes : nouveau contrôleur `BillboardScale` (facteur petit côté / 720, 0,55 à 1) et taille du bubble chat. Voir [[Interface et paramètres]].
+
+Tests Play (Studio MCP) : iPhone 7 paysage, bulle de tâche 46 → 25 px (contenu 40 → 22 px), bubble chat 16 → 11 ; déplacement au clavier (W) : `PreferredInput` passe à KeyboardAndMouse et la disposition reste mobile ; PC 1615 × 963 : bulles 46 px, bandeau complet, bubble chat inchangé ; aucune erreur console nouvelle ; simulateur remis par défaut. Non testés : vrai téléphone, titres au-dessus des têtes dimensionnés en studs (non concernés), manette.
+
+## 2026-11-26 — Échelle des HUD selon l'écran (référence 1920 × 1080)
+
+`CopperKit.desktopScale` appliqué au bandeau, au portefeuille, au bouton Missions et à l'onglet Departments. Correction en cours de test : le premier calcul utilisait la zone du ScreenGui (sans la barre Roblox) et donnait 727 px au lieu de 770 en 1080p ; il lit désormais la taille de la caméra.
+
+Tests Play (simulateur Studio, appareils personnalisés) : 1920 × 1080, bandeau 768 px (0,40 de la largeur), portefeuille 299 px ; 1200 × 740, bandeau 481 px (0,40 de la largeur), mêmes proportions que la capture de référence ; aucune erreur console nouvelle ; simulateur remis par défaut. Non testés : écran 4K, réglage de taille d'interface modifié, re-vérification mobile après ce changement (seul le bouton Missions y prend le facteur tactile).
+
+## 2026-11-26 — Vitesse de marche et sprint
+
+`GameConfig.Movement`, `StarterPlayer.CharacterWalkSpeed` = 18 (Rojo), contrôleur `Sprint`, ligne de commande dans les Paramètres. Voir [[Interface et paramètres]].
+
+Tests Play (Studio MCP) : PC, marche 18 ; Shift + W, vitesse 22 (vitesse mesurée 22,0) et champ de vision 70 → 78 ; Shift relâché, retour à 18 et 70. Simulateur iPhone 7 : bouton RUN à côté du saut (50 px), appui = vert, vitesse 22 et champ de vision 78. Aucune erreur console nouvelle ; simulateur remis par défaut. Non testés : manette (L3), sprint pendant le mode focus (vitesse gelée attendue), vrai téléphone. Le place n'est pas enregistré (la propriété CharacterWalkSpeed y a été synchronisée par Rojo).
+
+## 2026-11-26 — Coût énergétique de la course
+
+`Services/Energy` : course détectée par la vitesse réelle au sol côté serveur, perte de 2/s sans récupération ; `Sprint` bloqué à 0 d'énergie. Voir [[FEAT-0012 - Énergie]].
+
+Tests Play (Studio MCP, PC) : vitesse vue par le serveur 22,0 pendant la course, énergie 100 → 92 en quelques secondes de course ; à l'arrêt complet, 95 → 99 en 4 s (+1/s). Un premier essai contre un mur n'a rien consommé (pas de déplacement réel), comportement attendu. Non testés : course jusqu'à 0, mobile, effet des boissons pendant la course.
+
+## 2026-11-26 — Fix the Security Cameras
+
+Catalogue, règle serveur `GestureRules.cameraAlign`, 6 caméras et station dans `OfficeJobs`, panneau `camera_align.luau`. Règles proposées pour la note de l'entreprise consignées dans [[Idées]]. Voir [[Système de tâches]].
+
+Tests Play (Studio MCP, Dev Tool) : 6 caméras créées ; panneau ouvert (image décalée de 0,79 / 0,44 et inclinée de 21,6°), recentrage et redressement à la souris, signal verrouillé, crédit observé (+44 XP, +6 E$). Correction : le Dev Tool plaçait le joueur hors du bâtiment ; le repère regarde désormais le centre de la pièce (joueur placé dans la Break Room au test suivant). Aucune erreur console nouvelle. Non testés : apparition naturelle, accessibilité du prompt dans chaque coin, tactile, refus sous le rang 8.
+
+## 2026-11-26 — Repair the Blast Doors et Calibrate the Backup Generator
+
+Catalogue, règles `GestureRules.blastDoor` et `GestureRules.generator`, porte blindée et groupe électrogène dans `OfficeJobs`, panneaux `blast_door.luau` et `generator.luau`. Voir [[Système de tâches]] et [[Idées]].
+
+Tests Play (Studio MCP, Dev Tool) : porte blindée, 6 coups de pompe, code 4762 accepté, porte relevée, crédit observé (+48 XP, +7 E$). Générateur : panneau affiché (cadrans, zones qui dérivent, curseurs) ; règle serveur testée directement : suivi parfait verrouillé en 1,5 s, curseurs immobiles jamais verrouillés en 20 s, saut de curseur ignoré. Partie complète à la souris non jouée (suivi continu impossible avec l'outil de test). Aucune erreur console nouvelle. Non testés : apparition naturelle, tactile, refus sous les rangs 9 et 10, légende du panneau de la porte (affiche la pièce voisine selon l'emplacement).
+
+## 2026-11-26 — Deliver Internal Files et Inspect Suspicious Packages
+
+Catalogue (Supplies 12 et 15), stations `setupFiles` et `setupPackage` dans `OfficeJobs`, règle `GestureRules.package`, panneau `package.luau`. Voir [[Système de tâches]] et [[Idées]].
+
+Tests Play (Studio MCP, compte développeur, Dev Tool) : dossiers pris (outil, notification, fiche « Deliver Internal Files », chemin), remise au poste tiré, crédit observé (+60 XP), chemin et fiche effacés. Colis : balayage au stéthoscope jusqu'à trouver le bruit (croix affichée), découpe complète, contenu révélé, crédit observé (+70 XP, +10 E$, passage au rang 12 sur le profil Studio). Correction : le tampon masquait le texte du contenu, révélation déplacée sous le colis (non revérifiée en jeu). Aucune erreur console nouvelle. Non testés : abandon par la croix, glissade hors du scotch, refus sous les rangs 12 et 15 (compte développeur exempté), tactile.

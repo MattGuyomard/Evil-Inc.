@@ -6,21 +6,53 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
--- Hauteur de l'onglet Departments : plus bas en tactile pour laisser la place
--- au portefeuille et au bouton Missions (haut gauche), au-dessus du stick.
-local function drawerHeight(): number
-	local touch = UserInputService.TouchEnabled and UserInputService.PreferredInput == Enum.PreferredInput.Touch
-	return if touch then 0.6 else 0.45
-end
-
 local Ranks = require(ReplicatedStorage.Shared.Ranks)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local TaskCatalog = require(ReplicatedStorage.Shared.TaskCatalog)
 local ClientSettings = require(script.Parent.Parent.UI.ClientSettings)
 local DepartmentsView = require(script.Parent.Parent.UI.DepartmentsView)
 local Kit = require(script.Parent.Parent.UI.Kit)
+local CopperKit = require(script.Parent.Parent.UI.CopperKit)
+
+-- Hauteur de l'onglet Departments (gui sans inset : y depuis le haut de l'écran).
+-- En tactile, juste sous le bouton Missions, lui-même sous le portefeuille
+-- (haut gauche) ; au moins à 60 % de la hauteur pour rester au-dessus du stick.
+local function drawerY(): (number, number)
+	local touch = CopperKit.touchLayout(workspace.CurrentCamera.ViewportSize)
+	if not touch then
+		return 0.45, 0
+	end
+	local inset = GuiService:GetGuiInset().Y
+	-- bas réel du bouton Missions (gui Feedback, avec inset)
+	local bottom = 0
+	local playerGui = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
+	local feedback = playerGui and playerGui:FindFirstChild("Feedback")
+	local access = feedback and feedback:FindFirstChild("MissionAccess")
+	if access then
+		for _, item in access:GetDescendants() do
+			if item:IsA("GuiObject") and item.Visible then
+				bottom = math.max(bottom, item.AbsolutePosition.Y + item.AbsoluteSize.Y)
+			end
+		end
+	end
+	if bottom <= 0 then
+		local uiScale = ClientSettings.get().UiScale
+		bottom = 8 + 152 * 0.55 * uiScale + 6 + 46 * uiScale
+	end
+	local belowMissions = inset + bottom + 8 + 34
+	local viewport = workspace.CurrentCamera.ViewportSize.Y
+	return 0, math.ceil(math.max(viewport * 0.6, belowMissions))
+end
 
 local DRAWER_WIDTH = 168
+
+-- Même échelle que les autres HUD : 1920 × 1080 en référence sur PC, facteur
+-- tactile sur mobile/tablette.
+local function drawerScale(): number
+	local viewport = workspace.CurrentCamera.ViewportSize
+	local base = if CopperKit.touchLayout(viewport) then CopperKit.touchFactor(viewport) else CopperKit.desktopScale(viewport)
+	return base * ClientSettings.get().UiScale
+end
 local TRANSITION = TweenInfo.new(0.23, Enum.EasingStyle.Cubic, Enum.EasingDirection.Out)
 local Module = {}
 
@@ -39,8 +71,23 @@ function Module.start()
 
 	local drawer = Kit.panel(gui, "EI_PanelWood", {
 		Name = "Drawer", AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.new(0, -DRAWER_WIDTH, drawerHeight(), 0), Size = UDim2.fromOffset(DRAWER_WIDTH, 68),
+		Position = UDim2.new(0, -DRAWER_WIDTH * drawerScale(), drawerY()), Size = UDim2.fromOffset(DRAWER_WIDTH, 68),
 	})
+	local drawerUIScale = Instance.new("UIScale")
+	drawerUIScale.Scale = drawerScale()
+	drawerUIScale.Parent = drawer
+	-- recalé quand l'écran ou le mode d'entrée change (et une fois les HUD posés)
+	local function placeDrawer()
+		local s = drawerScale()
+		drawerUIScale.Scale = s
+		drawer.Position = UDim2.new(0, if drawer.Position.X.Offset < 0 then -DRAWER_WIDTH * s else 0, drawerY())
+	end
+	task.delay(1, placeDrawer)
+	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(function()
+		task.defer(placeDrawer)
+	end)
+	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(placeDrawer)
+	ClientSettings.Changed:Connect(placeDrawer)
 	local open = Kit.button(drawer, {
 		name = "Departments", text = "Departments", color = Kit.Colors.tabIdle, textSize = 20,
 		position = UDim2.fromOffset(7, 6), size = UDim2.fromOffset(154, 55),
@@ -68,7 +115,7 @@ function Module.start()
 		arrow.NextSelectionLeft = if drawerOpen then open else nil
 		arrowLabel.Text = if drawerOpen then "<" else ">"
 		if slide then slide:Cancel() end
-		local position = UDim2.new(0, if drawerOpen then 0 else -DRAWER_WIDTH, drawerHeight(), 0)
+		local position = UDim2.new(0, if drawerOpen then 0 else -DRAWER_WIDTH * drawerScale(), drawerY())
 		if GuiService.ReducedMotionEnabled then
 			drawer.Position = position
 		else

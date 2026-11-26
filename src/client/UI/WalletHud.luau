@@ -118,13 +118,13 @@ function WalletHud.mount(gui: ScreenGui, missions: GuiObject)
 		shine.Parent = segments[index + 1]
 	end
 	local function layout()
-		local touch = UserInputService.TouchEnabled and UserInputService.PreferredInput == Enum.PreferredInput.Touch
 		local settings = ClientSettings.get()
 		-- En tactile, le stick et le saut occupent le bas : portefeuille en haut à
 		-- gauche, réduit ; le bouton Missions se place dessous (CareerHud).
 		local viewport = gui.AbsoluteSize
-		scale.Scale = if touch then CopperKit.TouchWalletScale * settings.UiScale
-			else math.min(settings.UiScale, math.max(0.1, (viewport.X - 30) / WIDTH))
+		local touch = CopperKit.touchLayout(viewport)
+		scale.Scale = if touch then CopperKit.TouchWalletScale * CopperKit.touchFactor(viewport) * settings.UiScale
+			else math.min(CopperKit.desktopScale(viewport) * settings.UiScale, math.max(0.1, (viewport.X - 30) / WIDTH))
 		root.Size = UDim2.fromOffset(WIDTH, HEIGHT)
 		root.AnchorPoint = Vector2.new(0, if touch then 0 else 1)
 		root.Position = if touch then UDim2.fromOffset(12, 8) else UDim2.new(0, 18, 1, -20)

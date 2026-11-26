@@ -30,6 +30,40 @@ local C = CopperKit.Colors
 CopperKit.WalletSize = Vector2.new(300, 152)
 CopperKit.TouchWalletScale = 0.55
 
+-- Disposition tactile (portefeuille en haut, bandeau compact en bas) : appareil
+-- tactile ET (entrée tactile active OU écran dont le petit côté < 1050 px).
+-- Le critère d'écran évite la bascule PC/mobile quand l'entrée active change
+-- (clavier dans l'émulateur, souris branchée sur tablette) ; un PC portable
+-- tactile garde la disposition PC tant que la souris est l'entrée principale.
+function CopperKit.touchLayout(viewport: Vector2): boolean
+	local UserInputService = game:GetService("UserInputService")
+	if not UserInputService.TouchEnabled then
+		return false
+	end
+	local preferred = UserInputService.PreferredInput
+	if preferred == Enum.PreferredInput.Gamepad or preferred == Enum.PreferredInput.MicroGamepad then
+		return false
+	end
+	return preferred == Enum.PreferredInput.Touch or math.min(viewport.X, viewport.Y) < 1050
+end
+
+-- Échelle PC : les HUD sont dessinés pour 1920 × 1080 (taille validée) et suivent
+-- la taille réelle de l'écran, pour garder les mêmes proportions sur une
+-- fenêtre plus petite ou un portable.
+function CopperKit.desktopScale(viewport: Vector2): number
+	-- taille de l'écran entier (la zone d'un ScreenGui exclut la barre Roblox)
+	local camera = workspace.CurrentCamera
+	local screen = if camera then camera.ViewportSize else viewport
+	return math.clamp(math.min(screen.X / 1920, screen.Y / 1080), 0.45, 1.5)
+end
+
+-- Agrandissement tactile selon la hauteur d'écran : 1 sur téléphone, jusqu'à
+-- 1,8 sur grande tablette (les HUD tactiles restent lisibles sur iPad).
+function CopperKit.touchFactor(viewport: Vector2): number
+	-- plus petit côté : même facteur en portrait et en paysage
+	return math.clamp(math.min(viewport.X, viewport.Y) / 400, 1, 1.8)
+end
+
 function CopperKit.plain(parent: Instance, name: string, position: Vector2, size: Vector2, color: Color3, z: number): Frame
 	local frame = Instance.new("Frame")
 	frame.Name = name
