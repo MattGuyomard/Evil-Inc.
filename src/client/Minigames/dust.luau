@@ -139,9 +139,9 @@ function Module.start(ctx: any)
 			local clamped = Vector2.new(math.clamp(rel.X, -0.5, 0.5), math.clamp(rel.Y, -0.5, 0.5))
 			ctx.sample(layout.center + Vector2.new(clamped.X * layout.size.X, clamped.Y * layout.size.Y))
 			puff += dt
-			if puff > 0.12 and hit then
+			if puff > 0.08 and hit then
 				puff = 0
-				Util.burst(hit, DUST[1], 5, 1.6, 0.25)
+				Util.burst(hit, DUST[1], 7, 2.4, 0.32)
 			end
 			if os.clock() - lastSound > 0.4 then
 				lastSound = os.clock()
@@ -160,14 +160,19 @@ function Module.start(ctx: any)
 				for i, amount in state.amounts do
 					local cell = cells[i]
 					if cell then
+						local was = cell.Transparency
 						cell.Transparency = 0.08 + (1 - math.clamp(amount, 0, 1)) * 0.92
+						if was < 0.95 and cell.Transparency >= 0.99 then
+							-- cellule propre : petit nuage qui s'envole
+							Util.burst(cell.Position, DUST[2], 3, 2, 0.2)
+						end
 					end
 					if i <= screenCells and amount > 0.05 then dusty += 1 end
 				end
 				if dusty <= screenCells * 0.08 then lightUp() end
 			end
 			if typeof(state.progress) == "number" then
-				ctx.progress(math.clamp(state.progress / 0.92, 0, 1))
+				ctx.progress(math.clamp(state.progress / 0.88, 0, 1))
 			end
 		end,
 		confirm = function()

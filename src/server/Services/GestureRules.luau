@@ -149,10 +149,11 @@ function Rules.cameraAlign(startX: number, startY: number, startA: number)
 			or not (finite(nx) and finite(ny) and finite(na)) then
 			return false
 		end
-		if math.abs(nx - x) > 0.25 or math.abs(ny - y) > 0.25 or math.abs(na - a) > 12 then
-			return false, { x = x, y = y, a = a }
-		end
-		x, y, a = math.clamp(nx, -1, 1), math.clamp(ny, -1, 1), math.clamp(na, -40, 40)
+		-- geste rapide : le serveur suit par pas bornés au lieu de renvoyer l'image
+		-- à sa position précédente (pas de téléportation pour autant)
+		x = math.clamp(x + math.clamp(nx - x, -0.25, 0.25), -1, 1)
+		y = math.clamp(y + math.clamp(ny - y, -0.25, 0.25), -1, 1)
+		a = math.clamp(a + math.clamp(na - a, -12, 12), -40, 40)
 		local aligned = math.abs(x) <= 0.06 and math.abs(y) <= 0.06 and math.abs(a) <= 2.5
 		hold = if aligned then hold + dt else 0
 		return hold >= 0.8 and elapsed >= 1.5, { hold = math.min(1, hold / 0.8) }
@@ -427,7 +428,7 @@ end
 Rules.DustLayout = table.freeze({
 	screen = { center = Vector2.new(0, 0.55), size = Vector2.new(2.5, 1.85), rows = 8 },
 	keyboard = { center = Vector2.new(0, -1.55), size = Vector2.new(3.1, 0.62), rows = 3 },
-	radius = 0.34,
+	radius = 0.5, -- souffle plus large (27 novembre 2026 : tâche jugée trop longue)
 })
 function Rules.dust()
 	local cells = {}
@@ -450,7 +451,7 @@ function Rules.dust()
 			local distance = (cell.pos - input).Magnitude
 			if cell.amount > 0 and distance < radius then
 				local before = cell.amount
-				cell.amount = math.max(0, cell.amount - dt * 2.8 * (1 - distance / radius * 0.6))
+				cell.amount = math.max(0, cell.amount - dt * 7 * (1 - distance / radius * 0.6))
 				removed += before - cell.amount
 				if cell.amount == 0 then
 					cleared += 1
@@ -458,7 +459,7 @@ function Rules.dust()
 			end
 			amounts[i] = cell.amount
 		end
-		return cleared / #cells >= 0.92, { progress = removed / #cells, amounts = amounts }
+		return cleared / #cells >= 0.88, { progress = removed / #cells, amounts = amounts }
 	end
 end
 

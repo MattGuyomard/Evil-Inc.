@@ -157,6 +157,10 @@ function Module.start(ctx: any)
 		end,
 		confirm = function()
 			done = true
+			-- la troisième lumière s'allume aussi (la validation peut arriver avant
+			-- l'instantané qui la verrouille)
+			locked[1], locked[2], locked[3] = true, true, true
+			for i = 1, 3 do holds[i] = 1 end
 			hint.Text = ""
 			progress.Size = UDim2.fromOffset(454, 14)
 			if hum then hum:Stop() end

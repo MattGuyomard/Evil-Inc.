@@ -19,6 +19,54 @@ local YELLOW = Color3.fromRGB(240, 196, 60)
 local GRAB = 0.42 -- rayon de prise du serveur
 
 type Item = { start: Vector2, target: Vector2, radius: number }
+
+-- Même tolérance que le serveur (CustodialRules.trash) : près de la cible, ou au
+-- moins 60 % du chemin sans trop s'écarter de l'axe.
+local function reached(item: Item, point: Vector2): boolean
+	if (point - item.target).Magnitude <= item.radius * 1.6 then return true end
+	local path = item.target - item.start
+	local length = path.Magnitude
+	if length < 1e-3 then return false end
+	local along = (point - item.start):Dot(path.Unit)
+	local aside = math.abs((point - item.start):Cross(path.Unit))
+	return along >= length * 0.6 and aside <= item.radius * 1.6
+end
+
+-- Vrais déchets (pièces locales) : peau de banane, boule de papier, canette, trognon.
+local function junk(parent: Instance, kind: number, cf: CFrame): ({ BasePart }, { CFrame })
+	local parts, offsets = {}, {}
+	local function add(part: BasePart, offset: CFrame)
+		table.insert(parts, part)
+		table.insert(offsets, offset)
+	end
+	if kind == 1 then
+		local yellow = Color3.fromRGB(240, 206, 70)
+		for k = -1, 1 do
+			add(Util.cylinder(parent, "Banana", 0.16, 0.13, cf, yellow, Enum.Material.SmoothPlastic),
+				CFrame.new(k * 0.13, math.abs(k) * 0.05, 0) * CFrame.Angles(0, 0, math.rad(90 - k * 30)))
+		end
+		add(Util.part(parent, "BananaTip", Vector3.new(0.05, 0.05, 0.05), cf, Color3.fromRGB(70, 50, 30), Enum.Material.SmoothPlastic),
+			CFrame.new(-0.23, 0.08, 0))
+	elseif kind == 2 then
+		local paper = Color3.fromRGB(238, 236, 228)
+		add(Util.ball(parent, "PaperBall", 0.28, cf, paper, Enum.Material.Fabric), CFrame.identity)
+		add(Util.ball(parent, "PaperBall", 0.16, cf, paper, Enum.Material.Fabric), CFrame.new(0.1, 0.07, -0.05))
+		add(Util.ball(parent, "PaperBall", 0.14, cf, Color3.fromRGB(220, 222, 230), Enum.Material.Fabric), CFrame.new(-0.09, -0.06, -0.06))
+	elseif kind == 3 then
+		add(Util.cylinder(parent, "Can", 0.34, 0.19, cf, Color3.fromRGB(200, 40, 40), Enum.Material.SmoothPlastic),
+			CFrame.Angles(0, 0, math.rad(70)))
+		add(Util.cylinder(parent, "CanTop", 0.03, 0.18, cf, Color3.fromRGB(200, 200, 206), Enum.Material.Metal),
+			CFrame.Angles(0, 0, math.rad(70)) * CFrame.new(0, 0.18, 0))
+		add(Util.part(parent, "CanBand", Vector3.new(0.2, 0.08, 0.2), cf, Color3.fromRGB(245, 245, 245), Enum.Material.SmoothPlastic),
+			CFrame.Angles(0, 0, math.rad(70)))
+	else
+		add(Util.ball(parent, "AppleCore", 0.2, cf, Color3.fromRGB(236, 220, 170), Enum.Material.SmoothPlastic), CFrame.identity)
+		add(Util.ball(parent, "AppleTop", 0.17, cf, Color3.fromRGB(190, 40, 40), Enum.Material.SmoothPlastic), CFrame.new(0, 0.13, 0))
+		add(Util.ball(parent, "AppleBottom", 0.17, cf, Color3.fromRGB(190, 40, 40), Enum.Material.SmoothPlastic), CFrame.new(0, -0.13, 0))
+		add(Util.part(parent, "Stem", Vector3.new(0.03, 0.1, 0.03), cf, Color3.fromRGB(90, 60, 30), Enum.Material.SmoothPlastic), CFrame.new(0, 0.25, 0))
+	end
+	return parts, offsets
+end
 type Piece = { parts: { BasePart }, offsets: { CFrame }, item: Item, index: number, pos: Vector2, done: boolean, pending: boolean }
 
 function Module.start(ctx: any)
@@ -64,7 +112,7 @@ function Module.start(ctx: any)
 	markers.Parent = root
 	local function marker(p: Vector2, radius: number)
 		local ring = Util.cylinder(markers, "Target", 0.02, radius * 2, world(p, -0.02) * CFrame.Angles(math.rad(90), 0, 0),
-			YELLOW, Enum.Material.Neon, { Transparency = 0.55 })
+			YELLOW, Enum.Material.SmoothPlastic, { Transparency = 0.45 })
 		return ring
 	end
 
@@ -95,10 +143,11 @@ function Module.start(ctx: any)
 					end
 				end
 				if best then
+					-- la pièce du serveur (cube, boule) est masquée, un vrai déchet la remplace
 					moved[best] = best.CFrame
-					table.insert(parts, best)
-					table.insert(offsets, world(item.start):ToObjectSpace(best.CFrame))
+					best.LocalTransparencyModifier = 1
 				end
+				parts, offsets = junk(root, (i - 1) % 4 + 1, world(item.start))
 			end
 			if #parts == 0 then
 				local cf = world(item.start)
@@ -156,7 +205,7 @@ function Module.start(ctx: any)
 		if not install and phase == 3 and pieces[1] then
 			local lift = math.max(0, pieces[1].pos.Y - pieces[1].item.start.Y)
 			for _, bag in bags do
-				bag.CFrame = (moved[bag] :: CFrame) + frame.UpVector * lift * 0.6
+				bag.CFrame = (moved[bag] :: CFrame) + frame.UpVector * lift * 0.35
 			end
 		end
 	end
@@ -195,6 +244,10 @@ function Module.start(ctx: any)
 			local p = planePoint(screen)
 			if not p then return end
 			if held then
+				if not install and phase == 3 then
+					-- le nœud ne monte pas plus haut que nécessaire
+					p = Vector2.new(p.X, math.min(p.Y, held.item.start.Y + 1.6))
+				end
 				held.pos = p
 				render()
 			end
@@ -208,7 +261,7 @@ function Module.start(ctx: any)
 			held = nil
 			if piece then
 				-- en attente du serveur : posé sur la cible s'il est assez près
-				piece.pending = (p - piece.item.target).Magnitude <= piece.item.radius
+				piece.pending = reached(piece.item, p)
 				settle(piece)
 			end
 			ctx.input({ action = "up", point = p })
@@ -261,7 +314,7 @@ function Module.start(ctx: any)
 			ctx.sound(if install then "snap" else "bagFlutter", 0.6, 1.2, 0.8)
 			if not install then
 				for _, bag in bags do
-					Util.tween(bag, 0.35, { CFrame = (moved[bag] :: CFrame) + frame.UpVector * 2.5 }, Enum.EasingStyle.Back, Enum.EasingDirection.In)
+					Util.tween(bag, 0.3, { CFrame = (moved[bag] :: CFrame) + frame.UpVector * 0.8 }, Enum.EasingStyle.Back, Enum.EasingDirection.In)
 				end
 			end
 		end,
@@ -269,13 +322,16 @@ function Module.start(ctx: any)
 			stop()
 			clear()
 			root:Destroy()
-			-- pièces du serveur : pose et visibilité d'origine (le serveur les remplace s'il a validé)
+			-- pièces du serveur : toujours remises à leur pose et visibles localement ;
+			-- le serveur décide ensuite (sac masqué, déchets détruits). Sans cela le sac
+			-- soulevé restait en l'air, hors de la corbeille.
 			for part, cf in moved do
 				if part.Parent then
 					part.LocalTransparencyModifier = 0
-					if not confirmed then part.CFrame = cf end
+					part.CFrame = cf
 				end
 			end
+			local _ = confirmed
 		end,
 	}
 end

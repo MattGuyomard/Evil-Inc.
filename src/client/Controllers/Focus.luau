@@ -325,7 +325,11 @@ function Module.start()
 						local result = workspace:Raycast(origin, goal - origin, params)
 						if not result then break end
 						local hit = result.Instance
-						if hit:IsA("BasePart") and faded[hit] == nil and hit.Transparency < 0.9 then
+						-- pas le sol ni le support de l'objet (touchés tout près du but),
+						-- ni les grandes pièces (murs, sols, plafonds)
+						local nearGoal = (result.Position - goal).Magnitude < 1.2
+						local huge = hit:IsA("BasePart") and (hit.Size.X > 30 or hit.Size.Y > 30 or hit.Size.Z > 30)
+						if hit:IsA("BasePart") and not nearGoal and not huge and faded[hit] == nil and hit.Transparency < 0.9 then
 							faded[hit] = hit.LocalTransparencyModifier
 							hit.LocalTransparencyModifier = 0.8
 						end
@@ -335,9 +339,26 @@ function Module.start()
 			end
 			newState.clearView = clearView
 			clearView(target.Position)
+			-- le chemin du guide (points et anneau jaune pulsant) gêne la vue rapprochée :
+			-- masqué localement pendant la tâche
+			local guideHidden: { [BasePart]: boolean } = {}
+			local function hideGuide()
+				local path = workspace:FindFirstChild("GuidePath")
+				if not path then return end
+				for _, part in path:GetDescendants() do
+					if part:IsA("BasePart") then
+						guideHidden[part] = true
+						part.LocalTransparencyModifier = 1
+					end
+				end
+			end
 			task.spawn(function()
 				while active == newState do
+					hideGuide()
 					task.wait(0.2)
+				end
+				for part in guideHidden do
+					if part.Parent then part.LocalTransparencyModifier = 0 end
 				end
 				lamp:Destroy()
 				for part, value in faded do

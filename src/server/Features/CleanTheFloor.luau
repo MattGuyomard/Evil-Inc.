@@ -83,7 +83,7 @@ function Module.start()
 	local function makeBroom(): Tool
 		local tool = Instance.new("Tool")
 		tool.Name = BROOM_NAME
-		tool.ToolTip = "Scrub stains and rinse in the bucket. Choose a finish at the Maintenance workbench."
+		tool.ToolTip = "Scrub stains. Choose a finish at the Maintenance workbench."
 		tool.CanBeDropped = false
 		local handle = visualPart("Handle", Vector3.new(0.21, 4.5, 0.21), Color3.fromRGB(136, 94, 55))
 		handle.Massless = true
@@ -348,16 +348,7 @@ function Module.start()
 				end
 			end
 		end
-		local bucketPos = point + Vector3.new(rinseAt.X, 0, rinseAt.Y)
-		local bucket = visualPart("Bucket", Vector3.new(0.82, 1.04, 1.04), Color3.fromRGB(88, 113, 107))
-		bucket.Shape = Enum.PartType.Cylinder
-		bucket.Anchored = true
-		bucket.CFrame = CFrame.new(bucketPos + Vector3.yAxis * 0.42) * CFrame.Angles(0, 0, math.pi / 2)
-		bucket.Parent = stain
-		local water = visualPart("RinseWater", Vector3.new(0.03, 0.89, 0.89), Color3.fromRGB(103, 156, 169))
-		water.Shape, water.Anchored = Enum.PartType.Cylinder, true
-		water.CFrame = bucket.CFrame * CFrame.new(0.42, 0, 0)
-		water.Parent = stain
+		-- plus de seau de rinçage : le balai reste propre (27 novembre 2026)
 		if residue then
 			-- bulles vertes et lueur
 			local bubbles = Instance.new("ParticleEmitter")

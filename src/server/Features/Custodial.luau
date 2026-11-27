@@ -136,6 +136,8 @@ local function setupWaterStation()
 	local take = Equipment.prompt(body, "Take the watering can", "Maintenance")
 	local refill = Equipment.prompt(spout, "Fill the watering can", "Faucet")
 	refill.HoldDuration = 0.85
+	-- arrosoir à contenance infinie (27 novembre 2026) : le robinet ne sert plus
+	refill.Enabled = false
 	take.Triggered:Connect(function(player)
 		if not take.Enabled or not Equipment.near(player, body.Position, 9) then return end
 		local backpack = player:FindFirstChildOfClass("Backpack")
@@ -146,16 +148,21 @@ local function setupWaterStation()
 		Equipment.attach(tool, handle, "Spout", Vector3.new(0.9, 0.21, 0.21),
 			CFrame.new(0.92, 0.16, 0) * CFrame.Angles(0, 0, math.rad(26)), green)
 		Equipment.attach(tool, handle, "Loop", Vector3.new(0.62, 0.16, 0.32), CFrame.new(-0.33, 0.51, 0), green)
-		tool:SetAttribute("Water", 0)
-		tool.ToolTip = "Fill the watering can at the Maintenance faucet."
+		tool:SetAttribute("Water", CAPACITY)
+		tool.ToolTip = "Water the thirsty plants."
 		wateringCans[player] = tool
 		tool.Parent = backpack
 		local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
 		if humanoid then humanoid:EquipTool(tool) end
 		Assets.play("snap", body, 0.5)
-		Notify.send(player, "info", "Watering can taken. Fill it at the faucet.")
-		Guide.show(player, spout, "Faucet", {taskId = "facilities.water_plants", step = "Fill the watering can at the Maintenance faucet",
-			onCancel = function() pendingPlant[player] = nil end})
+		local target = pendingPlant[player]
+		if target and target.Parent then
+			Notify.send(player, "info", "Watering can taken! Go water the plant.")
+			Guide.show(player, target, "Thirsty plant", {taskId = "facilities.water_plants", step = "Go water the thirsty plant"})
+		else
+			Notify.send(player, "info", "Watering can taken.")
+			Guide.clear(player, body)
+		end
 	end)
 	refill.Triggered:Connect(function(player)
 		if not refill.Enabled or not Equipment.near(player, spout.Position, 9) then return end
@@ -488,10 +495,6 @@ local function setup(kind: Kind)
 			if holder then pendingPlant[player] = holder end
 			if can and can.Parent == player:FindFirstChildOfClass("Backpack") then
 				Notify.send(player, "denied", "Take your watering can out of your inventory.")
-			elseif can and can.Parent and waterPoint.tap then
-				Notify.send(player, "denied", "The watering can is empty! Fill it at the faucet.")
-				Guide.show(player, waterPoint.tap, "Faucet", {taskId = "facilities.water_plants", step = "Fill the watering can at the Maintenance faucet",
-					onCancel = function() pendingPlant[player] = nil end})
 			elseif waterPoint.can then
 				Notify.send(player, "denied", "You need a watering can! Follow the path to Maintenance.")
 				Guide.show(player, waterPoint.can, "Watering Can", {taskId = "facilities.water_plants", step = "Grab a watering can at the Maintenance station",

@@ -271,3 +271,17 @@ Mêmes règles serveur qu'en panneau ; seul le repère des points change :
 | Feed the Specimens | `feeder` | l'écran du distributeur donne la ration, trois gros boutons, granulés et spécimens qui sautent | numéro du choix |
 
 Outils (arrosoir, éponge, raclette…) : `Minigames/Util.tools` (boutons à droite, touches 1 à 4).
+
+### Retours de jeu Facilities (27 novembre 2026)
+
+- Sol et résidu : plus de seau ni de rinçage, le balai reste propre (`CustodialRules.floor`, seau retiré de `CleanTheFloor`).
+- Corbeille : vrais déchets (banane, boule de papier, canette, trognon) à la place des cubes ; dépôt accepté près de la cible (rayon × 1,6) ou à 60 % du chemin (`CustodialRules.trash`) ; le nœud monte moins haut ; le sac revient toujours à sa place après la tâche.
+- Vitre : savon (pulvérisateur) puis raclette, plus d'éponge ; mousse et crachat sans néon.
+- Plantes : arrosoir à contenance infinie, plus de robinet.
+- Ordinateur : souffle plus large et plus rapide (`DustLayout.radius` 0,5, vitesse × 2,5, 88 % suffisent).
+- Machine à expresso : aiguille lissée, tous les segments allumés à la réussite.
+- Générateur : la troisième lampe s'allume aussi à la réussite.
+- Caméras : un geste rapide n'est plus renvoyé à la position d'origine, le serveur suit par pas bornés (`GestureRules.cameraAlign`).
+- Tubes fluorescents : tirer l'ancien tube vers le bas, pousser le neuf vers le haut, tourner la molette ; flèches animées.
+- Coupure de courant : toutes les 15 à 25 minutes au lieu de 5 à 10, en attendant le système d'événements.
+- Mode focus : le chemin du guide est masqué pendant une tâche 3D ; le sol et le support de l'objet ne deviennent plus translucides (sol rose).

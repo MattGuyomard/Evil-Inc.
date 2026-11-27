@@ -26,7 +26,7 @@ local CLOCKS = "facilities.set_clocks"
 local ESPRESSO = "facilities.reboot_espresso"
 
 local FRAME_DELAY = NumberRange.new(40, 100)
-local OUTAGE_DELAY = NumberRange.new(300, 600)
+local OUTAGE_DELAY = NumberRange.new(900, 1500) -- rare : en attendant le système d'événements
 local MAX_TILTED_FRAMES = 2
 local WIRE_COLORS = { "Red", "Blue", "Yellow", "Green" }
 local random = Random.new()

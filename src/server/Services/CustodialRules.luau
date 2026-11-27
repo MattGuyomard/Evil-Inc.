@@ -20,7 +20,6 @@ end
 function Rules.floor(cells: {Dirt}, bucket: Vector2, getWear: () -> number, setWear: (number) -> ())
 	local previous: Vector2? = nil
 	local contacts: {[number]: boolean} = {}
-	local rinsing = 0
 	local function snapshot(rinsed: boolean?)
 		local strength, clean = {}, 0
 		for i, cell in cells do
@@ -31,39 +30,28 @@ function Rules.floor(cells: {Dirt}, bucket: Vector2, getWear: () -> number, setW
 	end
 	return function(input: unknown, dt: number): (boolean, any?)
 		if input == false then
-			previous, rinsing = nil, 0
+			previous = nil
 			table.clear(contacts)
 			return false
 		end
 		local point = valid(input, 4.8)
 		if not point then return false end
-		if (point - bucket).Magnitude <= 0.53 then
-			previous = nil
-			table.clear(contacts)
-			rinsing += dt
-			if rinsing >= 0.4 and getWear() > 0 then
-				setWear(0)
-				return false, snapshot(true)
-			end
-			return false
-		end
-		rinsing = 0
+		local _ = bucket
 		local last = previous
 		previous = point
-		if not last or getWear() >= 1 or (point - last).Magnitude < 0.035 then return false end
-		local wear = getWear()
+		if not last or (point - last).Magnitude < 0.035 then return false end
+		-- le balai reste propre (27 novembre 2026 : plus de rinçage au seau)
 		sweep(last, point, dt, function(p)
 			for i, cell in cells do
 				local offset = cell.point - p
 				local contact = math.abs(offset.X) <= 0.65 and math.abs(offset.Y) <= 0.24
-				if contact and not contacts[i] and cell.strength > 0 and wear < 1 then
+				if contact and not contacts[i] and cell.strength > 0 then
 					cell.strength -= 1
-					wear = math.min(1, wear + 0.034)
 				end
 				contacts[i] = contact
 			end
 		end)
-		setWear(wear)
+		if getWear() ~= 0 then setWear(0) end
 		local state = snapshot()
 		return state.progress >= 0.95, state
 	end
@@ -80,10 +68,10 @@ function Rules.water(zones: {Soil}, getWater: () -> number, setWater: (number) -
 			if d < distance then nearest, distance = zone, d end
 		end
 		if input.tool == "pour" then
-			local remaining = getWater()
-			local amount = math.min(remaining, dt * 0.69)
-			nearest.moisture = math.min(1.25, nearest.moisture + amount)
-			setWater(remaining - amount)
+			-- arrosoir à contenance infinie (27 novembre 2026)
+			local _ = getWater
+			local _2 = setWater
+			nearest.moisture = math.min(1.25, nearest.moisture + dt * 0.69)
 		elseif nearest.moisture > nearest.target + 0.18 then
 			nearest.moisture = math.max(nearest.target + 0.09, nearest.moisture - dt * 0.97)
 		end
@@ -92,7 +80,7 @@ function Rules.water(zones: {Soil}, getWater: () -> number, setWater: (number) -
 			moisture[index] = zone.moisture
 			if zone.moisture >= zone.target and zone.moisture <= zone.target + 0.18 then ready += 1 end
 		end
-		return ready == #zones, { moisture = moisture, remaining = getWater(), progress = ready / #zones }
+		return ready == #zones, { moisture = moisture, progress = ready / #zones }
 	end
 end
 
@@ -127,11 +115,14 @@ function Rules.glass(cells: {GlassCell}, event: { fired: boolean, threshold: num
 				local contact = if tool == "blade" then math.abs(offset.X) <= 1.45 and math.abs(offset.Y) <= 0.41
 					else offset.Magnitude <= (if tool == "spray" then 1.04 else 0.93)
 				if contact and not touches[i] then
+					-- savon (spray) sur la saleté, puis la raclette enlève saleté et savon
 					if tool == "spray" and cell.dirt > 0 then
 						cell.foam = true
 					elseif tool == "sponge" and cell.foam and cell.dirt > 0 then
 						cell.dirt -= 1
 						cell.wet = true
+					elseif tool == "blade" and cell.foam then
+						cell.dirt, cell.foam, cell.wet = 0, false, false
 					elseif tool == "blade" and cell.dirt == 0 and cell.wet then
 						cell.foam, cell.wet = false, false
 					end
@@ -170,6 +161,18 @@ function Rules.glass(cells: {GlassCell}, event: { fired: boolean, threshold: num
 end
 
 export type DragItem = { start: Vector2, target: Vector2, radius: number }
+-- Dépôt accepté près de la cible (rayon × 1,6), ou au-delà de 60 % du chemin
+-- départ → cible sans trop s'écarter de l'axe (le nœud n'a pas à monter jusqu'en haut).
+local function reached(item: DragItem, point: Vector2): boolean
+	if (point - item.target).Magnitude <= item.radius * 1.6 then return true end
+	local path = item.target - item.start
+	local length = path.Magnitude
+	if length < 1e-3 then return false end
+	local along = (point - item.start):Dot(path.Unit)
+	local aside = math.abs((point - item.start):Cross(path.Unit))
+	return along >= length * 0.6 and aside <= item.radius * 1.6
+end
+
 function Rules.trash(papers: {DragItem}, handles: {DragItem}, lift: {DragItem}, corners: {DragItem}, install: boolean)
 	local stages = if install then {corners} else {papers, handles, lift}
 	local phase, index = 1, 0
@@ -207,7 +210,7 @@ function Rules.trash(papers: {DragItem}, handles: {DragItem}, lift: {DragItem}, 
 			previous = point
 		elseif index > 0 and input.action == "up" then
 			local item = items[index]
-			if point and (point - item.target).Magnitude <= item.radius and travel >= (item.target - item.start).Magnitude * 0.55 then
+			if point and reached(item, point) and travel >= (item.target - item.start).Magnitude * 0.45 then
 				done[index] = true
 			end
 			index, previous = 0, nil

@@ -1,8 +1,8 @@
 --!strict
 -- Clean the Tank Glass, sur la vraie vitre du bassin (mode focus 3D de
--- Controllers.Focus, caméra fournie par le serveur). Trois outils : pulvérisateur
--- (mousse sur la saleté), éponge (frotte la mousse), raclette (sèche les traces
--- mouillées). À mi-parcours, la créature crache sur la vitre.
+-- Controllers.Focus, caméra fournie par le serveur). Deux outils : savon
+-- (pulvérisateur, mousse sur la saleté) puis raclette (enlève savon et saleté).
+-- À mi-parcours, la créature crache sur la vitre.
 -- Validation serveur (CustodialRules.glass).
 --
 -- Repère envoyé au serveur : X, Y locaux de la face avant de la vitre
@@ -19,7 +19,7 @@ local COLORS = {
 	[1] = { Color3.fromRGB(104, 116, 70), 0.12 }, -- crasse épaisse
 	[2] = { Color3.fromRGB(150, 160, 140), 0.2 }, -- ventouse
 	[3] = { Color3.fromRGB(196, 206, 192), 0.35 }, -- buée
-	[4] = { Color3.fromRGB(248, 250, 252), 0.08 }, -- mousse
+	[4] = { Color3.fromRGB(205, 225, 235), 0.35 }, -- savon (doux pour les yeux)
 	[5] = { Color3.fromRGB(176, 220, 240), 0.5 }, -- mouillé
 }
 
@@ -74,12 +74,10 @@ function Module.start(ctx: any)
 
 	local tool = "spray"
 	local function hint(text: string?)
-		ctx.hint(text or (if tool == "spray" then "Spray the grime" elseif tool == "sponge" then "Scrub the foam with the sponge"
-			else "Dry the wet streaks with the squeegee"))
+		ctx.hint(text or (if tool == "spray" then "Spray soap on the grime" else "Squeegee the soap off the glass"))
 	end
 	local _, destroyTools = Util.tools(ctx, {
-		{ id = "spray", label = "Spray", color = Color3.fromRGB(70, 140, 220) },
-		{ id = "sponge", label = "Sponge", color = Color3.fromRGB(190, 150, 30) },
+		{ id = "spray", label = "Soap", color = Color3.fromRGB(70, 140, 220) },
 		{ id = "blade", label = "Squeegee", color = Color3.fromRGB(60, 60, 66) },
 	}, function(id)
 		tool = id
@@ -103,7 +101,7 @@ function Module.start(ctx: any)
 			pressed = true
 			if tool == "spray" then
 				ctx.sound("sprayBottle", 0.5, 1)
-				Util.burst(face * CFrame.new(point.X, point.Y, -0.3).Position, Color3.new(1, 1, 1), 8, 1.2, 0.35)
+				Util.burst(face * CFrame.new(point.X, point.Y, -0.3).Position, Color3.fromRGB(200, 220, 235), 4, 0.8, 0.18)
 			end
 		end,
 		move = function(screen)
@@ -132,11 +130,11 @@ function Module.start(ctx: any)
 			ctx.sample({ tool = tool, point = point })
 			if tool ~= "spray" and os.clock() - lastSound > 0.3 then
 				lastSound = os.clock()
-				ctx.sound(if tool == "blade" then "squeak" else "wipe", 0.3, 0.9 + math.random() * 0.3, 0.45)
+				ctx.sound("squeak", 0.3, 0.9 + math.random() * 0.3, 0.45)
 			elseif tool == "spray" and os.clock() - lastSound > 0.45 then
 				lastSound = os.clock()
 				ctx.sound("sprayBottle", 0.4, 1 + math.random() * 0.1)
-				Util.burst(at * CFrame.new(0, 0, -0.3).Position, Color3.new(1, 1, 1), 6, 1.2, 0.35)
+				Util.burst(at * CFrame.new(0, 0, -0.3).Position, Color3.fromRGB(200, 220, 235), 3, 0.8, 0.18)
 			end
 		end
 	end)
@@ -161,7 +159,7 @@ function Module.start(ctx: any)
 				local spot = ctx.payload.eventPoint
 				if typeof(spot) == "Vector2" then
 					local splat = Util.cylinder(root, "Spit", 0.03, 0.4, face * CFrame.new(spot.X, spot.Y, -0.06) * CFrame.Angles(math.rad(90), 0, 0),
-						Color3.fromRGB(120, 200, 90), Enum.Material.Neon, { Transparency = 0.1 })
+						Color3.fromRGB(120, 200, 90), Enum.Material.SmoothPlastic, { Transparency = 0.15 })
 					Util.tween(splat, 0.2, { Size = Vector3.new(0.03, 2.2, 2.2) }, Enum.EasingStyle.Back)
 					Util.tween(splat, 1.4, { Transparency = 1 })
 				end
@@ -169,9 +167,7 @@ function Module.start(ctx: any)
 				return
 			end
 			if typeof(state.needsSpray) == "number" then
-				hint(if state.needsSpray > 0 then "Spray the grime"
-					elseif (state.needsScrub or 0) > 0 then "Scrub the foam with the sponge"
-					else "Dry the wet streaks with the squeegee")
+				hint(if state.needsSpray > 0 then "Spray soap on the grime" else "Squeegee the soap off the glass")
 			end
 		end,
 		confirm = function()

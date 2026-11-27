@@ -2,9 +2,8 @@
 -- Clean the Floor et Clean Suspicious Residue, sur la vraie tache (mode focus 3D
 -- de Controllers.Focus, caméra vue de dessus fournie par le serveur).
 -- Un balai 3D suit le pointeur sur le sol ; maintenir le clic frotte. Le balai
--- s'encrasse : on le rince en le maintenant dans le seau. Les pastilles de la
--- tache et le seau sont les pièces du serveur, qui décide de chaque cellule
--- nettoyée (CustodialRules.floor).
+-- reste propre (plus de rinçage). Les pastilles de la tache sont les pièces du
+-- serveur, qui décide de chaque cellule nettoyée (CustodialRules.floor).
 --
 -- Repère envoyé au serveur : studs depuis le centre de la tache, (X, Z) du monde.
 
@@ -15,8 +14,6 @@ local Pointer = require(script.Parent.Pointer)
 
 local Module = {}
 
-local BRISTLE_DIRTY = Color3.fromRGB(96, 66, 42)
-local RINSE_RADIUS = 0.53
 
 local function block(parent: Instance, name: string, size: Vector3, color: Color3, material: Enum.Material?): Part
 	local p = Instance.new("Part")
@@ -37,7 +34,6 @@ function Module.start(ctx: any)
 	local finish = Finishes.byId[ctx.payload.finishId] or Finishes.default
 	local model: Model = ctx.model
 	local center = model:GetPivot().Position
-	local bucket: Vector2 = ctx.payload.bucket
 	local residue = ctx.payload.residue == true
 	local dried = ctx.payload.dried == true
 
@@ -49,19 +45,13 @@ function Module.start(ctx: any)
 	local handle = block(broom, "Handle", Vector3.new(0.14, 0.14, 4.2), finish.handle, Enum.Material.Wood)
 	broom.Parent = workspace
 
-	local wear = if typeof(ctx.payload.wear) == "number" then ctx.payload.wear else 0
-	local baseHint = if residue then "Suspicious residue: scrub hard, it fights back!"
-		elseif dried then "Dried coffee: scrub over it several times" else "Hold and drag to scrub the stain"
-	local function paintWear()
-		bristles.Color = finish.bristles:Lerp(BRISTLE_DIRTY, math.clamp(wear, 0, 1))
-		ctx.hint(if wear >= 1 then "Broom too dirty! Hold it in the bucket to rinse it" else baseHint)
-	end
-	paintWear()
+	ctx.hint(if residue then "Suspicious residue: scrub hard, it fights back!"
+		elseif dried then "Dried coffee: scrub over it several times" else "Hold and drag to scrub the stain")
 
 	local pressed = false
 	local position = Vector2.new(0, 1.5) -- repère de la tache
 	local last = position
-	local lastSound, lastSplash = 0, 0
+	local lastSound = 0
 
 	local function place()
 		local world = center + Vector3.new(position.X, 0, position.Y)
@@ -96,8 +86,7 @@ function Module.start(ctx: any)
 			if not p then return end
 			last, position = position, p
 			place()
-			if pressed and (p - bucket).Magnitude >= RINSE_RADIUS and (p - last).Magnitude > 0.04
-				and os.clock() - lastSound > 0.3 then
+			if pressed and (p - last).Magnitude > 0.04 and os.clock() - lastSound > 0.3 then
 				lastSound = os.clock()
 				ctx.sound("wipe", 0.3, 0.9 + math.random() * 0.3, 0.45)
 			end
@@ -114,10 +103,6 @@ function Module.start(ctx: any)
 		-- demande de rester 0,4 s dans le seau)
 		if pressed then
 			ctx.sample(position)
-			if (position - bucket).Magnitude < RINSE_RADIUS and os.clock() - lastSplash > 0.3 then
-				lastSplash = os.clock()
-				ctx.sound("splash", 0.25, 1.2 + math.random() * 0.2, 0.4)
-			end
 		end
 	end)
 
@@ -132,16 +117,6 @@ function Module.start(ctx: any)
 					if value <= 0 then clean += 1 end
 				end
 				ctx.progress(clean / total)
-			end
-			if typeof(state.wear) == "number" then
-				wear = state.wear
-				paintWear()
-			end
-			if state.rinsed then
-				wear = 0
-				paintWear()
-				ctx.hint("Broom rinsed, keep going!")
-				ctx.sound("splash", 0.6, 1)
 			end
 		end,
 		confirm = function()

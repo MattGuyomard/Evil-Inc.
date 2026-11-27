@@ -91,8 +91,7 @@ function Module.start(ctx: any)
 	local remaining = if typeof(ctx.payload.water) == "number" then ctx.payload.water else capacity
 	local function hint()
 		if tool == "pour" then
-			ctx.hint(if remaining <= 0 then "Watering can empty! Refill it at the faucet"
-				else `Hold to water each patch until it turns dark · Water {math.floor(remaining / capacity * 100 + 0.5)}%`)
+			ctx.hint("Hold to water each patch until it turns dark")
 		else
 			ctx.hint("Hold the sponge over soaked (blue) patches")
 		end

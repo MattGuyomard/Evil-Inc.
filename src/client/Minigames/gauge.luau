@@ -72,6 +72,7 @@ function Module.start(ctx: any)
 	local hint = TaskPanel.text(content, "Hold click: keep the needle in the green", Vector2.new(W / 2, 28), Vector2.new(W - 40, 32), 22, nil, 50)
 
 	local pressure, progress = 0.1, 0
+	local shown = 0.1 -- aiguille affichée : suit la pression en douceur
 	local pressing = false
 	local spin = 0
 	local hissing = false
@@ -91,7 +92,9 @@ function Module.start(ctx: any)
 		ctx.sample(held)
 		-- prédiction locale (le serveur corrige)
 		pressure = math.clamp(pressure + (if held then 0.42 else -0.3) * dt, 0, 1)
-		needle.Rotation = -120 + 240 * pressure
+		-- lissage : les corrections du serveur et les clics répétés ne font plus sauter l'aiguille
+		shown += (pressure - shown) * math.min(1, dt * 12)
+		needle.Rotation = -120 + 240 * shown
 		if held then
 			spin += 260 * dt
 			valve.Rotation = spin
@@ -117,12 +120,14 @@ function Module.start(ctx: any)
 				return
 			end
 			if typeof(state.pressure) == "number" then
-				pressure = state.pressure
+				-- la prédiction locale converge vers le serveur sans à-coup
+				pressure += (state.pressure - pressure) * 0.35
 			end
 			if typeof(state.progress) == "number" then
 				progress = state.progress
 			end
 			if state.burst then
+				pressure = state.pressure or 0.3
 				ctx.sound("steamHiss", 0.6, 1, 1.4)
 				panel.shake(12)
 				panel.flash(Color3.fromRGB(255, 255, 255))
@@ -135,6 +140,8 @@ function Module.start(ctx: any)
 		confirm = function()
 			hint.Text = ""
 			pressing = false
+			-- tous les segments verts, même si le dernier instantané n'est pas arrivé
+			progress = 1
 			ctx.sound("brew", 0.6, 1)
 			panel.stamp("COFFEE READY!")
 		end,
