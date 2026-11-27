@@ -33,6 +33,9 @@ local declarations: { [string]: "RemoteEvent" | "RemoteFunction" | "UnreliableRe
 	-- Paramètres du joueur : lecture au démarrage, sauvegarde sur « Appliquer ».
 	GetSettings = "RemoteFunction",
 	SaveSettings = "RemoteEvent",
+	-- Réunion du matin : rejoindre (client → serveur) puis voter l'horaire du jour.
+	MeetingJoin = "RemoteEvent",
+	MeetingVote = "RemoteEvent",
 	-- Dev Tool (réservé aux comptes de GameConfig.isDev, vérifié côté serveur).
 	DevAction = "RemoteFunction",
 }

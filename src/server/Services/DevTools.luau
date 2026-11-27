@@ -69,6 +69,13 @@ local actions: { [string]: (dev: Player, ...any) -> any } = {
 		end
 		return list
 	end,
+	skipDay = function()
+		local dayCycle = feature("DayCycle")
+		if dayCycle then
+			dayCycle.skip()
+		end
+		return dayCycle ~= nil
+	end,
 	startTask = function(dev, taskId: any)
 		if typeof(taskId) ~= "string" or not TaskCatalog.get(taskId) then
 			return false

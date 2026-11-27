@@ -1,10 +1,12 @@
 --!strict
--- Heure du bureau, identique pour tous : soirée de travail de 17:00 à 19:00
--- qui boucle, une minute de bureau toutes les 6 secondes réelles.
--- Le serveur fixe l'origine (attribut Workspace.OfficeEpoch) ; chacun calcule
--- l'heure avec workspace:GetServerTimeNow().
+-- Heure du bureau, identique pour tous. Quand le cycle de journée tourne
+-- (Shared.OfficeDay, piloté par Features.DayCycle), l'heure est celle de la
+-- journée. Sinon (tests isolés) : soirée de 17:00 à 19:00 qui boucle, une minute
+-- toutes les 6 secondes, depuis l'attribut Workspace.OfficeEpoch.
 
 local RunService = game:GetService("RunService")
+
+local OfficeDay = require(script.Parent.OfficeDay)
 
 local SECONDS_PER_MINUTE = 6
 local START_MINUTES = 17 * 60
@@ -22,6 +24,9 @@ end
 
 -- Minutes depuis minuit (fractionnaires).
 function OfficeTime.minutes(): number
+	if OfficeDay.running() then
+		return OfficeDay.minutes() % 1440
+	end
 	local epoch = workspace:GetAttribute(ATTRIBUTE)
 	local elapsed = workspace:GetServerTimeNow() - (if typeof(epoch) == "number" then epoch else 0)
 	return START_MINUTES + (elapsed / SECONDS_PER_MINUTE) % SPAN_MINUTES

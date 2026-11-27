@@ -39,6 +39,15 @@ Hors V1 : ils demandent des systèmes génériques à construire d'abord (dialog
 
 Familles de mécaniques réutilisables : nettoyage, réparation, transport, vérification de documents, informatique, dialogue, tri. Tâches emblématiques à garder : Suspicious residue, Blast doors, Inspect suspicious packages, Prepare a secret shipment, Sell henchman insurance, Review lair construction costs, Review death ray permits, Recruit henchmen, Handle a corporate crisis, Host the board meeting.
 
-## Note de l'entreprise (étoiles du bandeau) — règles proposées (26 novembre 2026)
+## Note de l'entreprise (étoiles du bandeau) — règles proposées (27 novembre 2026)
+
+À faire plus tard (la journée et les quotas passent avant). Règles données le 27 novembre 2026, qui remplacent la version du 26 :
+
+- Une tâche bien faite rapporte des points d'étoile : 0,1, et davantage pour les tâches difficiles (0,3 au maximum).
+- Les erreurs en retirent : tâche ratée (par exemple −0,8), événement raté (incendie non éteint, monstre qui détruit le mobilier…). Un quota manqué en retirera aussi (voir [[FEAT-0013 - Journée de bureau et quotas]]).
+- Jauge de 0 à 100 points : 1 étoile de 0 à 19, 2 de 20 à 39, 3 de 40 à 59, 4 de 60 à 79, 5 de 80 à 100.
+- Chaque palier donne des bonus : plus de visiteurs, visiteurs plus patients, événements négatifs moins fréquents et positifs plus fréquents, pourcentage de gains en plus pour l'entreprise, etc.
+
+Ancienne version (26 novembre) :
 
 À faire plus tard. Chaque tâche réussie par un joueur rapporte 0,1 point d'étoile à l'entreprise ; 10 points = 1 étoile (5 étoiles maximum). Rater une tâche peut retirer jusqu'à 0,3 point. La jauge jaune sous les étoiles montre la progression vers l'étoile suivante. Reste à définir : ce qui compte comme un échec, la remise à zéro (par jour de bureau ?) et ce que rapportent les étoiles. Aujourd'hui le bandeau affiche des valeurs fixes (2 étoiles).

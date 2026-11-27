@@ -117,6 +117,7 @@ type: historique
 - Map reconstruite d'après le plan de référence : accueil avec banque face à l'entrée, open space à îlots en croix, lounge, Facilities, Creature Care, Branch Management, Meeting, Laboratoire, Break Room, People Office, Printing, Supplies, ville tout autour. Voir [[ADR-0004 - Reconstruction de la map (plan de référence)]].
 - Empty the Trash en panneaux 2D façon Among Us (corbeille, installation du sac) et chemin en pointillés entre les étapes. Voir [[Système de tâches]].
 - Toutes les tâches existantes passent en panneaux 2D façon Among Us ; chemins guidés pour le balai, l'arrosoir et la caisse Evil Cola.
+- Journée de bureau : horloge partagée (jour, heure, OPEN / CLOSED en direct dans le bandeau), réunion de 9:00 (+E$25), vote de l'horaire (court, long, 24 h) qui change la paie et l'énergie, bureau fermé la nuit, quotas du jour par département avec prime. Voir [[FEAT-0013 - Journée de bureau et quotas]].
 - Management (rangs 61 à 70) : 15 tâches dans la nouvelle application Board du terminal (crise, conseil d'administration, objectifs, primes) ; tous les rangs de 1 à 70 ont désormais des tâches. Voir [[Système de tâches]].
 - HR (rangs 51 à 60) : 15 tâches dans la nouvelle application HR du terminal (recrutement, plannings, congés, salaires, grève des minions). Voir [[Système de tâches]].
 - Legal (rangs 41 à 50) : 15 tâches dans la nouvelle application Legal du terminal (tris, dossiers, feuilles de calcul, audit). Voir [[Système de tâches]].

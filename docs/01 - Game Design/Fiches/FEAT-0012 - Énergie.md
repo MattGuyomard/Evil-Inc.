@@ -22,3 +22,7 @@ Le 26 novembre 2026, le Play solo a vérifié le coût d’une tâche, la récup
 ## Course (26 novembre 2026)
 
 Courir (Shift, L3 ou bouton RUN) coûte 2 d'énergie par seconde et suspend la récupération de 1 par seconde. Le serveur mesure la vitesse réelle ; à 0 d'énergie, le joueur ne peut plus courir. Voir [[Interface et paramètres]].
+
+## Horaire du jour (27 novembre 2026)
+
+Le coût d'une tâche et la récupération (debout ou assis) suivent l'horaire voté à la réunion : journée courte ×0,75 et ×1,25, longue ×1,25 et ×0,75, 24 h ×1,5 et ×0,5. La course et les boissons ne changent pas. Voir [[FEAT-0013 - Journée de bureau et quotas]].

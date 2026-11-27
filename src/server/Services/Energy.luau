@@ -3,6 +3,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local GameConfig = require(ReplicatedStorage.Shared.GameConfig)
+local OfficeDay = require(ReplicatedStorage.Shared.OfficeDay)
 local Notify = require(script.Parent.Notify)
 local config = GameConfig.Energy
 local attribute = GameConfig.Attributes.energy
@@ -43,7 +44,8 @@ local function recover(player: Player, state: State, now: number)
 	if state.value >= config.max then return end
 	local seat = humanoid.SeatPart
 	local seated = seat and seat:IsA("Seat") and seat.Occupant == humanoid
-	local rate = if seated then config.seatedPerSecond else config.standingPerSecond
+	-- récupération modulée par l'horaire du jour (journée longue ou 24 h : plus lente)
+	local rate = (if seated then config.seatedPerSecond else config.standingPerSecond) * OfficeDay.schedule().recovery
 	state.value = math.min(config.max, state.value + rate * elapsed)
 end
 
@@ -58,7 +60,7 @@ function Energy.completeTask(player: Player)
 	local state = states[player]
 	if not state then return end
 	recover(player, state, os.clock())
-	state.value = math.max(0, state.value - config.taskCost)
+	state.value = math.max(0, state.value - config.taskCost * OfficeDay.schedule().energyCost)
 	publish(player, state)
 end
 

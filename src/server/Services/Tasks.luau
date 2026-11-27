@@ -13,6 +13,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
 local GameConfig = require(ReplicatedStorage.Shared.GameConfig)
+local OfficeDay = require(ReplicatedStorage.Shared.OfficeDay)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local TaskCatalog = require(ReplicatedStorage.Shared.TaskCatalog)
 local WorkJournal = require(ReplicatedStorage.Shared.WorkJournal)
@@ -50,15 +51,25 @@ local lastAction: { [Player]: number } = {}
 
 local Tasks = {}
 
-function Tasks.canDo(player: Player, taskId: string): boolean
+-- Droit de rang seul (une tâche commencée avant la fermeture peut se terminer).
+local function ranked(player: Player, taskId: string): boolean
 	local definition = TaskCatalog.get(taskId)
 	local data = PlayerData.get(player)
 	-- Les comptes développeurs peuvent tester toutes les tâches, quel que soit leur rang.
 	return definition ~= nil and data ~= nil and (data.Rank >= definition.minRank or GameConfig.isDev(player))
 end
 
--- Explique pourquoi une tâche est refusée (rang insuffisant) au joueur.
+-- Droit de commencer une tâche : bureau ouvert et rang suffisant.
+function Tasks.canDo(player: Player, taskId: string): boolean
+	return OfficeDay.isOpen() and ranked(player, taskId)
+end
+
+-- Explique pourquoi une tâche est refusée (bureau fermé ou rang insuffisant).
 function Tasks.deny(player: Player, taskId: string)
+	if not OfficeDay.isOpen() then
+		Notify.send(player, "denied", `The office is closed. It opens at {OfficeDay.formatHour(OfficeDay.OPEN)}.`)
+		return
+	end
 	local definition = TaskCatalog.get(taskId)
 	if definition then
 		Notify.send(player, "denied", `Rank {definition.minRank} required for "{definition.name}"`)
@@ -70,11 +81,12 @@ end
 function Tasks.complete(player: Player, taskId: string, occurrence: {}, chain: boolean?): boolean
 	local definition = TaskCatalog.get(taskId)
 	local data = PlayerData.get(player)
-	if credited[occurrence] or not definition or not data or not Tasks.canDo(player, taskId) then
+	if credited[occurrence] or not definition or not data or not ranked(player, taskId) then
 		return false
 	end
 	local oldRank = data.Rank
-	local payout = definition.reward
+	-- paie selon l'horaire voté le matin (journée courte, longue ou 24 h)
+	local payout = math.max(1, math.floor(definition.reward * OfficeDay.schedule().pay + 0.5))
 	local now = os.time()
 	local journalRewards: {WorkJournal.Objective} = {}
 	local journalPay = 0
@@ -200,7 +212,7 @@ function Tasks.start()
 		end
 		lastAction[player] = now
 		local prompt = Remotes.event("TaskPrompt")
-		if not session.isCurrent() or not Tasks.canDo(player, session.taskId)
+		if not session.isCurrent() or not ranked(player, session.taskId)
 			or (session.canContinue and not session.canContinue(player)) then
 			cancel(player)
 			prompt:FireClient(player, "close", key)

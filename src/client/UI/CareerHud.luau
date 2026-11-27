@@ -3,12 +3,14 @@
 -- Dessiné en Frames d'après la maquette (cadre cuivre octogonal sur bois, cases
 -- cerclées de cuivre, pastilles dorées) avec les primitives de CopperKit.
 local GuiService = game:GetService("GuiService")
+local RunService = game:GetService("RunService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
 local GameConfig = require(ReplicatedStorage.Shared.GameConfig)
+local OfficeDay = require(ReplicatedStorage.Shared.OfficeDay)
 local Ranks = require(ReplicatedStorage.Shared.Ranks)
 local ClientSettings = require(script.Parent.ClientSettings)
 local Kit = require(script.Parent.Kit)
@@ -31,7 +33,8 @@ local STAR_OFF = Color3.fromRGB(96, 92, 70)
 local OPEN_TEXT = Color3.fromRGB(200, 255, 215)
 local CLOSED_TEXT = Color3.fromRGB(255, 205, 195)
 
--- Valeurs de présentation de la maquette. Seule la carrière est reliée à l'état du jeu.
+-- Valeurs initiales de la maquette ; jour, heure et état du bureau suivent ensuite
+-- Shared.OfficeDay. Les étoiles restent fixes en attendant leur système.
 local preview = { day = "MONDAY", number = "DAY 1", hour = "9:00 AM", stars = 2, progress = 0.4, open = true }
 local CareerHud = {}
 
@@ -195,6 +198,40 @@ function CareerHud.mount(gui: ScreenGui): (Frame, Frame)
 	local compactTrack = compactInner - 96 - 100
 	local xpFill2 = bar(compactCareer, Vector2.new(96, 7), Vector2.new(compactTrack, 16), K.mint)
 	local xpLabel2 = label(compactCareer, "", 21, Vector2.new(compactInner - 94, 0), 88, 30, title, 6, Enum.TextXAlignment.Right)
+
+	-- Jour, heure et état du bureau en direct
+	local statusRim = (status.Parent :: Frame):FindFirstChildOfClass("UIGradient")
+	local statusFill = status:FindFirstChildOfClass("UIGradient")
+	local statusStroke = (status.Parent :: Frame):FindFirstChildOfClass("UIStroke")
+	local shownOpen: boolean? = nil
+	local function setOpen(open: boolean)
+		if shownOpen == open then return end
+		shownOpen = open
+		if statusRim then
+			statusRim.Color = if open then ColorSequence.new(Color3.fromRGB(170, 255, 190), Color3.fromRGB(30, 140, 70))
+				else ColorSequence.new(Color3.fromRGB(255, 180, 160), Color3.fromRGB(140, 40, 30))
+		end
+		if statusFill then
+			statusFill.Color = if open then ColorSequence.new(Color3.fromRGB(40, 170, 90), Color3.fromRGB(18, 105, 52))
+				else ColorSequence.new(Color3.fromRGB(170, 50, 40), Color3.fromRGB(105, 24, 18))
+		end
+		if statusStroke then
+			statusStroke.Color = if open then Color3.fromRGB(120, 255, 150) else Color3.fromRGB(255, 120, 100)
+		end
+		state.Text = if open then "OPEN" else "CLOSED"
+		state.TextColor3 = if open then OPEN_TEXT else CLOSED_TEXT
+	end
+	local nextClock = 0
+	RunService.Heartbeat:Connect(function()
+		local now = os.clock()
+		if now < nextClock or not OfficeDay.running() then return end
+		nextClock = now + 0.25
+		local number = OfficeDay.day()
+		day.Text = OfficeDay.weekday(number)
+		dayNumber.Text = `DAY {number}`
+		hour.Text = OfficeDay.formatHour(OfficeDay.minutes())
+		setOpen(OfficeDay.isOpen())
+	end)
 
 	local clockOuter = clock.Parent :: Frame
 	local ratingOuter = rating.Parent :: Frame

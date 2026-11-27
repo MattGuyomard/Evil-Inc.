@@ -210,7 +210,15 @@ local function build()
 	-- Tâches
 	----------------------------------------------------------------------
 	local function buildTasks()
-		local list = scroller(UDim2.fromOffset(14, 12), UDim2.new(1, -28, 1, -24))
+		-- saute à l'étape suivante de la journée (réunion, vote, ouverture, fermeture)
+		local skip = Kit.button(body, {
+			name = "SkipDay", color = Color3.fromHex("9C7A45"), text = "Next day step", textSize = 22,
+			size = UDim2.fromOffset(220, 46), position = UDim2.fromOffset(14, 10),
+		})
+		skip.Activated:Connect(function()
+			call("skipDay")
+		end)
+		local list = scroller(UDim2.fromOffset(14, 66), UDim2.new(1, -28, 1, -78))
 		local tasks = call("tasks") or {}
 		for index, definition in tasks do
 			local rowFrame = Instance.new("Frame")

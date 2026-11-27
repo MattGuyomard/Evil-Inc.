@@ -8,7 +8,8 @@ etat: "en_cours"
 Le catalogue `src/shared/TaskCatalog.luau` est la seule source des règles d'une tâche : département, corps de métier, rang minimum, XP, récompense en EvilBucks, geste, mode d'apparition (`random` ou `triggered`) et tâches déclenchées (`triggers`). Ajouter une tâche commence par une entrée dans ce catalogue.
 
 Le service `src/server/Services/Tasks.luau` applique les règles :
-- `Tasks.canDo` / `Tasks.deny` : vérifie le rang minimum ; un refus explique le rang requis au joueur.
+- `Tasks.canDo` / `Tasks.deny` : vérifie que le bureau est ouvert et le rang minimum ; un refus explique la raison au joueur (bureau fermé ou rang requis). Le crédit et la poursuite d'une session ne vérifient que le rang : une tâche commencée avant la fermeture se termine. Voir [[FEAT-0013 - Journée de bureau et quotas]].
+- La récompense en EvilBucks est multipliée par la paie de l'horaire du jour (×0,85, ×1,25 ou ×1,5, arrondie).
 - `Tasks.complete(player, id, occurrence, chain?)` : une seule mutation de profil pour les EvilBucks, l’XP, les promotions éventuelles et les compteurs. La notification de gain, le signal `GameEvents.TaskCompleted` et le déclenchement des chaînes suivent la mise à jour.
 - `Tasks.onTrigger(id, handler)` : une fonctionnalité déclare comment faire apparaître une tâche déclenchée.
 - `Tasks.openGesture` / `Tasks.closeGestures` : `TaskPrompt` distribue un identifiant par ouverture et renvoie la progression serveur. `TaskAction` reçoit les entrées. Le serveur contrôle l’incident, la session, le rang, la distance, la vie du personnage, la taille des lots et leur cadence. Le joueur a trois minutes pour effectuer le geste.
