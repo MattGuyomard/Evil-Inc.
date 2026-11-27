@@ -10,13 +10,14 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local TaskCatalog = require(ReplicatedStorage.Shared.TaskCatalog)
 local Kit = require(script.Parent.Kit)
 local CopperKit = require(script.Parent.CopperKit)
 
 local APPS = {
-	{ id = "mail", label = "Mail", glyph = "@", color = Color3.fromRGB(60, 120, 200), task = "sales.sort_inbox" },
-	{ id = "catalog", label = "Catalog", glyph = "$", color = Color3.fromRGB(200, 150, 40), task = "sales.update_catalog" },
-	{ id = "quotes", label = "Quotes", glyph = "%", color = Color3.fromRGB(70, 160, 90), task = "sales.sales_quote" },
+	{ id = "mail", label = "Mail", glyph = "@", color = Color3.fromRGB(60, 120, 200) },
+	{ id = "catalog", label = "Catalog", glyph = "$", color = Color3.fromRGB(200, 150, 40) },
+	{ id = "quotes", label = "Quotes", glyph = "%", color = Color3.fromRGB(70, 160, 90) },
 }
 
 local DeskApps = {}
@@ -60,7 +61,7 @@ function DeskApps.mount(desktop: GuiObject)
 		CopperKit.stroke(badge, Color3.new(1, 1, 1), 2)
 		CopperKit.label(badge, "1", 18, Vector2.zero, 26, 26, Kit.titleFont(), 9, Enum.TextXAlignment.Center)
 		badge.Visible = false
-		badges[app.task] = badge
+		badges[app.id] = badge
 		local scale = Instance.new("UIScale")
 		scale.Parent = button
 		button.MouseEnter:Connect(function() TweenService:Create(scale, TweenInfo.new(0.08), { Scale = 1.06 }):Play() end)
@@ -75,11 +76,13 @@ function DeskApps.mount(desktop: GuiObject)
 	local pulse: Tween? = nil
 	local function refresh()
 		local current = player:GetAttribute("DeskTask")
-		for taskId, badge in badges do
-			badge.Visible = current == taskId
+		local definition = if typeof(current) == "string" then TaskCatalog.get(current) else nil
+		local app = if definition then definition.deskApp else nil
+		for appId, badge in badges do
+			badge.Visible = app == appId
 		end
 		if pulse then pulse:Cancel() end
-		local badge = if typeof(current) == "string" then badges[current] else nil
+		local badge = if app then badges[app] else nil
 		if badge then
 			badge.Size = UDim2.fromOffset(30, 30)
 			pulse = TweenService:Create(badge, TweenInfo.new(0.5, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
