@@ -11,4 +11,4 @@ Les remotes de jeu sont créés au démarrage. Sur `TaskAction`, le client trans
 
 ## Réunion du matin (27 novembre 2026)
 
-`MeetingJoin` est accepté seulement de 9:00 à 9:30, une fois par joueur et par jour ; la prime de 25 E$ et la téléportation sont décidées par le serveur. `MeetingVote` n'accepte qu'un horaire connu, d'un participant, pendant le vote (9:15 à 9:30). Les deux sont limités à une requête toutes les 0,3 s. Voir [[ADR-0008 - Journée de bureau]].
+`MeetingJoin` est accepté seulement de 7:00 à 7:30, une fois par joueur et par jour ; la prime de 25 E$ et la téléportation sont décidées par le serveur. `MeetingVote` n'accepte qu'un horaire connu, d'un participant, pendant le vote (7:15 à 7:30), au plus un toutes les 0,1 s ; le vote retenu est renvoyé au joueur (attribut `MeetingVote`). `MeetingJoin` est limité à une requête toutes les 0,3 s. Voir [[ADR-0008 - Journée de bureau]].

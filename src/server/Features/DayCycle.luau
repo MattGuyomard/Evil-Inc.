@@ -1,10 +1,13 @@
 --!strict
 -- Cycle de journée du bureau (serveur, seul arbitre) :
---   9:00 AM  appel à la réunion (pop-up client, MeetingJoin : +E$25 et téléportation)
---   9:15 AM  vote des participants sur l'horaire (MeetingVote)
---   9:30 AM  résultat : horaire du jour (paie et énergie, voir Shared.OfficeDay)
---   10:00 AM ouverture : tâches permises, quotas du jour
---   fermeture selon l'horaire, puis nuit accélérée jusqu'à 9:00 AM le lendemain.
+--   7:00 AM  l'entreprise ouvre : appel à la réunion (pop-up client, MeetingJoin :
+--            +E$25 et téléportation), à partir du jour 2
+--   7:15 AM  vote des participants sur l'horaire (MeetingVote)
+--   7:30 AM  résultat : horaire du jour (paie et énergie, voir Shared.OfficeDay) ;
+--            sans aucun vote, l'horaire de la veille est gardé
+--   8:00 AM  ouverture aux clients : tâches permises, quotas du jour
+--   fermeture selon l'horaire, puis nuit accélérée jusqu'à 7:00 AM le lendemain.
+-- Le jour 1 démarre à 7:55 AM en Normal Day, sans réunion.
 -- L'horloge est publiée en attributs de Workspace (base, instant, vitesse) ;
 -- chacun calcule l'heure avec Shared.OfficeDay.minutes().
 
@@ -21,7 +24,7 @@ local DailyQuotas = require(script.Parent.DailyQuotas)
 local A = OfficeDay.Attributes
 local DAY_RATE = 1 / OfficeDay.SECONDS_PER_MINUTE
 local NIGHT_RATE = DAY_RATE * OfficeDay.NIGHT_SPEED
-local START_MINUTES = 8 * 60 + 55 -- le serveur démarre à 8:55 AM, jour 1
+local START_MINUTES = 7 * 60 + 55 -- le serveur démarre à 7:55 AM, jour 1
 
 local day = 1
 local phase: OfficeDay.Phase = "closed"
@@ -55,7 +58,7 @@ local function publishVotes()
 	end
 end
 
--- Horaire gagnant : majorité, égalité tirée au sort, aucun vote = horaire par défaut.
+-- Horaire gagnant : majorité, égalité tirée au sort, aucun vote = horaire inchangé.
 local function tally(): OfficeDay.ScheduleId
 	local counts: { [string]: number } = {}
 	local best = 0
@@ -64,7 +67,7 @@ local function tally(): OfficeDay.ScheduleId
 		best = math.max(best, counts[choice])
 	end
 	if best == 0 then
-		return OfficeDay.DEFAULT
+		return schedule.id
 	end
 	local tied = {}
 	for _, id in OfficeDay.ORDER do
@@ -81,8 +84,11 @@ local function enter(nextPhase: OfficeDay.Phase)
 	workspace:SetAttribute(A.phase, nextPhase)
 	if nextPhase == "call" then
 		attendees, votes, seatIndex = {}, {}, 0
+		for _, player in Players:GetPlayers() do
+			player:SetAttribute("MeetingVote", nil)
+		end
 		publishVotes()
-		broadcast("info", "Morning meeting at 9:15 AM in the Meeting room.")
+		broadcast("info", `Morning meeting at {OfficeDay.formatHour(OfficeDay.VOTE)} in the Meeting room.`)
 	elseif nextPhase == "vote" then
 		for player in attendees do
 			Notify.send(player, "info", "Vote for today's opening hours.")
@@ -96,7 +102,7 @@ local function enter(nextPhase: OfficeDay.Phase)
 		broadcast("reward", "The office is open!")
 	elseif nextPhase == "closed" and previous == "open" then
 		DailyQuotas.finish()
-		broadcast("info", "The office is closed. Next meeting at 9:00 AM.")
+		broadcast("info", `The office is closed. See you tomorrow at {OfficeDay.formatHour(OfficeDay.CALL)}.`)
 	end
 	setClock(OfficeDay.minutes(), if nextPhase == "closed" then NIGHT_RATE else DAY_RATE)
 end
@@ -109,7 +115,7 @@ local function tick()
 		setClock(OfficeDay.CALL, DAY_RATE)
 		minutes = OfficeDay.CALL
 	end
-	local expected = OfficeDay.phaseAt(minutes, schedule)
+	local expected = OfficeDay.phaseAt(minutes, schedule, day)
 	if expected ~= phase then
 		enter(expected)
 	end
@@ -169,14 +175,20 @@ local function join(player: Player)
 	end
 end
 
+-- Le vote retenu est renvoyé au joueur (attribut MeetingVote) : le client
+-- surligne la carte confirmée par le serveur, jamais un clic ignoré.
+local lastVote: { [Player]: number } = {}
 local function vote(player: Player, choice: unknown)
-	if throttled(player) or phase ~= "vote" or not attendees[player] then
+	local now = os.clock()
+	if now - (lastVote[player] or -math.huge) < 0.1 or phase ~= "vote" or not attendees[player] then
 		return
 	end
 	if typeof(choice) ~= "string" or not OfficeDay.SCHEDULES[choice :: OfficeDay.ScheduleId] then
 		return
 	end
+	lastVote[player] = now
 	votes[player] = choice :: OfficeDay.ScheduleId
+	player:SetAttribute("MeetingVote", choice)
 	publishVotes()
 end
 
@@ -201,7 +213,7 @@ function DayCycle.start()
 	Remotes.event("MeetingJoin").OnServerEvent:Connect(join)
 	Remotes.event("MeetingVote").OnServerEvent:Connect(vote)
 	Players.PlayerRemoving:Connect(function(player)
-		attendees[player], lastRequest[player] = nil, nil
+		attendees[player], lastRequest[player], lastVote[player] = nil, nil, nil
 		if votes[player] then
 			votes[player] = nil
 			publishVotes()

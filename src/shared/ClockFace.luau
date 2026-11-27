@@ -9,7 +9,10 @@ local ClockFace = {}
 -- Horloges actuellement manipulées par un mini-jeu (le rendu automatique les ignore).
 ClockFace.busy = setmetatable({}, { __mode = "k" }) :: { [Model]: boolean }
 
-local rest: { [BasePart]: CFrame } = setmetatable({}, { __mode = "k" }) :: any
+-- Pose de repos (12:00) de chaque aiguille. Table forte : avec des clés faibles,
+-- Luau peut libérer l'entrée alors que l'aiguille existe encore ; la pose serait
+-- alors relue sur l'aiguille déjà tournée et le décalage s'accumulerait.
+local rest: { [BasePart]: CFrame } = {}
 
 local function restOffset(model: Model, hand: BasePart): CFrame
 	local offset = rest[hand]

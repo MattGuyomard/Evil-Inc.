@@ -1,7 +1,7 @@
 --!strict
--- Journée de bureau côté joueur : pop-up de la réunion de 9:00 (rejoindre ou
--- non), menu de vote de l'horaire (9:15 à 9:30, participants seulement, puis
--- résultat jusqu'à l'ouverture) et panneau des quotas du jour.
+-- Journée de bureau côté joueur : pop-up de la réunion de 7:00 (rejoindre ou
+-- non, à partir du jour 2), menu de vote de l'horaire (7:15 à 7:30,
+-- participants seulement) et panneau des quotas du jour.
 -- Tout est arbitré par le serveur (Features.DayCycle, Features.DailyQuotas) ;
 -- ce contrôleur n'envoie que MeetingJoin et MeetingVote.
 
@@ -17,7 +17,7 @@ local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Module = {}
 
 local POPUP = Vector2.new(560, 250)
-local VOTE = Vector2.new(780, 424)
+local VOTE = Vector2.new(900, 424)
 local QUOTA_W = 300
 local GOLD = Color3.fromRGB(255, 200, 70)
 local MINT = Color3.fromRGB(126, 228, 176)
@@ -81,11 +81,10 @@ function Module.start()
 	local voteStatus = text(voteFrame, "", 20, Vector2.new(0, 56), VOTE.X, 26, K.copperLight)
 	type Card = { id: OfficeDay.ScheduleId, outer: Frame, stroke: UIStroke, votes: TextLabel }
 	local cards: { Card } = {}
-	local myVote: OfficeDay.ScheduleId? = nil
-	local CARD = Vector2.new(232, 286)
+	local CARD = Vector2.new(201, 286)
 	local function pct(multiplier: number): string
 		local value = math.floor((multiplier - 1) * 100 + 0.5)
-		return if value >= 0 then `+{value}%` else `{value}%`
+		return if value == 0 then "normal" elseif value > 0 then `+{value}%` else `{value}%`
 	end
 	for index, id in OfficeDay.ORDER do
 		local schedule = OfficeDay.SCHEDULES[id]
@@ -98,9 +97,9 @@ function Module.start()
 		text(inner, string.upper(schedule.name), 26, Vector2.new(0, 10), w, 32, GOLD)
 		text(inner, OfficeDay.hours(schedule), 19, Vector2.new(0, 44), w, 24)
 		local lines = {
-			{ `Pay {pct(schedule.pay)}`, if schedule.pay >= 1 then MINT else Color3.fromRGB(255, 150, 130) },
-			{ `Task energy {pct(schedule.energyCost)}`, if schedule.energyCost <= 1 then MINT else Color3.fromRGB(255, 150, 130) },
-			{ `Energy recovery {pct(schedule.recovery)}`, if schedule.recovery >= 1 then MINT else Color3.fromRGB(255, 150, 130) },
+			{ `Pay {pct(schedule.pay)}`, if schedule.pay == 1 then K.cream elseif schedule.pay > 1 then MINT else Color3.fromRGB(255, 150, 130) },
+			{ `Task energy {pct(schedule.energyCost)}`, if schedule.energyCost == 1 then K.cream elseif schedule.energyCost < 1 then MINT else Color3.fromRGB(255, 150, 130) },
+			{ `Energy recovery {pct(schedule.recovery)}`, if schedule.recovery == 1 then K.cream elseif schedule.recovery > 1 then MINT else Color3.fromRGB(255, 150, 130) },
 		}
 		for row, line in lines do
 			text(inner, line[1], 19, Vector2.new(0, 84 + (row - 1) * 30), w, 26, line[2])
@@ -115,13 +114,12 @@ function Module.start()
 		pick.Parent = outer
 		pick.Activated:Connect(function()
 			if OfficeDay.phase() ~= "vote" then return end
-			myVote = id
 			Kit.menuClick()
 			Remotes.event("MeetingVote"):FireServer(id)
 		end)
 		table.insert(cards, { id = id, outer = outer, stroke = stroke, votes = votes })
 	end
-	text(voteFrame, "Tap a card to vote. You can change your vote until 9:30 AM.", 18, Vector2.new(0, VOTE.Y - 30), VOTE.X, 22, K.copperLight)
+	text(voteFrame, `Tap a card to vote. You can change your vote until {OfficeDay.formatHour(OfficeDay.RESULT)}.`, 18, Vector2.new(0, VOTE.Y - 30), VOTE.X, 22, K.copperLight)
 
 	----------------------------------------------------------------------
 	-- Quotas du jour
@@ -214,34 +212,26 @@ function Module.start()
 		local day = OfficeDay.day()
 		local minutes = OfficeDay.minutes()
 		if day ~= nil and (phase == "call" or phase == "vote") and not answered[day] and not attending() then
-			callBody.Text = "The daily meeting starts at 9:15 AM in the Meeting room. Join it to vote on today's opening hours."
+			callBody.Text = `The daily meeting starts at {OfficeDay.formatHour(OfficeDay.VOTE)} in the Meeting room. Join it to vote on today's opening hours.`
 			local seconds = math.max(0, math.ceil((OfficeDay.VOTE - minutes) * OfficeDay.SECONDS_PER_MINUTE))
 			callTimer.Text = if phase == "call" then `Starts in {seconds}s` else "The vote is under way"
 			popup.Visible = true
 		else
 			popup.Visible = false
 		end
-		local showVote = attending() and (phase == "vote" or phase == "result")
+		-- le menu disparaît dès la fin du vote (le résultat arrive en notification)
+		local showVote = attending() and phase == "vote"
 		voteFrame.Visible = showVote
 		if showVote then
-			local winner = if phase == "result" then OfficeDay.schedule().id else nil
-			if phase == "vote" then
-				local seconds = math.max(0, math.ceil((OfficeDay.RESULT - minutes) * OfficeDay.SECONDS_PER_MINUTE))
-				voteStatus.Text = `Vote closes in {seconds}s`
-			else
-				local schedule = OfficeDay.schedule()
-				voteStatus.Text = `Today: {schedule.name}, {OfficeDay.hours(schedule)}`
-			end
+			local seconds = math.max(0, math.ceil((OfficeDay.RESULT - minutes) * OfficeDay.SECONDS_PER_MINUTE))
+			voteStatus.Text = `Vote closes in {seconds}s`
+			local confirmed = player:GetAttribute("MeetingVote")
 			for _, card in cards do
 				local count = workspace:GetAttribute("Votes_" .. card.id)
 				local n = if typeof(count) == "number" then count else 0
 				card.votes.Text = if n == 1 then "1 vote" else `{n} votes`
-				local highlighted = if winner then card.id == winner else card.id == myVote
-				card.stroke.Transparency = if highlighted then 0 else 1
-				card.stroke.Color = if winner then MINT else GOLD
+				card.stroke.Transparency = if card.id == confirmed then 0 else 1
 			end
-		elseif phase ~= "vote" and phase ~= "result" then
-			myVote = nil
 		end
 	end)
 

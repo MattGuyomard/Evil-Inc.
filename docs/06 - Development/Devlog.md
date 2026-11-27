@@ -429,3 +429,14 @@ Tests (Studio MCP) : chaque constructeur Management exécuté 200 fois côté se
 Bug trouvé au premier lancement : annotation de type sur un champ de table dans `OfficeDay` (erreur de syntaxe) ; corrigée.
 
 Tests Play (Studio MCP, PC) : pop-up à 9:00 avec compte à rebours ; JOIN : +E$25 (692 → 717) et téléportation à la table de réunion ; vote à 9:15 (carte Short Day surlignée, « 1 vote ») ; résultat Short Day, ouverture à 10:00, bandeau OPEN, quotas Facilities 0/3 et Supplies 0/3 (rang 17) ; « Next day step » : fermeture à 4:00 PM, jour 2, réunion, vote sans votant → Long Day ; rang mis à 40 le temps du test (attribut seulement, rétabli à 17) : quota Accounts 6, Count Petty Cash complété → +36 E$ (29 × 1,25) et Accounts 1/6 ; bureau fermé : l'app Legal refuse avec « The office is closed. It opens at 10:00 AM. » ; panneau des quotas agrandi et déplacé à droite (il chevauchait l'onglet de gauche), revérifié. Aucune erreur console nouvelle. Non testés : tactile et petits écrans pour la pop-up, le vote et les quotas ; plusieurs joueurs (égalité, contributeurs multiples) ; prime d'un quota atteint ; journée 24 h complète ; coût d'énergie modulé (non mesuré).
+
+## 2026-11-27 — Journée de bureau : nouveaux horaires, Normal Day, corrections
+
+Retours du joueur : l'entreprise ouvre à 7:00, vote à 7:15, clients à 8:00 ; vote seulement à partir du jour 2 ; Normal Day sans bonus ni malus (jour 1 et défaut) ; sans vote, l'horaire de la veille reste ; le menu de vote doit se fermer dès la fin du vote ; un clic rapide laissait le compteur sur une autre carte ; horloges murales décalées.
+
+Corrections :
+- Vote : le serveur limitait à une requête toutes les 0,3 s et ignorait le dernier clic, alors que le client surlignait ce clic. Le serveur accepte un vote toutes les 0,1 s et renvoie le vote retenu (attribut `MeetingVote`), que le client surligne.
+- Horloges : `ClockFace` gardait la pose de repos des aiguilles dans une table à clés faibles ; Luau libérait l'entrée et la pose était relue sur l'aiguille déjà tournée, d'où des sauts d'heure. Table forte. Bug antérieur à la journée de bureau, rendu visible par l'heure réelle.
+- Clients (`OfficeLife`) : arrivées seulement bureau ouvert, départ des clients présents à la fermeture.
+
+Tests Play (Studio MCP, PC) : jour 1 démarré à 7:55 AM, Normal Day, ouvert à 8:00, aucune pop-up ; horloge du labo relevée 7 fois sur 20 s, écart < 0,2 min (avant : sauts de plusieurs heures en quelques secondes) ; « Next day step » : fermeture à 5:00 PM, jour 2 à 7:00 avec pop-up ; JOIN ; vote avec 4 clics à 50 ms (Short, Long, 24h, Long) : carte Long surlignée et « 1 vote » sur Long ; à 7:30 le menu se ferme, Long Day appliqué ; jour 3 sans vote : Long Day conservé ; carte Normal Day : « normal » en couleur neutre ; clients : 5 présents à l'ouverture, 0 vingt secondes après la fermeture. Aucune erreur console nouvelle. Non testés : tactile et petits écrans (vote à 4 cartes, plus large), plusieurs joueurs.

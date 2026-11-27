@@ -4,23 +4,25 @@
 -- clients lisent l'heure ici avec workspace:GetServerTimeNow().
 --
 -- Minutes comptées depuis minuit du jour de travail, sans retour à zéro :
--- une journée 24 h ferme à 1960 (8:40 AM le lendemain). Le jour suivant commence
--- à 1980 (9:00 AM le lendemain), qui redevient 540.
+-- une journée 24 h ferme à 1840 (6:40 AM le lendemain). Le jour suivant commence
+-- à 1860 (7:00 AM le lendemain), qui redevient 420.
+-- Le jour 1 n'a pas de réunion : le serveur démarre à 7:55 AM en Normal Day.
 
 local OfficeDay = {}
 
 OfficeDay.SECONDS_PER_MINUTE = 1.5 -- une minute de bureau = 1,5 s réelle
 OfficeDay.NIGHT_SPEED = 5 -- bureau fermé : le temps passe 5 fois plus vite
 
-OfficeDay.CALL = 9 * 60 -- 9:00 AM : appel à la réunion
-OfficeDay.VOTE = 9 * 60 + 15 -- 9:15 AM : début du vote
-OfficeDay.RESULT = 9 * 60 + 30 -- 9:30 AM : résultat
-OfficeDay.OPEN = 10 * 60 -- 10:00 AM : ouverture
-OfficeDay.NEXT_MORNING = 24 * 60 + 9 * 60 -- 9:00 AM le lendemain
+OfficeDay.CALL = 7 * 60 -- 7:00 AM : l'entreprise ouvre, appel à la réunion
+OfficeDay.VOTE = 7 * 60 + 15 -- 7:15 AM : début du vote
+OfficeDay.RESULT = 7 * 60 + 30 -- 7:30 AM : résultat
+OfficeDay.OPEN = 8 * 60 -- 8:00 AM : arrivée des clients, tâches permises
+OfficeDay.NEXT_MORNING = 24 * 60 + 7 * 60 -- 7:00 AM le lendemain
+OfficeDay.FIRST_VOTE_DAY = 2 -- pas de réunion le jour 1
 
 OfficeDay.MEETING_PAY = 25
 
-export type ScheduleId = "short" | "long" | "24h"
+export type ScheduleId = "normal" | "short" | "long" | "24h"
 export type Schedule = {
 	id: ScheduleId,
 	name: string,
@@ -31,13 +33,15 @@ export type Schedule = {
 }
 export type Phase = "closed" | "call" | "vote" | "result" | "open"
 
-OfficeDay.ORDER = table.freeze({ "short", "long", "24h" } :: { ScheduleId })
+OfficeDay.ORDER = table.freeze({ "normal", "short", "long", "24h" } :: { ScheduleId })
 OfficeDay.SCHEDULES = table.freeze({
-	short = table.freeze({ id = "short", name = "Short Day", closeAt = 16 * 60, pay = 0.85, energyCost = 0.75, recovery = 1.25 }),
-	long = table.freeze({ id = "long", name = "Long Day", closeAt = 22 * 60, pay = 1.25, energyCost = 1.25, recovery = 0.75 }),
-	["24h"] = table.freeze({ id = "24h", name = "24-Hour Day", closeAt = 24 * 60 + 8 * 60 + 40, pay = 1.5, energyCost = 1.5, recovery = 0.5 }),
+	normal = table.freeze({ id = "normal", name = "Normal Day", closeAt = 17 * 60, pay = 1, energyCost = 1, recovery = 1 }),
+	short = table.freeze({ id = "short", name = "Short Day", closeAt = 14 * 60, pay = 0.85, energyCost = 0.75, recovery = 1.25 }),
+	long = table.freeze({ id = "long", name = "Long Day", closeAt = 20 * 60, pay = 1.25, energyCost = 1.25, recovery = 0.75 }),
+	["24h"] = table.freeze({ id = "24h", name = "24-Hour Day", closeAt = 24 * 60 + 6 * 60 + 40, pay = 1.5, energyCost = 1.5, recovery = 0.5 }),
 } :: { [ScheduleId]: Schedule })
-OfficeDay.DEFAULT = "long" :: ScheduleId
+-- Jour 1 ; ensuite, sans aucun vote, l'horaire de la veille est gardé.
+OfficeDay.DEFAULT = "normal" :: ScheduleId
 
 -- Attributs de Workspace (écrits par le serveur)
 OfficeDay.Attributes = table.freeze({
@@ -98,14 +102,16 @@ function OfficeDay.formatHour(minutes: number): string
 	return string.format("%d:%02d %s", if twelve == 0 then 12 else twelve, minute, suffix)
 end
 
--- « 10:00 AM – 4:00 PM »
+-- « 8:00 AM – 5:00 PM »
 function OfficeDay.hours(schedule: Schedule): string
 	return `{OfficeDay.formatHour(OfficeDay.OPEN)} – {OfficeDay.formatHour(schedule.closeAt)}`
 end
 
--- Phase correspondant à une heure, pour un horaire donné.
-function OfficeDay.phaseAt(minutes: number, schedule: Schedule): Phase
-	if minutes >= OfficeDay.CALL and minutes < OfficeDay.VOTE then
+-- Phase correspondant à une heure, pour un horaire et un jour donnés.
+function OfficeDay.phaseAt(minutes: number, schedule: Schedule, day: number): Phase
+	if day < OfficeDay.FIRST_VOTE_DAY and minutes < OfficeDay.OPEN then
+		return "closed"
+	elseif minutes >= OfficeDay.CALL and minutes < OfficeDay.VOTE then
 		return "call"
 	elseif minutes >= OfficeDay.VOTE and minutes < OfficeDay.RESULT then
 		return "vote"

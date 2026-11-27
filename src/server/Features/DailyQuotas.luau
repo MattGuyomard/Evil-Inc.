@@ -19,7 +19,7 @@ local GameEvents = require(ServerScriptService.Server.Services.GameEvents)
 local Notify = require(ServerScriptService.Server.Services.Notify)
 
 -- Tâches demandées par joueur ayant accès au département, selon l'horaire.
-local PER_PLAYER: { [OfficeDay.ScheduleId]: number } = { short = 3, long = 6, ["24h"] = 10 }
+local PER_PLAYER: { [OfficeDay.ScheduleId]: number } = { normal = 5, short = 3, long = 6, ["24h"] = 10 }
 local REWARD = 40
 
 type Quota = { done: number, target: number, met: boolean, contributors: { [Player]: true } }
@@ -40,7 +40,7 @@ end
 function DailyQuotas.begin(schedule: OfficeDay.Schedule)
 	quotas = {}
 	active = true
-	local perPlayer = PER_PLAYER[schedule.id] or PER_PLAYER.long
+	local perPlayer = PER_PLAYER[schedule.id] or PER_PLAYER.normal
 	for _, department in Ranks.departments() do
 		local eligible = 0
 		for _, player in Players:GetPlayers() do

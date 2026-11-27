@@ -11,6 +11,7 @@ local Career = require(services.Career)
 local Staff = require(services.OfficeStaff)
 local Wardrobe = require(services.OfficeWardrobe)
 local GameConfig = require(ReplicatedStorage.Shared.GameConfig)
+local OfficeDay = require(ReplicatedStorage.Shared.OfficeDay)
 local Ranks = require(ReplicatedStorage.Shared.Ranks)
 
 type Actor = Actor.Actor
@@ -110,6 +111,11 @@ local function visitorRoutine(visitor: Visitor, lane: Lane, exit: Vector3)
 	while npc.model.Parent do
 		local now = workspace:GetServerTimeNow()
 		if visitor.ready and now >= visitor.deadline then
+			break
+		end
+		-- fermeture : les clients encore présents s'en vont
+		if not OfficeDay.isOpen() then
+			npc.status.Text = "Leaving: office closed"
 			break
 		end
 		local slot = table.find(lane.queue, visitor)
@@ -241,6 +247,8 @@ function LIFE.start()
 	local exit = center + front * 24
 	local arrival = 0
 	local function admit()
+		-- les clients n'arrivent que bureau ouvert (8:00 AM à la fermeture)
+		if not OfficeDay.isOpen() then return end
 		local lane = if #lanes[1].queue < #lanes[2].queue then lanes[1] elseif #lanes[2].queue < #lanes[1].queue
 			then lanes[2] else lanes[arrival % #lanes + 1]
 		if #lane.queue >= LANE_CAPACITY or #visitors:GetChildren() >= 8 then return end
