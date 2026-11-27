@@ -126,4 +126,63 @@ function Util.burst(at: Vector3, color: Color3, count: number, speed: number?, s
 	end)
 end
 
+-- Barre d'outils des tâches 3D (boutons Kit à droite de l'écran, touches 1, 2, 3).
+-- `tools` : { { id, label, color } } ; `onSelect(id)` à chaque changement.
+-- Retourne (select(id), destroy()).
+function Util.tools(ctx: any, tools: { { id: string, label: string, color: Color3 } }, onSelect: (string) -> ()): ((string) -> (), () -> ())
+	local UserInputService = game:GetService("UserInputService")
+	local Kit = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("Kit")) :: any
+	local buttons: { [string]: { button: GuiObject, stroke: UIStroke } } = {}
+	local current = ""
+	local function select(id: string)
+		if id == current then return end
+		current = id
+		for key, entry in buttons do
+			entry.stroke.Transparency = if key == id then 0 else 1
+		end
+		onSelect(id)
+	end
+	for index, tool in tools do
+		local button = Kit.button(ctx.gui, {
+			name = "Tool_" .. tool.id, color = tool.color, text = `{index}  {tool.label}`, textSize = 20,
+			size = UDim2.fromOffset(170, 58), anchor = Vector2.new(1, 0.5),
+			position = UDim2.new(1, -16, 0.58, (index - 1) * 68 - (#tools - 1) * 34),
+		})
+		local stroke = Instance.new("UIStroke")
+		stroke.Color = Color3.fromRGB(255, 220, 80)
+		stroke.Thickness = 4
+		stroke.Transparency = 1
+		stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		local corner = Instance.new("UICorner")
+		corner.CornerRadius = UDim.new(0, 12)
+		corner.Parent = button
+		stroke.Parent = button
+		button.Activated:Connect(function() select(tool.id) end)
+		buttons[tool.id] = { button = button, stroke = stroke }
+	end
+	local keys = { Enum.KeyCode.One, Enum.KeyCode.Two, Enum.KeyCode.Three, Enum.KeyCode.Four }
+	local connection = UserInputService.InputBegan:Connect(function(input, processed)
+		if processed then return end
+		for index, key in keys do
+			if input.KeyCode == key and tools[index] then
+				select(tools[index].id)
+			end
+		end
+	end)
+	select(tools[1].id)
+	return select, function()
+		connection:Disconnect()
+		for _, entry in buttons do
+			entry.button:Destroy()
+		end
+	end
+end
+
+-- Étendue d'une pièce le long d'un axe du monde (largeur vue sous cet angle).
+function Util.extent(part: BasePart, axis: Vector3): number
+	local cf, size = part.CFrame, part.Size
+	return math.abs(cf.RightVector:Dot(axis)) * size.X + math.abs(cf.UpVector:Dot(axis)) * size.Y
+		+ math.abs(cf.LookVector:Dot(axis)) * size.Z
+end
+
 return Util

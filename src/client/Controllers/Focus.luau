@@ -32,6 +32,7 @@ export type Context = {
 	sample: (value: any) -> (),
 	sound: (role: string, volume: number?, pitch: number?, length: number?) -> Sound?,
 	close: () -> (),
+	reframe: (cf: CFrame, fov: number?) -> (),
 }
 export type Minigame = { stop: () -> (), confirm: ((stage: boolean?) -> ())?, sync: ((any) -> ())?, finishDelay: number? }
 
@@ -48,6 +49,7 @@ type Active = {
 	fov: number,
 	hidden: { [BasePart]: number },
 	titles: { [BillboardGui]: boolean },
+	clearView: ((eye: Vector3) -> ())?,
 }
 
 local Module = {}
@@ -261,10 +263,14 @@ function Module.start()
 			setAvatarHidden(newState, true)
 		end
 
+		-- cadrage courant (le mini-jeu peut le changer avec ctx.reframe)
+		local view = { cf = camera.CFrame, fov = camera.FieldOfView }
 		if not panelMode then
-			-- Caméra face à l'objet (LookVector du pivot), à la distance FocusDistance au
-			-- minimum, reculée si besoin pour que l'objet tienne dans la bande libre de
-			-- l'écran (≈ 60 % de la hauteur, entre le bandeau du haut et la consigne).
+			-- Caméra face à l'objet (LookVector du pivot), à la distance FocusDistance.
+			-- Objet mural (pivot à l'horizontale : cadre, horloge, tableau) : la caméra
+			-- recule si besoin pour qu'il tienne dans la bande libre de l'écran (≈ 60 %
+			-- de la hauteur, entre le bandeau du haut et la consigne). Un objet vu en
+			-- plongée (plante, ordinateur) garde sa distance réglée.
 			local pivot = model:GetPivot()
 			local distance = model:GetAttribute("FocusDistance")
 			local lift = if typeof(payload.cameraLift) == "number" then payload.cameraLift else 0
@@ -274,9 +280,10 @@ function Module.start()
 			local halfW, halfH = math.abs(local_.X) / 2 + 0.6, math.abs(local_.Y) / 2 + 0.6
 			local tanHalf = math.tan(math.rad(focusFov) / 2)
 			local aspect = camera.ViewportSize.X / math.max(camera.ViewportSize.Y, 1)
-			local fit = math.max(halfH / (0.6 * tanHalf), halfW / (0.8 * tanHalf * aspect))
-			local center = pivot:PointToWorldSpace(Vector3.new(pivot:PointToObjectSpace(boxFrame.Position).X,
-				pivot:PointToObjectSpace(boxFrame.Position).Y, 0))
+			local wall = math.abs(pivot.LookVector.Y) < 0.3
+			local fit = if wall then math.max(halfH / (0.6 * tanHalf), halfW / (0.8 * tanHalf * aspect)) else 0
+			local center = if wall then pivot:PointToWorldSpace(Vector3.new(pivot:PointToObjectSpace(boxFrame.Position).X,
+				pivot:PointToObjectSpace(boxFrame.Position).Y, 0)) else pivot.Position
 			local eye = center + pivot.LookVector * math.max(if typeof(distance) == "number" then distance else 7, fit)
 				+ Vector3.yAxis * lift
 			local target = if typeof(payload.camera) == "CFrame" then payload.camera else CFrame.lookAt(eye, center)
@@ -286,32 +293,72 @@ function Module.start()
 			lamp.Anchored, lamp.CanCollide, lamp.CanQuery, lamp.CanTouch = true, false, false, false
 			lamp.Transparency = 1
 			lamp.Size = Vector3.one * 0.2
-			lamp.CFrame = CFrame.new(target.Position:Lerp(center, 0.45))
+			lamp.CFrame = CFrame.new(target.Position:Lerp(center, 0.55))
 			local light = Instance.new("PointLight")
-			light.Range = math.clamp((target.Position - center).Magnitude * 1.6, 12, 40)
-			light.Brightness = 3
+			local reach = (target.Position - center).Magnitude
+			light.Range = math.clamp(reach * 0.8 + 6, 8, 30)
+			light.Brightness = math.clamp(reach / 4, 0.8, 3) -- proche : moins fort, sinon l'objet est éblouissant
 			light.Color = Color3.fromRGB(255, 240, 220)
 			light.Shadows = false
 			light.Parent = lamp
 			lamp.Parent = workspace
+			-- Décor entre la caméra et l'objet (plante, chaise…) : translucide le temps
+			-- de la tâche. Rayons vers le centre et les coins de l'objet ; recalculé
+			-- quand le cadrage change (ctx.reframe).
+			local faded: { [BasePart]: number } = {}
+			local function clearView(eyeAt: Vector3)
+				for part, value in faded do
+					if part.Parent then part.LocalTransparencyModifier = value end
+				end
+				table.clear(faded)
+				local params = RaycastParams.new()
+				params.FilterType = Enum.RaycastFilterType.Exclude
+				local ignore: { Instance } = { model, lamp }
+				if player.Character then table.insert(ignore, player.Character) end
+				params.FilterDescendantsInstances = ignore
+				local cf, size = model:GetBoundingBox()
+				for _, corner in { Vector3.zero, Vector3.new(0.4, 0.4, 0), Vector3.new(-0.4, 0.4, 0), Vector3.new(0.4, -0.4, 0),
+					Vector3.new(-0.4, -0.4, 0), Vector3.new(0, 0.45, 0.4), Vector3.new(0, -0.45, -0.4) } do
+					local goal = cf:PointToWorldSpace(size * corner)
+					local origin = eyeAt
+					for _ = 1, 4 do
+						local result = workspace:Raycast(origin, goal - origin, params)
+						if not result then break end
+						local hit = result.Instance
+						if hit:IsA("BasePart") and faded[hit] == nil and hit.Transparency < 0.9 then
+							faded[hit] = hit.LocalTransparencyModifier
+							hit.LocalTransparencyModifier = 0.8
+						end
+						origin = result.Position + (goal - origin).Unit * 0.05
+					end
+				end
+			end
+			newState.clearView = clearView
+			clearView(target.Position)
 			task.spawn(function()
 				while active == newState do
 					task.wait(0.2)
 				end
 				lamp:Destroy()
+				for part, value in faded do
+					if part.Parent then part.LocalTransparencyModifier = value end
+				end
 			end)
+			view.cf, view.fov = target, focusFov
 			camera.CameraType = Enum.CameraType.Scriptable
 			TweenService:Create(camera, CAMERA_TWEEN, { CFrame = target, FieldOfView = focusFov }):Play()
 			-- Une téléportation ou le script de caméra par défaut peuvent reprendre la main :
 			-- après la transition, le cadrage est maintenu tant que le focus est actif.
 			task.delay(CAMERA_TWEEN.Time, function()
+				local dt = 0
 				while active == newState do
 					if camera.CameraType ~= Enum.CameraType.Scriptable then
 						camera.CameraType = Enum.CameraType.Scriptable
 					end
-					camera.CFrame = target
-					camera.FieldOfView = focusFov
-					RunService.RenderStepped:Wait()
+					local blend = math.min(1, dt * 8)
+					camera.CFrame = camera.CFrame:Lerp(view.cf, blend)
+					camera.FieldOfView += (view.fov - camera.FieldOfView) * blend
+					dt = RunService.RenderStepped:Wait()
 				end
 			end)
 			Assets.play("focusIn", nil, 0.3)
@@ -356,6 +403,16 @@ function Module.start()
 			close = function()
 				if active == newState then
 					cancel()
+				end
+			end,
+			-- recadre la caméra (glissement doux) ; mode 3D uniquement
+			reframe = function(cf: CFrame, fov: number?)
+				if active == newState and not panelMode then
+					view.cf = cf
+					view.fov = fov or view.fov
+					if newState.clearView then
+						newState.clearView(cf.Position)
+					end
 				end
 			end,
 		}

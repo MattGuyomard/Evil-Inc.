@@ -4,7 +4,7 @@
 -- Les fonctionnalités (Server/Features) implémentent l'interaction ; le service
 -- Tasks applique les règles et les récompenses.
 
-export type Gesture = "scrub" | "clock" | "frame" | "wires" | "gauge" | "trash" | "squeegee" | "water" | "dust" | "whiteboard" | "station_choice" | "carry"
+export type Gesture = "scrub" | "clock" | "frame" | "wires" | "gauge" | "trash" | "squeegee" | "water" | "dust" | "whiteboard" | "station_choice" | "feeder" | "carry"
 	| "blast_door" | "camera_align" | "count_inventory" | "fluorescent" | "generator" | "pack_order"
 	| "package" | "paper_jam" | "secret_shipment" | "weigh" | "inbox" | "catalog" | "quote" | "sales_case"
 export type Spawn = "random" | "triggered" | "desk"
@@ -1329,7 +1329,7 @@ local definitions: { TaskDef } = {
 		minRank = 4,
 		xp = 18,
 		reward = 3,
-		gesture = "station_choice",
+		gesture = "feeder",
 		icon = "water",
 		spawn = "random",
 	},

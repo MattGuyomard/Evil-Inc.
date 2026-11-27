@@ -1,192 +1,187 @@
 --!strict
--- Dust a Computer, en panneau 2D façon Among Us.
--- Écran CRT et clavier couverts de poussière (cellules du serveur, même
--- disposition que GestureRules.DustLayout). La bombe d'air sec suit le pointeur :
--- maintenir le clic souffle la poussière. Écran propre : il se rallume.
+-- Dust a Computer, sur le vrai ordinateur (mode focus 3D de Controllers.Focus,
+-- caméra en légère plongée réglée par le serveur). La poussière de l'écran et du
+-- clavier est montrée cellule par cellule ; la bombe d'air sec suit le pointeur,
+-- maintenir le clic souffle. Le serveur (GestureRules.dust) décide.
+--
+-- Repère envoyé au serveur : GestureRules.DustLayout (écran et clavier « à plat »,
+-- Y vers le haut). Le point touché sur la vraie dalle ou le vrai clavier est
+-- converti en coordonnées relatives puis placé dans la région correspondante.
 
 local RunService = game:GetService("RunService")
-local TweenService = game:GetService("TweenService")
 
 local Pointer = require(script.Parent.Pointer)
-local TaskPanel = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("TaskPanel")) :: any
+local Util = require(script.Parent.Util)
 
 local Module = {}
-Module.mode = "panel"
 
-local W, H = 560, 580
-local S = 130
-local C = Vector2.new(W / 2, 300)
 local LAYOUT = {
 	{ center = Vector2.new(0, 0.55), size = Vector2.new(2.5, 1.85), rows = 8 },
 	{ center = Vector2.new(0, -1.55), size = Vector2.new(3.1, 0.62), rows = 3 },
 }
 local DUST = { Color3.fromRGB(168, 156, 132), Color3.fromRGB(182, 170, 146), Color3.fromRGB(150, 140, 118) }
-local BEIGE = Color3.fromRGB(226, 214, 186)
 
 function Module.start(ctx: any)
-	local caption = TaskPanel.zoneName(ctx.model) or "Open Space"
-	local panel = TaskPanel.open({ width = W, height = H, caption = caption, screen = Color3.fromRGB(96, 58, 40) })
-	panel.onClose(ctx.close)
-	local content = panel.content
-	local function toPx(p: Vector2): Vector2 return Vector2.new(C.X + p.X * S, C.Y - p.Y * S) end
-	local function toItem(px: Vector2): Vector2 return Vector2.new((px.X - C.X) / S, (C.Y - px.Y) / S) end
+	local model: Model = ctx.model
+	local camera: Camera = ctx.camera
+	local screen = model:FindFirstChild("Screen") :: BasePart
+	local keyboard = model:FindFirstChild("Keyboard") :: BasePart
+	local root = Instance.new("Model")
+	root.Name = "LocalDust"
+	root.Parent = workspace
 
-	-- bureau en bois
-	local desk = TaskPanel.box(content, { pos = Vector2.new(W / 2, H / 2), size = Vector2.new(W, H), color = Color3.fromRGB(120, 72, 44), z = 1 })
-	TaskPanel.gradient(desk, Color3.fromRGB(138, 84, 52), Color3.fromRGB(100, 60, 36))
-	for y = 30, H, 46 do
-		local grain = TaskPanel.box(content, { pos = Vector2.new(W / 2, y), size = Vector2.new(W, 3), color = Color3.fromRGB(96, 56, 34), z = 1 })
-		grain.Active = false
-	end
-	-- moniteur CRT
-	local screenRegion, keyRegion = LAYOUT[1], LAYOUT[2]
-	local screenPx = toPx(screenRegion.center)
-	local screenSize = screenRegion.size * S
-	TaskPanel.box(content, { pos = screenPx + Vector2.new(0, 10), size = screenSize + Vector2.new(70, 90), color = BEIGE, stroke = 4, radius = 22, z = 2 })
-	local screen = TaskPanel.box(content, { pos = screenPx, size = screenSize, color = Color3.fromRGB(18, 64, 42), stroke = 4, radius = 16, z = 3 })
-	TaskPanel.gradient(screen, Color3.fromRGB(40, 110, 74), Color3.fromRGB(14, 50, 32))
-	local tower = Instance.new("Frame")
-	tower.BackgroundTransparency = 1
-	tower.Size = UDim2.fromScale(1, 1)
-	tower.ZIndex = 4
-	tower.Parent = screen
-	local GREEN = Color3.fromRGB(120, 255, 170)
-	local function line(x: number, y: number, w: number, h: number)
-		local f = Instance.new("Frame")
-		f.BackgroundColor3 = GREEN
-		f.BorderSizePixel = 0
-		f.Position = UDim2.fromScale(x, y)
-		f.Size = UDim2.fromScale(w, h)
-		f.ZIndex = 4
-		f.Parent = tower
-	end
-	line(0.44, 0.2, 0.02, 0.6); line(0.54, 0.2, 0.02, 0.6); line(0.44, 0.2, 0.12, 0.02)
-	line(0.32, 0.45, 0.02, 0.35); line(0.66, 0.38, 0.02, 0.42); line(0.2, 0.8, 0.6, 0.02)
-	TaskPanel.circle(content, screenPx + Vector2.new(screenSize.X / 2 + 20, screenSize.Y / 2 + 34), 12, Color3.fromRGB(90, 255, 120), 2, 4)
-	-- clavier
-	local keyPx = toPx(keyRegion.center)
-	local keySize = keyRegion.size * S
-	TaskPanel.box(content, { pos = keyPx, size = keySize + Vector2.new(24, 24), color = BEIGE, stroke = 4, radius = 10, z = 2 })
-	for row = 0, 2 do
-		for col = 0, 13 do
-			local key = TaskPanel.box(content, { pos = keyPx + Vector2.new(-keySize.X / 2 + 15 + col * 28.5, -keySize.Y / 2 + 14 + row * 26), size = Vector2.new(24, 21),
-				color = Color3.fromRGB(240, 232, 210), stroke = 2, radius = 4, z = 3 })
-			key.Active = false
+	-- axes vus par le joueur : sa droite, le haut de l'écran, le fond du clavier
+	local right = -screen.CFrame.RightVector
+	local up = screen.CFrame.UpVector
+	local away = Util.flat(-screen.CFrame.LookVector)
+	local screenW, screenH = Util.extent(screen, right), Util.extent(screen, up)
+	local keyTop = keyboard.Position + keyboard.CFrame.UpVector * (keyboard.Size.Y / 2)
+	local keyW, keyD = Util.extent(keyboard, right), Util.extent(keyboard, away)
+	local screenFront = screen.Position + screen.CFrame.LookVector * (screen.Size.Z / 2)
+
+	local restoreDust = Util.hide({ model:FindFirstChild("Dust") :: BasePart, model:FindFirstChild("KeyDust") :: BasePart })
+	-- l'affichage de l'écran (SurfaceGui, dessiné par-dessus) s'éteint tant que la
+	-- dalle est poussiéreuse, et se rallume une fois propre
+	local display = screen:FindFirstChildOfClass("SurfaceGui")
+	local displayWas = display and display.Enabled
+	if display then display.Enabled = false end
+	local screenCells = 10 * LAYOUT[1].rows
+	local function lightUp()
+		if display and not display.Enabled then
+			display.Enabled = true
+			ctx.sound("toggle", 0.5, 1)
 		end
 	end
 
-	-- poussière (même ordre que le serveur)
-	local cells: { Frame } = {}
-	for _, region in LAYOUT do
+	-- monde ↔ repère du serveur
+	local function toWorld(region: number, rel: Vector2): CFrame
+		if region == 1 then
+			local at = screenFront + right * rel.X * screenW + up * rel.Y * screenH + screen.CFrame.LookVector * 0.02
+			return CFrame.fromMatrix(at, right, up)
+		end
+		local at = keyTop + right * rel.X * keyW + away * rel.Y * keyD + Vector3.yAxis * 0.03
+		return CFrame.fromMatrix(at, right, away)
+	end
+
+	-- cellules de poussière (même ordre que le serveur)
+	local cells: { Part } = {}
+	for region, layout in LAYOUT do
+		local cw = (if region == 1 then screenW else keyW) / 10
+		local ch = (if region == 1 then screenH else keyD) / layout.rows
 		for ix = 0, 9 do
-			for iy = 0, region.rows - 1 do
-				local offset = Vector2.new(region.size.X * ((ix + 0.5) / 10 - 0.5), region.size.Y * ((iy + 0.5) / region.rows - 0.5))
-				local cellSize = Vector2.new(region.size.X / 10, region.size.Y / region.rows) * S
-				local index = #cells + 1
-				local f = TaskPanel.box(content, { pos = toPx(region.center + offset), size = cellSize + Vector2.new(6, 6), color = DUST[index % 3 + 1], radius = 8, z = 10,
-					transparency = 0.04 + (index % 5) * 0.03 })
-				cells[index] = f
+			for iy = 0, layout.rows - 1 do
+				local rel = Vector2.new((ix + 0.5) / 10 - 0.5, (iy + 0.5) / layout.rows - 0.5)
+				local cell = Util.part(root, "Dust", Vector3.new(cw * 1.08, ch * 1.08, 0.02), toWorld(region, rel),
+					DUST[(ix + iy) % 3 + 1], Enum.Material.Sand, { Transparency = 0.08 })
+				table.insert(cells, cell)
 			end
 		end
 	end
 
-	-- bombe d'air sec (curseur)
-	local can = Instance.new("Frame")
-	can.BackgroundTransparency = 1
-	can.Size = UDim2.fromOffset(1, 1)
-	can.ZIndex = 40
-	can.Parent = content
-	local body = TaskPanel.box(can, { pos = Vector2.new(46, 56), size = Vector2.new(40, 84), color = Color3.fromRGB(210, 50, 50), stroke = 3, radius = 10, rotation = -35, z = 41 })
-	TaskPanel.box(body, { pos = Vector2.new(20, 46), size = Vector2.new(40, 24), color = Color3.fromRGB(240, 236, 226), z = 42 })
-	TaskPanel.box(can, { pos = Vector2.new(14, 16), size = Vector2.new(44, 6), color = Color3.fromRGB(220, 40, 40), stroke = 2, radius = -1, rotation = 45, z = 41 })
-	local hint = TaskPanel.text(content, "Hold click to blow the dust away", Vector2.new(W / 2, 28), Vector2.new(W - 40, 36), 24, nil, 50)
+	-- point du pointeur : région 1 (dalle) ou 2 (clavier), position relative −0,5..0,5
+	local function aim(screenPos: Vector2): (number?, Vector2?, Vector3?)
+		local hit = Pointer.onPlane(camera, screenPos, screenFront, screen.CFrame.LookVector)
+		if hit then
+			local d = hit - screenFront
+			local rel = Vector2.new(d:Dot(right) / screenW, d:Dot(up) / screenH)
+			if math.abs(rel.X) <= 0.55 and math.abs(rel.Y) <= 0.55 then
+				return 1, rel, hit
+			end
+		end
+		hit = Pointer.onPlane(camera, screenPos, keyTop, keyboard.CFrame.UpVector)
+		if hit then
+			local d = hit - keyTop
+			local rel = Vector2.new(d:Dot(right) / keyW, d:Dot(away) / keyD)
+			if math.abs(rel.X) <= 0.6 and math.abs(rel.Y) <= 0.7 then
+				return 2, rel, hit
+			end
+		end
+		return nil, nil, nil
+	end
+
+	-- bombe d'air sec
+	local duster = Instance.new("Model")
+	duster.Name = "AirDuster"
+	duster.Parent = root
+	local can = Util.cylinder(duster, "Can", 0.55, 0.26, CFrame.identity, Color3.fromRGB(200, 40, 40), Enum.Material.SmoothPlastic)
+	local band = Util.cylinder(duster, "Band", 0.16, 0.27, CFrame.identity, Color3.fromRGB(240, 240, 240), Enum.Material.SmoothPlastic)
+	local straw = Util.part(duster, "Straw", Vector3.new(0.03, 0.03, 0.45), CFrame.identity, Color3.fromRGB(220, 40, 40), Enum.Material.SmoothPlastic)
 
 	local pressed = false
-	local position = C
-	local hissClock = -1
-	local hiss: Sound? = nil
-	local function puff(px: Vector2)
-		local d = TaskPanel.circle(content, px, 20, DUST[math.random(1, 3)], 0, 30)
-		d.BackgroundTransparency = 0.2
-		local drift = Vector2.new(math.random(-90, 90), math.random(-110, -30))
-		TweenService:Create(d, TweenInfo.new(0.7, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-			Position = UDim2.fromOffset(px.X + drift.X, px.Y + drift.Y), Size = UDim2.fromOffset(60, 60), BackgroundTransparency = 1 }):Play()
-		task.delay(0.75, function() d:Destroy() end)
-	end
+	local region: number?, rel: Vector2?, hit: Vector3? = nil, nil, nil
 	local stop = Pointer.listen({
-		down = function(screenPos)
+		down = function(position)
 			pressed = true
-			position = panel.toLocal(screenPos)
+			region, rel, hit = aim(position)
 		end,
-		move = function(screenPos)
-			position = panel.toLocal(screenPos)
+		move = function(position)
+			region, rel, hit = aim(position)
 		end,
 		up = function()
 			pressed = false
-			if hiss then hiss:Stop() hiss = nil end
-			hissClock = -1
+			ctx.input(false)
 		end,
 	})
-	local puffClock = 0
+
+	local puff, lastSound = 0, 0
 	local step = RunService.RenderStepped:Connect(function(dt)
-		can.Position = UDim2.fromOffset(position.X, position.Y)
-		if pressed then
-			local p = toItem(position)
-			if math.abs(p.X) <= 2.2 and math.abs(p.Y) <= 2.2 then
-				ctx.sample(p)
+		duster.Parent = if hit then root else nil
+		if hit then
+			local back = (camera.CFrame.Position - hit).Unit
+			local nozzle = hit + back * (if pressed then 0.35 else 0.6)
+			local aimFrame = CFrame.lookAt(nozzle, hit)
+			straw.CFrame = aimFrame * CFrame.new(0, 0, 0.1)
+			can.CFrame = aimFrame * CFrame.new(0, -0.05, 0.55) * CFrame.Angles(math.rad(90), 0, 0)
+			band.CFrame = can.CFrame
+		end
+		if pressed and region and rel then
+			local layout = LAYOUT[region]
+			local clamped = Vector2.new(math.clamp(rel.X, -0.5, 0.5), math.clamp(rel.Y, -0.5, 0.5))
+			ctx.sample(layout.center + Vector2.new(clamped.X * layout.size.X, clamped.Y * layout.size.Y))
+			puff += dt
+			if puff > 0.12 and hit then
+				puff = 0
+				Util.burst(hit, DUST[1], 5, 1.6, 0.25)
 			end
-			puffClock += dt
-			if puffClock > 0.05 then
-				puffClock = 0
-				puff(position)
-			end
-			if os.clock() - hissClock > 1.1 then
-				hissClock = os.clock()
-				hiss = ctx.sound("airSpray", 0.35, 0.95 + math.random() * 0.15)
+			if os.clock() - lastSound > 0.4 then
+				lastSound = os.clock()
+				ctx.sound("airSpray", 0.35, 0.95 + math.random() * 0.15, 0.5)
 			end
 		end
 	end)
-
-	local function powerOn()
-		local overlay = TaskPanel.box(content, { pos = screenPx, size = screenSize, color = Color3.new(0, 0, 0), radius = 16, z = 20 })
-		local beam = TaskPanel.box(overlay, { pos = screenSize / 2, size = Vector2.new(0, 6), color = Color3.fromRGB(210, 255, 225), z = 21 })
-		ctx.sound("toggle", 0.5, 1)
-		TweenService:Create(beam, TweenInfo.new(0.18), { Size = UDim2.fromOffset(screenSize.X, 6) }):Play()
-		task.wait(0.2)
-		TweenService:Create(beam, TweenInfo.new(0.2), { Size = UDim2.fromOffset(screenSize.X, screenSize.Y) }):Play()
-		task.wait(0.22)
-		TweenService:Create(beam, TweenInfo.new(0.3), { BackgroundTransparency = 1 }):Play()
-		TweenService:Create(overlay, TweenInfo.new(0.3), { BackgroundTransparency = 1 }):Play()
-	end
+	ctx.hint("Hold to blow the dust off the screen and keyboard")
 
 	return {
-		finishDelay = 1.5,
+		finishDelay = 1,
 		sync = function(state: any)
-			if typeof(state) ~= "table" or typeof(state.amounts) ~= "table" then
-				return
-			end
-			for i, amount in state.amounts do
-				local f = cells[i]
-				if f then
-					f.BackgroundTransparency = if amount <= 0 then 1 else 1 - amount * 0.92
+			if typeof(state) ~= "table" then return end
+			if typeof(state.amounts) == "table" then
+				local dusty = 0
+				for i, amount in state.amounts do
+					local cell = cells[i]
+					if cell then
+						cell.Transparency = 0.08 + (1 - math.clamp(amount, 0, 1)) * 0.92
+					end
+					if i <= screenCells and amount > 0.05 then dusty += 1 end
 				end
+				if dusty <= screenCells * 0.08 then lightUp() end
+			end
+			if typeof(state.progress) == "number" then
+				ctx.progress(math.clamp(state.progress / 0.92, 0, 1))
 			end
 		end,
 		confirm = function()
-			hint.Text = ""
-			pressed = false
-			if hiss then hiss:Stop() end
-			for _, f in cells do
-				TweenService:Create(f, TweenInfo.new(0.25), { BackgroundTransparency = 1 }):Play()
-			end
-			powerOn()
-			panel.stamp("DONE!")
+			for _, cell in cells do cell.Transparency = 1 end
+			lightUp()
+			ctx.progress(1)
+			ctx.sound("snap", 0.5, 1.2)
 		end,
 		stop = function()
 			stop()
 			step:Disconnect()
-			if hiss then hiss:Stop() end
-			panel.close()
+			root:Destroy()
+			restoreDust()
+			if display and display.Parent then display.Enabled = displayWas == true end
 		end,
 	}
 end

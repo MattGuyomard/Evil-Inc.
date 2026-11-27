@@ -255,3 +255,19 @@ Selon [[ADR-0009 - Tâches sur l'objet 3D ou en panneau]], une partie des tâche
 
 - **Straighten a Crooked Frame** (`frame.luau`) : la caméra fait face au vrai cadre ; un niveau à bulle en laiton posé dessus tourne avec lui. Glisser à gauche/droite (0,05° par pixel), ← → ou boutons ◀ ▶ ; relâcher bulle entre les repères envoie l'angle (validation serveur ± 1,5°, 0,8 s minimum). Abandon : le cadre reprend la position du serveur.
 - **Erase the Plan** (`whiteboard.luau`) : la caméra fait face au tableau de la salle de réunion ; le texte est recopié en 16 × 6 cellules sur une SurfaceGui locale (l'original est masqué), une brosse 3D suit le pointeur sur le plan du tableau. Points envoyés en studs depuis le centre, X vers la droite du joueur (−X de la surface), Y vers le haut, comme le panneau (`GestureRules.whiteboard`).
+
+### Les dix tâches Facilities sur l'objet (27 novembre 2026)
+
+Mêmes règles serveur qu'en panneau ; seul le repère des points change :
+
+| Tâche | Module | Ce que fait le joueur | Repère envoyé |
+| --- | --- | --- | --- |
+| Clean the Floor, Clean Suspicious Residue | `scrub` | balai 3D sur la vraie tache (vue de dessus du serveur), rinçage dans le vrai seau | (X, Z) du monde depuis le centre de la tache |
+| Empty the Trash | `trash` | papiers du serveur poussés dans le sac, oreilles, nœud ; installation vue de dessus | X, Y de `payload.frame` |
+| Water the Plants | `water` | arrosoir et éponge sur le terreau, zones dessinées sur le pot, feuilles translucides puis reverdies | (X, Z) depuis `soilCenter` ÷ `soilRadius` |
+| Clean the Tank Glass | `squeegee` | pulvérisateur, éponge, raclette sur la vraie vitre ; cellules posées sur la face | X, Y de `payload.face` |
+| Dust a Computer | `dust` | bombe d'air sur la vraie dalle et le vrai clavier ; l'affichage se rallume une fois l'écran propre | converti vers `GestureRules.DustLayout` |
+| Set the Wall Clocks | `clock` | on attrape l'aiguille la plus proche sur la vraie horloge | minutes |
+| Feed the Specimens | `feeder` | l'écran du distributeur donne la ration, trois gros boutons, granulés et spécimens qui sautent | numéro du choix |
+
+Outils (arrosoir, éponge, raclette…) : `Minigames/Util.tools` (boutons à droite, touches 1 à 4).
