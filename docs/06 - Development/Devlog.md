@@ -407,3 +407,9 @@ Tests (Studio MCP) : chaque constructeur Sales et Accounts exécuté 50 fois cô
 `LegalCases` (15 tâches sur les briques `DeskCases`), entrées du catalogue (département Legal, `deskApp = "legal"`), application Legal (§) dans `DeskApps`, fusion dans `DeskJobs`. Voir [[Système de tâches]].
 
 Tests (Studio MCP) : chaque constructeur Legal, Accounts et Sales exécuté 50 fois côté serveur (0 erreur, chaque identifiant présent dans le catalogue). En jeu, terminal : pastille sur Legal ; Register Invention Patents complété (575 E$, « FILED! », pastille effacée) ; Stamp Official Documents affiché (6 documents, dossiers APPROVED / DENIED / NEEDS SIGNATURE). Aucune erreur console nouvelle. Non testés : les 13 autres tâches Legal en jeu (mêmes panneaux que ceux testés), tactile. Note de test : `DeskJobs.devStart` appelé depuis la console MCP agit sur une autre copie du module ; passer par l'action Dev `startTask`.
+
+## 2026-11-27 — HR (rangs 51 à 60)
+
+`HRCases` (15 tâches sur les briques `DeskCases`), entrées du catalogue (département HR, `deskApp = "hr"`), application HR (&) dans `DeskApps` (colonne agrandie), fusion dans `DeskJobs` ; le texte du guide écrit « HR » en majuscules. Voir [[Système de tâches]].
+
+Tests (Studio MCP) : chaque constructeur HR exécuté 50 fois côté serveur (0 erreur, catalogue et application cohérents). En jeu, terminal : pastille sur HR ; Calculate Vacation Days complété (16 jours, « FILED! », pastille effacée) ; Review the Benefits Package affiché (5 lignes, mémo lisible). Aucune erreur console nouvelle. Non testés : les 13 autres tâches HR en jeu (mêmes panneaux que ceux déjà testés), tactile, texte du guide « open HR ».

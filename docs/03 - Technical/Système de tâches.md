@@ -209,3 +209,22 @@ Application **Legal** (§, rouge) du terminal. Les tâches sont des données dan
 | 50 | Prepare a Supervillain Defense (dossier, 3 tours) |
 
 XP de 230 à 284, récompense de 38 à 47 E$ selon le rang.
+
+## HR, rangs 51 à 60 (27 novembre 2026)
+
+Application **HR** (&, rose) du terminal. Les tâches sont des données dans `Services/HRCases.luau`, sur les briques `DeskCases`. Le guide affiche les identifiants d'application de deux lettres en majuscules (« open HR »).
+
+| Rang | Tâches (type) |
+| --- | --- |
+| 51 | Sort Job Applications (tri : Interview / Reject / Talent Pool), Update Personnel Records (tri : Promotion / Transfer / Leave), Onboard a New Henchman (dossier) |
+| 52 | Plan Shift Coverage (feuille) |
+| 53 | Handle Employee Complaints (dossier), Check Timesheets (tri : Approve / Missing Hours / Overtime) |
+| 54 | Recruit Henchmen (dossier, 3 tours) |
+| 55 | Update the Salary Grid (ajustement), Calculate Vacation Days (feuille) |
+| 56 | Run Performance Reviews (dossier) |
+| 57 | Resolve a Workplace Conflict (dossier), Plan the Training Budget (feuille) |
+| 58 | Conduct an Exit Interview (dossier) |
+| 59 | Review the Benefits Package (ajustement) |
+| 60 | End the Minion Strike (dossier, 3 tours) |
+
+XP de 290 à 344, récompense de 48 à 57 E$ selon le rang.

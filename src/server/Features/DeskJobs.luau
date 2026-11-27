@@ -17,6 +17,7 @@ local Notify = require(Services.Notify)
 local SalesCases = require(Services.SalesCases)
 local AccountsCases = require(Services.AccountsCases)
 local LegalCases = require(Services.LegalCases)
+local HRCases = require(Services.HRCases)
 local Tasks = require(Services.Tasks)
 local GameConfig = require(ReplicatedStorage.Shared.GameConfig)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
@@ -96,6 +97,9 @@ end
 for taskId, build in LegalCases do
 	jobs[taskId] = build
 end
+for taskId, build in HRCases do
+	jobs[taskId] = build
+end
 
 local DeskJobs = {}
 local pending: { [Player]: string } = {}
@@ -129,7 +133,7 @@ local function setPending(player: Player, taskId: string?)
 		local app = assert(definition.deskApp)
 		Notify.send(player, "info", `New task at your desk: {definition.name}.`)
 		Guide.show(player, screen, "Your desk", { taskId = taskId,
-			step = `Use your computer and open {string.upper(string.sub(app, 1, 1))}{string.sub(app, 2)}` })
+			step = `Use your computer and open {if #app <= 2 then string.upper(app) else string.upper(string.sub(app, 1, 1)) .. string.sub(app, 2)}` })
 	elseif screen then
 		Guide.clear(player, screen)
 	end
