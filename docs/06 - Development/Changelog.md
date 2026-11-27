@@ -117,6 +117,7 @@ type: historique
 - Map reconstruite d'après le plan de référence : accueil avec banque face à l'entrée, open space à îlots en croix, lounge, Facilities, Creature Care, Branch Management, Meeting, Laboratoire, Break Room, People Office, Printing, Supplies, ville tout autour. Voir [[ADR-0004 - Reconstruction de la map (plan de référence)]].
 - Empty the Trash en panneaux 2D façon Among Us (corbeille, installation du sac) et chemin en pointillés entre les étapes. Voir [[Système de tâches]].
 - Toutes les tâches existantes passent en panneaux 2D façon Among Us ; chemins guidés pour le balai, l'arrosoir et la caisse Evil Cola.
+- Legal (rangs 41 à 50) : 15 tâches dans la nouvelle application Legal du terminal (tris, dossiers, feuilles de calcul, audit). Voir [[Système de tâches]].
 - Accounts (rangs 31 à 40) : 15 tâches dans la nouvelle application Ledger du terminal ; pénalité sur les mauvais choix des dossiers (Sales et Accounts). Voir [[Système de tâches]].
 - Terminal de bureau : applications Mail, Catalog et Quotes ; premières tâches Sales (rangs 21 à 23) faites au poste attribué, dans une fenêtre d'application à l'intérieur du terminal. Voir [[FEAT-0010 - Bureau personnel]].
 - Supplies rangs 13 à 20 : Pack an Order, Weigh Packages, Unload a Delivery, Count the Inventory, Deliver Classified Equipment, Prepare a Secret Shipment. Voir [[Système de tâches]].

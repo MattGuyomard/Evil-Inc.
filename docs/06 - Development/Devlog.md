@@ -401,3 +401,9 @@ Tests Play (Studio MCP, Dev Tool, PC) : Mail, 6 e-mails rangés dans la fenêtre
 Briques `DeskCases` (dossier avec pénalité, tri, feuille, ajustement), `AccountsCases` (15 tâches), application Ledger, panneaux `inbox`, `catalog` et `count_inventory` rendus génériques, `SalesCases` (Codex) branché sur les briques communes. Commits de Codex (Sales 24 à 30) poussés avant l'intervention. Voir [[Système de tâches]].
 
 Tests (Studio MCP) : chaque constructeur Sales et Accounts exécuté 50 fois côté serveur (1 100 constructions, 0 erreur, montants dans la plage du clavier) ; pénalité vérifiée (trois clics rapides : mauvais, ignoré, ignoré). En jeu, terminal : Pay Company Bills affiché (dossiers Pay Now / Disputed / Not Our Lair, pastille sur Ledger), fermeture par la croix de la fenêtre ; Count Petty Cash complété (189 E$, +176 XP) ; Set Department Budgets affiché (titre et mémo). Sell Henchman Insurance (Codex) joué avant la pénalité : complété et crédité. Aucune erreur console nouvelle. Non testés : les 12 autres tâches Accounts en jeu (même mécanique que les panneaux testés), tactile.
+
+## 2026-11-27 — Legal (rangs 41 à 50)
+
+`LegalCases` (15 tâches sur les briques `DeskCases`), entrées du catalogue (département Legal, `deskApp = "legal"`), application Legal (§) dans `DeskApps`, fusion dans `DeskJobs`. Voir [[Système de tâches]].
+
+Tests (Studio MCP) : chaque constructeur Legal, Accounts et Sales exécuté 50 fois côté serveur (0 erreur, chaque identifiant présent dans le catalogue). En jeu, terminal : pastille sur Legal ; Register Invention Patents complété (575 E$, « FILED! », pastille effacée) ; Stamp Official Documents affiché (6 documents, dossiers APPROVED / DENIED / NEEDS SIGNATURE). Aucune erreur console nouvelle. Non testés : les 13 autres tâches Legal en jeu (mêmes panneaux que ceux testés), tactile. Note de test : `DeskJobs.devStart` appelé depuis la console MCP agit sur une autre copie du module ; passer par l'action Dev `startTask`.

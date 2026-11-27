@@ -190,3 +190,22 @@ Application **Ledger** du terminal (`DeskApps`). Les tâches sont des données d
 | 40 | Close the Financial Period (feuille) |
 
 XP de 170 à 224, récompense de 28 à 37 E$ selon le rang.
+
+## Legal, rangs 41 à 50 (27 novembre 2026)
+
+Application **Legal** (§, rouge) du terminal. Les tâches sont des données dans `Services/LegalCases.luau`, construites avec les mêmes briques `DeskCases` qu'Accounts (pénalité des dossiers comprise).
+
+| Rang | Tâches (type) |
+| --- | --- |
+| 41 | Retrieve Archived Files (tri : Contracts / Patents / Lawsuits), File Legal Documents (tri : Signed / Unsigned / Expired), Correct Rejected Paperwork (dossier) |
+| 42 | Stamp Official Documents (tri : APPROVED / DENIED / NEEDS SIGNATURE) |
+| 43 | Review Confidentiality Agreements (dossier), Redact Classified Files (dossier, 3 pages) |
+| 44 | Process the Approval Tray (tri : Approve / Reject / Escalate) |
+| 45 | Review Company Policies (dossier), Check Operating Licenses (feuille) |
+| 46 | Handle Legal Disputes (dossier) |
+| 47 | Register Invention Patents (feuille), Review Death Ray Permits (dossier) |
+| 48 | Investigate Policy Violations (dossier) |
+| 49 | Conduct a Compliance Audit (ajustement des amendes par département) |
+| 50 | Prepare a Supervillain Defense (dossier, 3 tours) |
+
+XP de 230 à 284, récompense de 38 à 47 E$ selon le rang.
