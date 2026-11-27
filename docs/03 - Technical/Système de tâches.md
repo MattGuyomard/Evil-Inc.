@@ -143,7 +143,7 @@ Dans `Features/OfficeJobs.luau`. Les quatre postes à panneau sont devant les 4 
 
 Correction pendant les tests : des prompts se superposaient (dépôt du déchargement devant les postes à panneau, mallette près de la palette d'Evil Cola) ; le dépôt est maintenant sur le côté de l'étagère et la mallette au Mailroom.
 
-## Tâches de bureau — Sales, rangs 21 à 23 (26 novembre 2026)
+## Tâches de bureau — Sales, rangs 21 à 30
 
 `Features/DeskJobs.luau` : toutes les ~10 s, un joueur sans tâche de bureau et de rang suffisant reçoit une tâche Sales tirée au hasard (attribut `DeskTask`, notification, chemin guidé « Your desk » jusqu'à l'écran de son poste). Sur le terminal (FEAT-0010), `DeskApps` affiche une pastille sur l'application concernée ; le clic envoie `DeskTask` (remote, 0,5 s minimum entre deux demandes). Le serveur vérifie la tâche en attente, la bonne application, la présence à moins de 11 studs de son propre écran et le rang, puis ouvre le panneau (`Tasks.openGesture`, clé `desk:<UserId>`). Réussite : tâche effacée, suivante 45 à 90 s plus tard. Mode fenêtre : le serveur marque la charge utile `desk = true` ; `Workstation` ne se ferme plus pour ces tâches, et `TaskPanel.open({ window = true })` monte le panneau dans le bureau du terminal (`AppWindow` : barre de titre, croix, mise à l'échelle sur la zone du bureau). Sans terminal ouvert, le panneau classique s'affiche. `Pointer` accepte les clics « traités » qui tombent dans une `AppWindow` (le terminal est une interface : ses clics étaient ignorés).
 
@@ -154,3 +154,15 @@ Correction pendant les tests : des prompts se superposaient (dépôt du décharg
 | 23 | `sales.sales_quote` | Quotes, `quote.luau` (= `count_inventory` en mode devis) : quantités × prix, remise, total arrondi au clavier | `GestureRules.count` |
 
 Le Dev Tool lance ces tâches (`DeskJobs.devStart` : tâche confiée immédiatement).
+
+Pour les rangs suivants, `SalesCases` construit un dossier par session. Le panneau `sales_case` affiche la page envoyée par le serveur. Une mauvaise réponse donne un indice et conserve la page. La dernière réponse valide déclenche la récompense commune de `Tasks`. Le champ `deskApp` du catalogue relie la pastille, le guide et la vérification d’ouverture à la même application.
+
+| Rang | Tâche | Application | Travail à accomplir |
+| --- | --- | --- | --- |
+| 24 | Schedule Demonstrations | Mail | Réserver une heure de laboratoire et inviter la cliente en privé. |
+| 25 | Handle Refunds | Quotes | Identifier le retour admissible et créditer les articles hors frais de port. |
+| 26 | Review Sales Reports | Catalog | Identifier le produit le plus vendu et calculer les ventes nettes. |
+| 27 | Negotiate a Contract | Quotes | Convenir avec le baron d’un prix et d’un retrait compatibles avec ses contraintes. |
+| 28 | Sell Henchman Insurance | Catalog | Conseiller le chef d’équipe sur la couverture et chiffrer la prime du groupe. |
+| 29 | Manage VIP Villains | Mail | Réserver une salle discrète et confirmer l’accès sous le pseudonyme demandé. |
+| 30 | Close a Major Deal | Quotes | Confirmer le montant de la commande, l’acompte et le solde à la livraison. |

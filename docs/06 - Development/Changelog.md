@@ -4,6 +4,10 @@ type: historique
 
 # Changelog
 
+## Non publié — Sales, rangs 24 à 30
+
+- Sept tâches complètent le département sur le terminal personnel. Les clients y prennent rendez-vous, négocient leurs conditions et confirment leurs commandes. Voir [[Système de tâches]].
+
 ## Non publié — Bandeau de carrière et pauses des employés
 
 - Bandeau supérieur en deux rangées. Jour, heure, étoiles, progression vers la prochaine étoile et ouverture sont illustrés par des valeurs de maquette. Le rang, le titre et la jauge d’XP suivent le joueur. La jauge d’énergie du portefeuille n’affiche plus de nombre. Voir [[Interface et paramètres]].

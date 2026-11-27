@@ -4,6 +4,12 @@ type: journal
 
 # Devlog
 
+## 2026-11-27 — Sales, rangs 24 à 30
+
+- Ajout de sept dossiers dans les applications du [[FEAT-0010 - Bureau personnel]]. Chaque échange avance sur réponse valide du joueur. Les rangs, les applications et les objectifs figurent dans [[Système de tâches]].
+- Lune a compilé les cinq modules modifiés ou ajoutés. Les 700 dossiers générés ont abouti après vérification des montants, des réponses erronées et du rejet des étapes périmées. Un test de `DeskJobs` avec services simulés a vérifié les conditions d’ouverture, la clôture et le délai de réattribution. Build Rojo réussi.
+- Studio était indisponible pour cette intervention. Le rendu sur les différents écrans, les contrôles à la manette et le versement en Play restent à vérifier.
+
 ## 2026-11-26 — Bandeau de carrière et pauses des employés
 
 - Bandeau en bois et laiton sur deux rangées. Le jour, l’heure, les étoiles, la jauge jaune et l’ouverture sont des valeurs fixes de maquette. La carrière suit le rang, le titre et l’XP du joueur. Les segments remplacent le nombre dans la jauge d’énergie. Voir [[Interface et paramètres]] et [[FEAT-0012 - Énergie]].

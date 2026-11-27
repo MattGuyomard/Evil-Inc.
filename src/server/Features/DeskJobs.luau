@@ -14,6 +14,7 @@ local Services = script.Parent.Parent.Services
 local GestureRules = require(Services.GestureRules)
 local Guide = require(Services.Guide)
 local Notify = require(Services.Notify)
+local SalesCases = require(Services.SalesCases)
 local Tasks = require(Services.Tasks)
 local GameConfig = require(ReplicatedStorage.Shared.GameConfig)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
@@ -23,7 +24,7 @@ local WorkstationConfig = require(ReplicatedStorage.Shared.WorkstationConfig)
 local ATTRIBUTE = "DeskTask"
 local random = Random.new()
 
-type Job = { app: string, build: () -> ({ [string]: any }, (any, number) -> (boolean, any?)) }
+type Builder = () -> ({ [string]: any }, (any, number) -> (boolean, any?))
 
 -- Contenus des panneaux (le client affiche, le serveur connaît les réponses).
 local MAILS = {
@@ -39,60 +40,54 @@ local MAILS = {
 }
 local PRODUCTS = { "Death Ray (Mk II)", "Volcano Lair Kit", "Shark Tank (XL)", "Henchman Uniform", "Doomsday Clock" }
 
-local jobs: { [string]: Job } = {
-	["sales.sort_inbox"] = {
-		app = "mail",
-		build = function()
-			local pool = table.clone(MAILS)
-			for i = #pool, 2, -1 do
-				local j = random:NextInteger(1, i)
-				pool[i], pool[j] = pool[j], pool[i]
-			end
-			local mails, folders = {}, {}
-			for i = 1, 6 do
-				mails[i] = { from = pool[i].from, subject = pool[i].subject }
-				folders[i] = pool[i].folder
-			end
-			return { mails = mails }, GestureRules.inbox(folders)
-		end,
-	},
-	["sales.update_catalog"] = {
-		app = "catalog",
-		build = function()
-			local start, target, changes = {}, {}, {}
-			for i, name in PRODUCTS do
-				start[i] = random:NextInteger(5, 60) * 100
-				target[i] = start[i]
-			end
-			local rows = { 1, 2, 3, 4, 5 }
-			for i = #rows, 2, -1 do
-				local j = random:NextInteger(1, i)
-				rows[i], rows[j] = rows[j], rows[i]
-			end
-			for k = 1, 3 do
-				local row = rows[k]
-				local delta = random:NextInteger(1, 5) * 100 * (if random:NextNumber() < 0.5 then -1 else 1)
-				target[row] = math.max(100, start[row] + delta)
-				table.insert(changes, { row = row, from = start[row], to = target[row] })
-			end
-			return { products = PRODUCTS, prices = start, changes = changes }, GestureRules.catalog(start, target)
-		end,
-	},
-	["sales.sales_quote"] = {
-		app = "quotes",
-		build = function()
-			local lines, total = {}, 0
-			for _, name in { "Death Ray Battery", "Henchman Uniform", "Shark Food (crate)" } do
-				local qty, unit = random:NextInteger(1, 6), random:NextInteger(2, 30) * 10
-				table.insert(lines, { name = name, qty = qty, unit = unit })
-				total += qty * unit
-			end
-			local discount = ({ 0, 10, 20, 25 })[random:NextInteger(1, 4)]
-			local final = math.floor(total * (100 - discount) / 100 + 0.5)
-			return { lines = lines, discount = discount }, GestureRules.count(final)
-		end,
-	},
+local jobs: { [string]: Builder } = {
+	["sales.sort_inbox"] = function()
+		local pool = table.clone(MAILS)
+		for i = #pool, 2, -1 do
+			local j = random:NextInteger(1, i)
+			pool[i], pool[j] = pool[j], pool[i]
+		end
+		local mails, folders = {}, {}
+		for i = 1, 6 do
+			mails[i] = { from = pool[i].from, subject = pool[i].subject }
+			folders[i] = pool[i].folder
+		end
+		return { mails = mails }, GestureRules.inbox(folders)
+	end,
+	["sales.update_catalog"] = function()
+		local start, target, changes = {}, {}, {}
+		for i, name in PRODUCTS do
+			start[i] = random:NextInteger(5, 60) * 100
+			target[i] = start[i]
+		end
+		local rows = { 1, 2, 3, 4, 5 }
+		for i = #rows, 2, -1 do
+			local j = random:NextInteger(1, i)
+			rows[i], rows[j] = rows[j], rows[i]
+		end
+		for k = 1, 3 do
+			local row = rows[k]
+			local delta = random:NextInteger(1, 5) * 100 * (if random:NextNumber() < 0.5 then -1 else 1)
+			target[row] = math.max(100, start[row] + delta)
+			table.insert(changes, { row = row, from = start[row], to = target[row] })
+		end
+		return { products = PRODUCTS, prices = start, changes = changes }, GestureRules.catalog(start, target)
+	end,
+	["sales.sales_quote"] = function()
+		local lines, total = {}, 0
+		for _, name in { "Death Ray Battery", "Henchman Uniform", "Shark Food (crate)" } do
+			local qty, unit = random:NextInteger(1, 6), random:NextInteger(2, 30) * 10
+			table.insert(lines, { name = name, qty = qty, unit = unit })
+			total += qty * unit
+		end
+		local discount = ({ 0, 10, 20, 25 })[random:NextInteger(1, 4)]
+		local final = math.floor(total * (100 - discount) / 100 + 0.5)
+		return { lines = lines, discount = discount }, GestureRules.count(final)
+	end,
 }
+for taskId, build in SalesCases do
+	jobs[taskId] = build
+end
 
 local DeskJobs = {}
 local pending: { [Player]: string } = {}
@@ -122,9 +117,9 @@ local function setPending(player: Player, taskId: string?)
 	player:SetAttribute(ATTRIBUTE, taskId)
 	local screen = deskScreen(player)
 	if taskId and screen then
-		local definition = TaskCatalog.get(taskId)
-		local app = jobs[taskId].app
-		Notify.send(player, "info", `New task at your desk: {if definition then definition.name else "work"}.`)
+		local definition = assert(TaskCatalog.get(taskId))
+		local app = assert(definition.deskApp)
+		Notify.send(player, "info", `New task at your desk: {definition.name}.`)
 		Guide.show(player, screen, "Your desk", { taskId = taskId,
 			step = `Use your computer and open {string.upper(string.sub(app, 1, 1))}{string.sub(app, 2)}` })
 	elseif screen then
@@ -158,8 +153,8 @@ local function open(player: Player, app: unknown)
 		Notify.send(player, "info", "Nothing new in this app.")
 		return
 	end
-	local job = jobs[taskId]
-	if job.app ~= app then
+	local definition = TaskCatalog.get(taskId)
+	if not definition or definition.deskApp ~= app then
 		Notify.send(player, "info", "Nothing new in this app.")
 		return
 	end
@@ -175,7 +170,8 @@ local function open(player: Player, app: unknown)
 		Tasks.deny(player, taskId)
 		return
 	end
-	local payload, step = job.build()
+	local payload, step = jobs[taskId]()
+	payload.title = definition.name
 	payload.model = screen.Parent
 	payload.desk = true -- s'ouvre dans le terminal
 	Guide.clear(player, screen)
