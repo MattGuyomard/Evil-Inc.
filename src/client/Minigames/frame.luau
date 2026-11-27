@@ -1,167 +1,210 @@
 --!strict
--- Straighten a Crooked Frame, en panneau 2D façon Among Us.
--- Le tableau est de travers sur le mur ; un grand niveau à bulle est posé dessus.
--- Glisser à gauche/droite (ou ← →) pour le faire pivoter ; relâcher quand la
--- bulle est entre les repères. Le serveur vérifie l'angle (± 1,5°).
+-- Straighten a Crooked Frame, sur le vrai cadre (mode focus 3D de Controllers.Focus) :
+-- la caméra se place face au cadre, un niveau à bulle en laiton est posé dessus.
+-- Glisser à gauche/droite (souris ou doigt), ← → ou les boutons ◀ ▶ font pivoter
+-- le cadre (rotation locale) ; relâcher quand la bulle est entre les repères.
+-- Le serveur vérifie l'angle (± 1,5°) puis redresse le cadre pour tous.
 
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
 local Pointer = require(script.Parent.Pointer)
-local TaskPanel = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("TaskPanel")) :: any
+local Kit = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("Kit")) :: any
+
+local TOLERANCE = 1.5
+local DRAG_DEGREES_PER_PIXEL = 0.05
+local KEY_SPEED = 9
+local LIMIT = 25
 
 local Module = {}
-Module.mode = "panel"
 
-local W, H = 560, 560
-local TOLERANCE = 1.5
+local function part(parent: Instance, name: string, size: Vector3, cf: CFrame, color: Color3, material: Enum.Material,
+	extra: { [string]: any }?): Part
+	local p = Instance.new("Part")
+	p.Name = name
+	p.Size = size
+	p.CFrame = cf
+	p.Color = color
+	p.Material = material
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.CastShadow = false
+	if extra then
+		for key, value in extra do
+			(p :: any)[key] = value
+		end
+	end
+	p.Parent = parent
+	return p
+end
 
-local ART = {
-	Portrait = { canvas = Color3.fromRGB(70, 52, 44), accent = Color3.fromRGB(210, 170, 110), title = "THE FOUNDER" },
-	DominationPoster = { canvas = Color3.fromRGB(176, 42, 34), accent = Color3.fromRGB(30, 20, 20), title = "DOMINATION" },
-	HenchPoster = { canvas = Color3.fromRGB(40, 70, 110), accent = Color3.fromRGB(240, 220, 160), title = "WE'RE HIRING" },
-	SoulPoster = { canvas = Color3.fromRGB(60, 40, 80), accent = Color3.fromRGB(230, 120, 200), title = "YOUR SOUL" },
-}
+-- Demi-largeur et haut du cadre dans l'espace du pivot.
+local function extents(model: Model, frame: CFrame): (number, number)
+	local halfWidth, top = 0, 0
+	for _, descendant in model:GetDescendants() do
+		if descendant:IsA("BasePart") then
+			local size = descendant.Size / 2
+			for _, corner in { Vector3.new(1, 1, 1), Vector3.new(-1, 1, 1), Vector3.new(1, -1, 1), Vector3.new(1, 1, -1),
+				Vector3.new(-1, -1, 1), Vector3.new(-1, 1, -1), Vector3.new(1, -1, -1), Vector3.new(-1, -1, -1) } do
+				local relative = frame:PointToObjectSpace(descendant.CFrame:PointToWorldSpace(size * corner))
+				halfWidth = math.max(halfWidth, math.abs(relative.X))
+				top = math.max(top, relative.Y)
+			end
+		end
+	end
+	return halfWidth, top
+end
 
 function Module.start(ctx: any)
 	local model: Model = ctx.model
-	local caption = TaskPanel.zoneName(model) or "Frame"
-	local panel = TaskPanel.open({ width = W, height = H, caption = caption, screen = Color3.fromRGB(96, 58, 42) })
-	panel.onClose(ctx.close)
-	local content = panel.content
-	local tilt = if typeof(ctx.payload.angle) == "number" then ctx.payload.angle else 10
+	local received = model:GetPivot()
+	local tilt = if typeof(ctx.payload.angle) == "number" then ctx.payload.angle else 0
+	-- le cadre reçu est incliné de `tilt` autour de son axe Z (vers la pièce)
+	local straight = received * CFrame.Angles(0, 0, -math.rad(tilt))
+	local initial = math.max(math.abs(tilt), 1)
+	local halfWidth, top = extents(model, received)
 
-	-- mur lambrissé
-	local wall = TaskPanel.box(content, { pos = Vector2.new(W / 2, H / 2), size = Vector2.new(W, H), color = Color3.fromRGB(96, 58, 42), z = 1 })
-	TaskPanel.gradient(wall, Color3.fromRGB(112, 70, 50), Color3.fromRGB(76, 46, 32))
-	for x = 35, W, 70 do
-		local plank = TaskPanel.box(content, { pos = Vector2.new(x, H / 2), size = Vector2.new(3, H), color = Color3.fromRGB(64, 38, 28), z = 1 })
-		plank.Active = false
+	-- Niveau à bulle posé sur le haut du cadre (il tourne avec lui), côté pièce.
+	local level = Instance.new("Model")
+	level.Name = "SpiritLevel"
+	local length = math.clamp(halfWidth * 1.1, 2, 5)
+	local mountOffset = CFrame.new(0, top + 0.22, -0.25)
+	local brass = Color3.fromHex("B08A4E")
+	local bar = part(level, "Bar", Vector3.new(length, 0.4, 0.5), received * mountOffset, brass, Enum.Material.Metal)
+	local vialLength = length * 0.45
+	local vial = part(level, "Vial", Vector3.new(vialLength, 0.24, 0.12), received * mountOffset * CFrame.new(0, 0, -0.26),
+		Color3.fromHex("B6E3A0"), Enum.Material.SmoothPlastic, { Transparency = 0.15 })
+	local marks = {}
+	for _, x in { -0.18, 0.18 } do
+		table.insert(marks, { x = x, part = part(level, "Mark", Vector3.new(0.03, 0.28, 0.13),
+			received * mountOffset * CFrame.new(x, 0, -0.27), Color3.fromHex("1E1A18"), Enum.Material.SmoothPlastic) })
 	end
-	TaskPanel.circle(content, Vector2.new(W / 2, 150), 14, Color3.fromRGB(200, 200, 206), 3, 2) -- clou
+	local bubble = part(level, "Bubble", Vector3.new(0.2, 0.2, 0.2), received * mountOffset * CFrame.new(0, 0, -0.3),
+		Color3.new(1, 1, 1), Enum.Material.SmoothPlastic, { Shape = Enum.PartType.Ball })
+	level.Parent = workspace
 
-	-- tableau (pivote autour du clou)
-	local art = ART[model.Name] or ART.Portrait
-	local frame = TaskPanel.box(content, { pos = Vector2.new(W / 2, 320), size = Vector2.new(290, 330), color = Color3.fromRGB(176, 132, 64), stroke = 5, radius = 6, z = 5 })
-	TaskPanel.gradient(frame, Color3.fromRGB(214, 170, 90), Color3.fromRGB(150, 108, 50), 45)
-	local canvas = TaskPanel.box(frame, { pos = Vector2.new(145, 165), size = Vector2.new(236, 276), color = art.canvas, stroke = 3, z = 6 })
-	if model.Name == "Portrait" then
-		TaskPanel.circle(canvas, Vector2.new(118, 110), 90, Color3.fromRGB(226, 196, 160), 3, 7)
-		TaskPanel.box(canvas, { pos = Vector2.new(118, 230), size = Vector2.new(170, 110), color = Color3.fromRGB(30, 26, 30), stroke = 3, radius = 30, z = 7 })
-		TaskPanel.box(canvas, { pos = Vector2.new(118, 92), size = Vector2.new(70, 10), color = Color3.fromRGB(40, 30, 30), radius = -1, z = 8 })
-		TaskPanel.box(canvas, { pos = Vector2.new(118, 132), size = Vector2.new(46, 8), color = Color3.fromRGB(120, 40, 40), radius = -1, z = 8 })
-	else
-		for k = 0, 5 do
-			local h = 40 + ((k * 37) % 90)
-			TaskPanel.box(canvas, { pos = Vector2.new(20 + k * 39, 200), anchor = Vector2.new(0.5, 1), size = Vector2.new(34, h), color = art.accent, z = 7 })
-		end
-		TaskPanel.circle(canvas, Vector2.new(70, 70), 60, Color3.fromRGB(250, 220, 170), 0, 7)
-	end
-	TaskPanel.text(canvas, art.title, Vector2.new(118, 250), Vector2.new(220, 36), 24, Color3.fromRGB(250, 240, 220), 9)
-	-- ficelle du clou
-	local stringL = TaskPanel.line(content, Vector2.new(W / 2, 150), Vector2.new(W / 2 - 100, 170), 3, Color3.fromRGB(40, 30, 24), 0, 4)
-	local stringR = TaskPanel.line(content, Vector2.new(W / 2, 150), Vector2.new(W / 2 + 100, 170), 3, Color3.fromRGB(40, 30, 24), 0, 4)
-
-	-- niveau à bulle (fixé sur le cadre)
-	local level = TaskPanel.box(content, { pos = Vector2.new(W / 2, 140), size = Vector2.new(300, 46), color = Color3.fromRGB(240, 196, 60), stroke = 4, radius = 10, z = 20 })
-	local vial = TaskPanel.box(level, { pos = Vector2.new(150, 23), size = Vector2.new(170, 26), color = Color3.fromRGB(180, 230, 150), stroke = 3, radius = -1, z = 21 })
-	for _, x in { 70, 100 } do
-		TaskPanel.box(vial, { pos = Vector2.new(x, 13), size = Vector2.new(4, 30), color = Color3.fromRGB(20, 20, 20), z = 23 })
-	end
-	local bubble = TaskPanel.circle(vial, Vector2.new(85, 13), 22, Color3.fromRGB(250, 255, 245), 2, 22)
-	local hint = TaskPanel.text(content, "Drag left or right to straighten the frame", Vector2.new(W / 2, 40), Vector2.new(W - 40, 36), 24, nil, 50)
-
-	local function render()
-		local rotation = -tilt
-		frame.Rotation = rotation
-		local pivot = Vector2.new(W / 2, 150)
-		local function rotate(offset: Vector2): Vector2
-			local r = math.rad(rotation)
-			return pivot + Vector2.new(offset.X * math.cos(r) - offset.Y * math.sin(r), offset.X * math.sin(r) + offset.Y * math.cos(r))
-		end
-		frame.Position = UDim2.fromOffset(rotate(Vector2.new(0, 170)).X, rotate(Vector2.new(0, 170)).Y)
-		TaskPanel.setLine(stringL, pivot, rotate(Vector2.new(-110, 20)), 3)
-		TaskPanel.setLine(stringR, pivot, rotate(Vector2.new(110, 20)), 3)
-		level.Rotation = rotation
-		local top = rotate(Vector2.new(0, -6))
-		level.Position = UDim2.fromOffset(top.X, top.Y)
-		local offset = math.clamp(tilt / 12, -1, 1) * 70
-		bubble.Position = UDim2.fromOffset(85 + offset, 13)
-		local good = math.abs(tilt) <= TOLERANCE
-		vial.BackgroundColor3 = if good then Color3.fromRGB(120, 230, 110) else Color3.fromRGB(180, 230, 150)
-	end
-	render()
-
-	local dragging = false
-	local lastX = 0
-	local submitted = false
 	local lastTick = math.floor(tilt / 2)
-	local function changed()
+	local function render()
+		local pose = straight * CFrame.Angles(0, 0, math.rad(tilt))
+		model:PivotTo(pose)
+		local mount = pose * mountOffset
+		bar.CFrame = mount
+		vial.CFrame = mount * CFrame.new(0, 0, -0.26)
+		for _, mark in marks do
+			mark.part.CFrame = mount * CFrame.new(mark.x, 0, -0.27)
+		end
+		-- La bulle monte vers le côté le plus haut du niveau (tilt > 0 : sens
+		-- horaire à l'écran, le côté gauche monte).
+		local offset = math.clamp(tilt / 12, -1, 1) * (vialLength / 2 - 0.12)
+		bubble.CFrame = mount * CFrame.new(offset, 0, -0.3)
+		vial.Color = if math.abs(tilt) <= TOLERANCE then Color3.fromRGB(120, 230, 110) else Color3.fromHex("B6E3A0")
+		ctx.progress(math.clamp(1 - math.abs(tilt) / initial, 0, 1))
 		local mark = math.floor(tilt / 2)
 		if mark ~= lastTick then
 			lastTick = mark
 			ctx.sound("clockTick", 0.3, 1.4)
 		end
-		render()
 	end
+
+	local dragging = false
+	local lastX = 0
+	local releasedAt = 0
+	local submitted = false
 	local function trySubmit()
 		if not submitted and math.abs(tilt) <= TOLERANCE then
 			submitted = true
 			ctx.submit(tilt)
-			task.delay(0.9, function() submitted = false end)
+			-- si le serveur refuse (geste trop rapide), on peut réessayer
+			task.delay(1, function() submitted = false end)
 		end
 	end
-	local stop = Pointer.listen({
-		down = function(screen)
+
+	local stopListening = Pointer.listen({
+		down = function(position)
 			dragging = true
-			lastX = screen.X
+			lastX = position.X
 			ctx.sound("snap", 0.3, 0.8)
 		end,
-		move = function(screen)
+		move = function(position)
 			if dragging and not submitted then
-				tilt = math.clamp(tilt - (screen.X - lastX) * 0.06, -25, 25)
-				lastX = screen.X
-				changed()
+				tilt = math.clamp(tilt + (position.X - lastX) * DRAG_DEGREES_PER_PIXEL, -LIMIT, LIMIT)
+				lastX = position.X
+				render()
 			end
 		end,
 		up = function()
-			dragging = false
-			trySubmit()
+			if dragging then
+				dragging = false
+				releasedAt = os.clock()
+			end
 		end,
 	})
-	local releasedAt = 0
+
+	-- Boutons ◀ ▶ (tactile et souris) et flèches du clavier.
+	local direction = 0
+	local buttons: { GuiObject } = {}
+	for index, glyph in { "◀", "▶" } do
+		local sign = if index == 1 then -1 else 1
+		local button = Kit.button(ctx.gui, {
+			name = if index == 1 then "TurnLeft" else "TurnRight", color = Color3.fromRGB(70, 66, 60), text = glyph, textSize = 30,
+			size = UDim2.fromOffset(80, 80), anchor = Vector2.new(0.5, 0.5),
+			position = UDim2.fromScale(if index == 1 then 0.12 else 0.88, 0.45), sound = "silent",
+		})
+		button.MouseButton1Down:Connect(function() direction = sign end)
+		button.MouseButton1Up:Connect(function()
+			direction = 0
+			releasedAt = os.clock()
+		end)
+		button.MouseLeave:Connect(function()
+			if direction == sign then
+				direction = 0
+				releasedAt = os.clock()
+			end
+		end)
+		table.insert(buttons, button)
+	end
+
 	local step = RunService.RenderStepped:Connect(function(dt)
-		if submitted then
-			return
-		end
+		if submitted then return end
 		local keys = 0
 		if UserInputService:IsKeyDown(Enum.KeyCode.Left) then keys -= 1 end
 		if UserInputService:IsKeyDown(Enum.KeyCode.Right) then keys += 1 end
-		if keys ~= 0 then
-			tilt = math.clamp(tilt - keys * 9 * dt, -25, 25)
+		local turning = direction + keys
+		if turning ~= 0 then
+			tilt = math.clamp(tilt + turning * KEY_SPEED * dt, -LIMIT, LIMIT)
 			releasedAt = os.clock()
-			changed()
+			render()
 		elseif not dragging and releasedAt > 0 and os.clock() - releasedAt > 0.25 then
 			releasedAt = 0
 			trySubmit()
 		end
 	end)
 
+	ctx.hint("Drag left or right (or ◀ ▶) until the bubble sits between the marks")
+	render()
+
 	return {
-		finishDelay = 1.1,
+		finishDelay = 0.9,
 		confirm = function()
-			hint.Text = ""
 			tilt = 0
 			render()
 			ctx.sound("knot", 0.5, 1.2)
-			TweenService:Create(level, TweenInfo.new(0.25), { BackgroundColor3 = Color3.fromRGB(120, 230, 110) }):Play()
-			panel.stamp("DONE!")
+			TweenService:Create(vial, TweenInfo.new(0.25), { Color = Color3.fromRGB(120, 230, 110) }):Play()
 		end,
 		stop = function()
-			stop()
+			stopListening()
 			step:Disconnect()
-			panel.close()
+			level:Destroy()
+			for _, button in buttons do
+				button:Destroy()
+			end
+			-- abandon : le cadre reprend la position du serveur
+			if model.Parent and model:GetAttribute("Tilt") ~= 0 then
+				model:PivotTo(received)
+			end
 		end,
 	}
 end

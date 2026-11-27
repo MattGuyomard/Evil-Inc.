@@ -123,6 +123,7 @@ type: historique
 - HR (rangs 51 à 60) : 15 tâches dans la nouvelle application HR du terminal (recrutement, plannings, congés, salaires, grève des minions). Voir [[Système de tâches]].
 - Legal (rangs 41 à 50) : 15 tâches dans la nouvelle application Legal du terminal (tris, dossiers, feuilles de calcul, audit). Voir [[Système de tâches]].
 - Accounts (rangs 31 à 40) : 15 tâches dans la nouvelle application Ledger du terminal ; pénalité sur les mauvais choix des dossiers (Sales et Accounts). Voir [[Système de tâches]].
+- Tâches sur l'objet 3D (pilote) : Straighten a Crooked Frame et Erase the Plan se font sur le vrai cadre et le vrai tableau ; cadrage automatique et lampe locale du mode focus. Voir [[ADR-0009 - Tâches sur l'objet 3D ou en panneau]].
 - Terminal de bureau : applications Mail, Catalog et Quotes ; premières tâches Sales (rangs 21 à 23) faites au poste attribué, dans une fenêtre d'application à l'intérieur du terminal. Voir [[FEAT-0010 - Bureau personnel]].
 - Supplies rangs 13 à 20 : Pack an Order, Weigh Packages, Unload a Delivery, Count the Inventory, Deliver Classified Equipment, Prepare a Secret Shipment. Voir [[Système de tâches]].
 - Nouvelles tâches Supplies : Deliver Internal Files (rang 12) et Inspect Suspicious Packages (rang 15). Voir [[Système de tâches]].

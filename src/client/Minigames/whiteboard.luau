@@ -1,146 +1,189 @@
 --!strict
--- Erase the Plan, en panneau 2D façon Among Us : le tableau blanc de la salle de
--- réunion et son « Plan domination » au feutre. La brosse suit le pointeur ;
--- maintenir le clic efface. Même découpage que le serveur (SurfaceWipe.Board),
--- rejoué localement pour un affichage immédiat ; le serveur valide.
+-- Erase the Plan, sur le vrai tableau blanc de la salle de réunion (mode focus 3D
+-- de Controllers.Focus). Le « plan de domination » au feutre est recopié en
+-- cellules sur une SurfaceGui locale ; une brosse 3D suit le pointeur sur le
+-- tableau et maintenir le clic efface. Même découpage que le serveur
+-- (SurfaceWipe.Board), rejoué localement pour un affichage immédiat ; le
+-- serveur valide (GestureRules.whiteboard).
+--
+-- Repère envoyé au serveur : studs depuis le centre du tableau, X vers la droite
+-- du joueur, Y vers le haut (iy = 0 en bas). Le joueur regarde la face avant :
+-- sa droite est le −X de la surface.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local SurfaceWipe = require(ReplicatedStorage.Shared.SurfaceWipe)
 local Pointer = require(script.Parent.Pointer)
-local TaskPanel = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("TaskPanel")) :: any
 
 local Module = {}
-Module.mode = "panel"
+
+local function block(parent: Instance, name: string, size: Vector3, color: Color3, material: Enum.Material): Part
+	local p = Instance.new("Part")
+	p.Name = name
+	p.Size = size
+	p.Color = color
+	p.Material = material
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.CastShadow = false
+	p.Parent = parent
+	return p
+end
 
 function Module.start(ctx: any)
 	local size: Vector2 = ctx.payload.size
+	local surface: CFrame = ctx.payload.surface
 	local ink: SurfaceGui? = ctx.payload.ink
-	local source = ink and ink:FindFirstChildOfClass("TextLabel")
 	local layout = SurfaceWipe.Board
-	local W = 640
-	local S = (W - 60) / size.X
-	local boardH = size.Y * S
-	local H = math.floor(boardH + 150)
-	local C = Vector2.new(W / 2, 80 + boardH / 2)
-	local caption = TaskPanel.zoneName(ctx.model) or "Meeting"
-	local panel = TaskPanel.open({ width = W, height = H, caption = caption, screen = Color3.fromRGB(96, 58, 42) })
-	panel.onClose(ctx.close)
-	local content = panel.content
+	local camera: Camera = ctx.camera
 
-	local wall = TaskPanel.box(content, { pos = Vector2.new(W / 2, H / 2), size = Vector2.new(W, H), color = Color3.fromRGB(104, 34, 46), z = 1 })
-	TaskPanel.gradient(wall, Color3.fromRGB(120, 42, 56), Color3.fromRGB(88, 28, 40))
-	TaskPanel.box(content, { pos = C, size = Vector2.new(size.X * S + 20, boardH + 20), color = Color3.fromRGB(190, 194, 200), stroke = 4, radius = 8, z = 2 })
-	local board = TaskPanel.box(content, { pos = C, size = Vector2.new(size.X * S, boardH), color = Color3.fromRGB(250, 250, 248), stroke = 3, z = 3 })
-	TaskPanel.box(content, { pos = C + Vector2.new(0, boardH / 2 + 22), size = Vector2.new(size.X * S * 0.7, 14), color = Color3.fromRGB(170, 174, 180), stroke = 3, radius = 4, z = 4 })
-	for k, color in { Color3.fromRGB(40, 60, 160), Color3.fromRGB(200, 40, 40), Color3.fromRGB(30, 140, 60) } do
-		TaskPanel.box(content, { pos = C + Vector2.new(-120 + k * 50, boardH / 2 + 12), size = Vector2.new(40, 10), color = color, stroke = 2, radius = -1, z = 5 })
-	end
-
-	-- texte découpé en cellules (iy = 0 en bas, comme SurfaceWipe)
-	local cells: { Frame } = {}
-	local cw, ch = size.X * S / layout.columns, boardH / layout.rows
-	for ix = 0, layout.columns - 1 do
-		for iy = 0, layout.rows - 1 do
-			local top = layout.rows - iy - 1
-			local cell = Instance.new("Frame")
-			cell.BackgroundTransparency = 1
-			cell.ClipsDescendants = true
-			cell.Position = UDim2.fromOffset(ix * cw, top * ch)
-			cell.Size = UDim2.fromOffset(cw + 1, ch + 1)
-			cell.ZIndex = 4
-			cell.Parent = board
-			local text = Instance.new("TextLabel")
-			text.BackgroundTransparency = 1
-			text.Position = UDim2.fromOffset(-ix * cw, -top * ch)
-			text.Size = UDim2.fromOffset(size.X * S, boardH)
-			text.Text = if source then source.Text else "DOMINATION PLAN"
-			text.Font = if source then source.Font else Enum.Font.PermanentMarker
-			text.TextColor3 = if source then source.TextColor3 else Color3.fromRGB(40, 50, 130)
-			text.TextScaled = true
-			text.ZIndex = 5
-			text.Parent = cell
-			cells[ix * layout.rows + iy + 1] = cell
+	-- Copie locale du texte, découpée en cellules effaçables, à la place de l'original.
+	local copy: SurfaceGui? = nil
+	local cells: { [number]: TextLabel } = {}
+	local source = ink and ink:FindFirstChildOfClass("TextLabel")
+	if ink and source then
+		local gui = ink:Clone()
+		gui.Name = "PlanErasable"
+		for _, child in gui:GetChildren() do
+			child:Destroy()
 		end
+		for ix = 0, layout.columns - 1 do
+			for iy = 0, layout.rows - 1 do
+				local top = layout.rows - iy - 1
+				local cell = Instance.new("Frame")
+				cell.BackgroundTransparency = 1
+				cell.ClipsDescendants = true
+				cell.Position = UDim2.fromScale(ix / layout.columns, top / layout.rows)
+				cell.Size = UDim2.new(1 / layout.columns, 1, 1 / layout.rows, 1)
+				cell.Parent = gui
+				-- calque pleine taille décalé : chaque cellule montre sa part du texte
+				local canvas = Instance.new("Frame")
+				canvas.BackgroundTransparency = 1
+				canvas.Position = UDim2.fromScale(-ix, -top)
+				canvas.Size = UDim2.fromScale(layout.columns, layout.rows)
+				canvas.Parent = cell
+				local text = source:Clone()
+				text.Parent = canvas
+				cells[ix * layout.rows + iy + 1] = text
+			end
+		end
+		gui.Enabled = true
+		gui.Parent = ink.Parent
+		ink.Enabled = false
+		copy = gui
 	end
 
-	-- brosse effaceuse
-	local eraser = Instance.new("Frame")
-	eraser.BackgroundTransparency = 1
-	eraser.Size = UDim2.fromOffset(1, 1)
-	eraser.ZIndex = 30
-	eraser.Parent = content
-	local felt = TaskPanel.box(eraser, { pos = Vector2.new(0, 8), size = Vector2.new(layout.halfWidth * 2 * S, layout.halfHeight * 2 * S * 0.5), color = Color3.fromRGB(70, 70, 76), stroke = 3, radius = 6, z = 30 })
-	TaskPanel.box(eraser, { pos = Vector2.new(0, -12), size = Vector2.new(layout.halfWidth * 2 * S, layout.halfHeight * 2 * S * 0.6), color = Color3.fromRGB(40, 90, 180), stroke = 3, radius = 10, z = 31 })
-	local _ = felt
-	local hint = TaskPanel.text(content, "Erase the plan before the inspection!", Vector2.new(W / 2, 30), Vector2.new(W - 60, 34), 24, nil, 50)
-
-	local local_ = SurfaceWipe.new(size.X, size.Y, layout)
-	local pressed = false
-	local lastSound, lastTime = 0, os.clock()
-	local function toItem(px: Vector2): Vector2
-		return Vector2.new((px.X - C.X) / S, (C.Y - px.Y) / S)
-	end
-	local function erase(px: Vector2)
-		local p = toItem(px)
-		if math.abs(p.X) > size.X / 2 or math.abs(p.Y) > size.Y / 2 then
+	-- Brosse effaceuse : feutre gris et poignée bleue, à plat contre le tableau.
+	local brush = Instance.new("Model")
+	brush.Name = "PlanEraser"
+	local felt = block(brush, "Felt", Vector3.new(layout.halfWidth * 2, layout.halfHeight * 2, 0.18),
+		Color3.fromRGB(70, 70, 76), Enum.Material.Fabric)
+	local handle = block(brush, "Handle", Vector3.new(layout.halfWidth * 1.8, layout.halfHeight * 1.5, 0.35),
+		Color3.fromRGB(40, 90, 180), Enum.Material.SmoothPlastic)
+	brush.Parent = workspace
+	local function placeBrush(point: Vector3?, pressed: boolean)
+		if not point then
+			felt.Transparency, handle.Transparency = 1, 1
 			return
 		end
+		felt.Transparency, handle.Transparency = 0, 0
+		local wobble = if pressed then math.rad(math.sin(os.clock() * 20) * 3) else 0
+		local base = CFrame.new(point) * (surface - surface.Position) * CFrame.Angles(0, 0, wobble)
+		local lift = if pressed then 0.1 else 0.35
+		felt.CFrame = base * CFrame.new(0, 0, -lift)
+		handle.CFrame = base * CFrame.new(0, 0, -lift - 0.26)
+	end
+	placeBrush(nil, false)
+
+	local wipe = SurfaceWipe.new(size.X, size.Y, layout)
+	local confirmed = false
+	local pressed = false
+	local lastSound, lastTime = 0, os.clock()
+
+	-- Point du tableau sous le pointeur (repère du serveur), ou nil hors du tableau.
+	local function boardPoint(screen: Vector2): (Vector2?, Vector3?)
+		local hit = Pointer.onPlane(camera, screen, surface.Position, surface.LookVector)
+		if not hit then return nil, nil end
+		local relative = surface:PointToObjectSpace(hit)
+		local p = Vector2.new(-relative.X, relative.Y)
+		if math.abs(p.X) > size.X / 2 or math.abs(p.Y) > size.Y / 2 then
+			return nil, nil -- hors du tableau : brosse masquée
+		end
+		return p, hit
+	end
+
+	local function erase(p: Vector2)
 		ctx.input(p)
 		local now = os.clock()
-		local _, _, changed = local_(p, math.max(now - lastTime, 1 / 60))
+		local _, coverage, changed = wipe(p, math.max(now - lastTime, 1 / 60))
 		lastTime = now
 		for _, index in changed or {} do
-			local cell = cells[index]
-			if cell then
-				local text = cell:FindFirstChildOfClass("TextLabel")
-				if text then
-					TweenService:Create(text, TweenInfo.new(0.12), { TextTransparency = 1 }):Play()
-				end
+			local text = cells[index]
+			if text then
+				TweenService:Create(text, TweenInfo.new(0.12), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
 			end
+		end
+		if coverage then
+			ctx.progress(math.clamp(coverage / layout.goal, 0, 1))
 		end
 		if now - lastSound > 0.3 then
 			lastSound = now
 			ctx.sound("marker", 0.3, 1.3 + math.random() * 0.2, 0.4)
 		end
 	end
+
 	local stop = Pointer.listen({
 		down = function(screen)
 			pressed = true
-			local px = panel.toLocal(screen)
-			eraser.Position = UDim2.fromOffset(px.X, px.Y)
 			lastTime = os.clock()
-			erase(px)
+			local p, hit = boardPoint(screen)
+			placeBrush(hit, true)
+			if p then erase(p) end
 		end,
 		move = function(screen)
-			local px = panel.toLocal(screen)
-			eraser.Position = UDim2.fromOffset(px.X, px.Y)
-			eraser.Rotation = if pressed then math.sin(os.clock() * 20) * 3 else 0
+			local p, hit = boardPoint(screen)
+			placeBrush(hit, pressed)
 			if pressed then
-				erase(px)
+				if p then
+					erase(p)
+				else
+					-- sorti du tableau : le prochain passage repart d'un nouveau trait
+					ctx.input(false)
+					wipe(false, 0)
+				end
 			end
 		end,
 		up = function()
 			pressed = false
 			ctx.input(false)
-			local_(false, 0)
+			wipe(false, 0)
 		end,
 	})
 
+	ctx.hint("Hold and drag the eraser across the board")
+	ctx.progress(0)
+
 	return {
-		finishDelay = 1.1,
+		finishDelay = 1,
 		confirm = function()
-			hint.Text = ""
-			for _, cell in cells do
-				local text = cell:FindFirstChildOfClass("TextLabel")
-				if text then text.TextTransparency = 1 end
+			confirmed = true
+			for _, text in cells do
+				text.TextTransparency = 1
 			end
-			panel.stamp("DONE!")
+			ctx.sound("snap", 0.4, 1.1)
 		end,
 		stop = function()
 			stop()
-			panel.close()
+			brush:Destroy()
+			if copy then copy:Destroy() end
+			-- l'original reprend l'état du serveur : effacé si la tâche est validée,
+			-- sinon toujours au tableau
+			if ink and ink.Parent then
+				ink.Enabled = not confirmed
+			end
 		end,
 	}
 end

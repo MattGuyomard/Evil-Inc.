@@ -248,3 +248,10 @@ Application **Board** (B, doré) du terminal. Les tâches sont des données dans
 | 70 | Host the Board Meeting (dossier, 3 tours) |
 
 XP de 350 à 404, récompense de 58 à 67 E$ selon le rang.
+
+## Tâches sur l'objet 3D (27 novembre 2026)
+
+Selon [[ADR-0009 - Tâches sur l'objet 3D ou en panneau]], une partie des tâches repasse en mode focus 3D. `Controllers/Focus` cadre désormais l'objet d'après sa boîte englobante (bande libre ≈ 60 % de la hauteur d'écran, `FocusDistance` comme minimum) et allume une lampe locale pendant la tâche.
+
+- **Straighten a Crooked Frame** (`frame.luau`) : la caméra fait face au vrai cadre ; un niveau à bulle en laiton posé dessus tourne avec lui. Glisser à gauche/droite (0,05° par pixel), ← → ou boutons ◀ ▶ ; relâcher bulle entre les repères envoie l'angle (validation serveur ± 1,5°, 0,8 s minimum). Abandon : le cadre reprend la position du serveur.
+- **Erase the Plan** (`whiteboard.luau`) : la caméra fait face au tableau de la salle de réunion ; le texte est recopié en 16 × 6 cellules sur une SurfaceGui locale (l'original est masqué), une brosse 3D suit le pointeur sur le plan du tableau. Points envoyés en studs depuis le centre, X vers la droite du joueur (−X de la surface), Y vers le haut, comme le panneau (`GestureRules.whiteboard`).

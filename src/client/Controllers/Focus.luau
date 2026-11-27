@@ -262,14 +262,44 @@ function Module.start()
 		end
 
 		if not panelMode then
-			-- Caméra face à l'objet, à la distance définie par l'attribut FocusDistance.
+			-- Caméra face à l'objet (LookVector du pivot), à la distance FocusDistance au
+			-- minimum, reculée si besoin pour que l'objet tienne dans la bande libre de
+			-- l'écran (≈ 60 % de la hauteur, entre le bandeau du haut et la consigne).
 			local pivot = model:GetPivot()
 			local distance = model:GetAttribute("FocusDistance")
 			local lift = if typeof(payload.cameraLift) == "number" then payload.cameraLift else 0
-			local eye = pivot.Position + pivot.LookVector * (if typeof(distance) == "number" then distance else 7)
-				+ Vector3.yAxis * lift
-			local target = if typeof(payload.camera) == "CFrame" then payload.camera else CFrame.lookAt(eye, pivot.Position)
 			local focusFov = if typeof(payload.focusFov) == "number" then payload.focusFov else 50
+			local boxFrame, boxSize = model:GetBoundingBox()
+			local local_ = pivot:VectorToObjectSpace(boxFrame:VectorToWorldSpace(boxSize))
+			local halfW, halfH = math.abs(local_.X) / 2 + 0.6, math.abs(local_.Y) / 2 + 0.6
+			local tanHalf = math.tan(math.rad(focusFov) / 2)
+			local aspect = camera.ViewportSize.X / math.max(camera.ViewportSize.Y, 1)
+			local fit = math.max(halfH / (0.6 * tanHalf), halfW / (0.8 * tanHalf * aspect))
+			local center = pivot:PointToWorldSpace(Vector3.new(pivot:PointToObjectSpace(boxFrame.Position).X,
+				pivot:PointToObjectSpace(boxFrame.Position).Y, 0))
+			local eye = center + pivot.LookVector * math.max(if typeof(distance) == "number" then distance else 7, fit)
+				+ Vector3.yAxis * lift
+			local target = if typeof(payload.camera) == "CFrame" then payload.camera else CFrame.lookAt(eye, center)
+			-- lampe locale : l'objet reste lisible même dans un coin sombre de la carte
+			local lamp = Instance.new("Part")
+			lamp.Name = "FocusLamp"
+			lamp.Anchored, lamp.CanCollide, lamp.CanQuery, lamp.CanTouch = true, false, false, false
+			lamp.Transparency = 1
+			lamp.Size = Vector3.one * 0.2
+			lamp.CFrame = CFrame.new(target.Position:Lerp(center, 0.45))
+			local light = Instance.new("PointLight")
+			light.Range = math.clamp((target.Position - center).Magnitude * 1.6, 12, 40)
+			light.Brightness = 3
+			light.Color = Color3.fromRGB(255, 240, 220)
+			light.Shadows = false
+			light.Parent = lamp
+			lamp.Parent = workspace
+			task.spawn(function()
+				while active == newState do
+					task.wait(0.2)
+				end
+				lamp:Destroy()
+			end)
 			camera.CameraType = Enum.CameraType.Scriptable
 			TweenService:Create(camera, CAMERA_TWEEN, { CFrame = target, FieldOfView = focusFov }):Play()
 			-- Une téléportation ou le script de caméra par défaut peuvent reprendre la main :

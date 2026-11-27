@@ -440,3 +440,11 @@ Corrections :
 - Clients (`OfficeLife`) : arrivées seulement bureau ouvert, départ des clients présents à la fermeture.
 
 Tests Play (Studio MCP, PC) : jour 1 démarré à 7:55 AM, Normal Day, ouvert à 8:00, aucune pop-up ; horloge du labo relevée 7 fois sur 20 s, écart < 0,2 min (avant : sauts de plusieurs heures en quelques secondes) ; « Next day step » : fermeture à 5:00 PM, jour 2 à 7:00 avec pop-up ; JOIN ; vote avec 4 clics à 50 ms (Short, Long, 24h, Long) : carte Long surlignée et « 1 vote » sur Long ; à 7:30 le menu se ferme, Long Day appliqué ; jour 3 sans vote : Long Day conservé ; carte Normal Day : « normal » en couleur neutre ; clients : 5 présents à l'ouverture, 0 vingt secondes après la fermeture. Aucune erreur console nouvelle. Non testés : tactile et petits écrans (vote à 4 cartes, plus large), plusieurs joueurs.
+
+## 2026-11-27 — Pilote des tâches sur l'objet 3D
+
+Classement Facilities validé par le joueur (10 tâches objet 3D, 7 panneaux), consigné dans [[ADR-0009 - Tâches sur l'objet 3D ou en panneau]] ; référence : vidéo d'un autre jeu (images extraites et regardées, sans le son). Pilote : `frame.luau` (repris de la version 3D d'origine, textes en anglais, boutons Kit) et `whiteboard.luau` (nouveau, cellules effaçables sur SurfaceGui locale, brosse 3D). `Focus` : cadrage d'après la boîte englobante et lampe locale.
+
+Premier essai du cadre : cadre trop grand et niveau caché sous le bandeau du haut, coin sombre ; d'où le cadrage automatique et la lampe.
+
+Tests Play (Studio MCP, PC, fenêtre 975 × 603) : cadre SoulPoster incliné de 12°, glisser de 240 px vers la gauche, bulle centrée, barre pleine, relâché → validé (+16 XP, +E$2), caméra rendue, cadre droit ; Erase the Plan : tableau cadré et lisible, effacement en zigzag, barre de progression, validé (+13 XP, +E$2), tableau vide. Aucune erreur console nouvelle. Non testés : tactile (glisser au doigt, boutons ◀ ▶), petits écrans, abandon par Q au milieu du geste, brosse masquée hors du tableau (changée après le test).
