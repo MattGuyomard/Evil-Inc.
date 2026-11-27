@@ -3,6 +3,8 @@
 -- Les clics sur une interface (gameProcessed) sont ignorés.
 -- Les positions sont en coordonnées écran (hors barre du haut) : ScreenPointToRay.
 
+local GuiService = game:GetService("GuiService")
+local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
 
 export type Handlers = {
@@ -17,10 +19,30 @@ local function isPress(input: InputObject): boolean
 	return input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch
 end
 
+-- Un panneau ouvert en fenêtre dans le terminal de bureau (TaskPanel, AppWindow)
+-- est lui-même une interface : ses clics arrivent « traités ». On les accepte
+-- quand ils tombent dans une fenêtre d'application.
+local function overAppWindow(position: Vector2): boolean
+	local playerGui = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
+	if not playerGui then return false end
+	local inset = GuiService:GetGuiInset()
+	for _, point in { position, position + inset } do
+		for _, object in playerGui:GetGuiObjectsAtPosition(point.X, point.Y) do
+			if object.Name == "AppWindow" or object:FindFirstAncestor("AppWindow") then
+				return true
+			end
+		end
+	end
+	return false
+end
+
 -- Branche les gestionnaires ; retourne une fonction qui les débranche.
 function Pointer.listen(handlers: Handlers): () -> ()
 	local connections = {
 		UserInputService.InputBegan:Connect(function(input, processed)
+			if processed and isPress(input) then
+				processed = not overAppWindow(Vector2.new(input.Position.X, input.Position.Y))
+			end
 			if not processed and isPress(input) and handlers.down then
 				handlers.down(Vector2.new(input.Position.X, input.Position.Y))
 			end

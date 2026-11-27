@@ -377,3 +377,15 @@ Tests Play (Studio MCP, compte développeur, Dev Tool) : dossiers pris (outil, n
 Catalogue, règles `packOrder`, `weigh`, `count`, `secretShipment`, postes du Stockroom, moteur de transport `setupCarry`, panneaux `pack_order`, `weigh`, `count_inventory`, `secret_shipment`. Voir [[Système de tâches]].
 
 Tests Play (Studio MCP, compte développeur) : Weigh (refus à 0 kg, 25 kg scellé, +66 XP) ; Count (14 canettes, +80 XP) ; Pack (canard intrus renvoyé, 3 objets, scotch, +64 XP) ; Unload (3 voyages, +76 XP, après correction des prompts superposés) ; Classified (alarme en courant, puis livraison à pied, +90 XP) ; Secret Shipment (3 phases enchaînées, « SHIPPED! », passage au rang 13 sur le profil Studio). Aucune erreur console nouvelle. Non testés : apparition naturelle, abandon par la croix des transports, tactile, refus sous les rangs (compte développeur exempté).
+
+## 2026-11-26 — Applications du terminal et premières tâches Sales
+
+`DeskJobs` (attribution, remote `DeskTask`, vérifications serveur), `DeskApps` sur le terminal existant (une ligne ajoutée à `Workstation.luau`), règles `inbox` et `catalog`, panneaux `inbox`, `catalog`, `quote` (mode devis de `count_inventory`). Voir [[Système de tâches]] et [[FEAT-0010 - Bureau personnel]].
+
+Tests Play (Studio MCP, compte développeur, Dev Tool) : tâche confiée (notification, fiche « Sort the Inbox — Use your computer and open Mail »), terminal ouvert au poste, pastille sur Mail ; tri des 6 e-mails, +120 XP ; Catalog, 3 prix ajustés, publication, +125 XP ; Quotes, total 1 065 E$ (1 420 − 25 %) accepté, +130 XP. Aucune erreur console nouvelle. Non testés : attribution automatique (rang 21 requis, profil de test au rang 13), refus d'une mauvaise application ou hors du poste, mauvais classement ou mauvais prix, tactile.
+
+## 2026-11-27 — Tâches de bureau en fenêtre dans le terminal
+
+Les panneaux Mail, Catalog et Quotes s'ouvrent dans le terminal (`TaskPanel` mode fenêtre, `payload.desk`, `Workstation` reste ouvert). Bug trouvé au test : aucun glisser ni clic ne passait, car `Pointer` ignorait les entrées « traitées » et le terminal est une interface ; correction : clics acceptés dans une `AppWindow`. Voir [[Système de tâches]].
+
+Tests Play (Studio MCP, Dev Tool, PC) : Mail, 6 e-mails rangés dans la fenêtre, +120 XP, fenêtre refermée, bureau toujours ouvert, pastille effacée ; Catalog, 3 prix ajustés, publication, +125 XP ; Quotes, 2 325 E$ (3 100 − 25 %), +130 XP. Aucune erreur console nouvelle. Non testés : tactile et petits écrans en mode fenêtre, fermeture par la croix de la fenêtre.

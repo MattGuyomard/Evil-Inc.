@@ -159,9 +159,142 @@ function TaskPanel.zoneName(target: Instance?): string?
 	return if zone then ZONE_NAMES[zone.Name] or zone.Name else nil
 end
 
-export type OpenProps = { width: number, height: number, caption: string?, screen: Color3? }
+export type OpenProps = { width: number, height: number, caption: string?, screen: Color3?, window: boolean? }
+
+-- Fenêtre d'application dans le terminal de bureau (Workstation) : le panneau
+-- s'ouvre DANS l'écran du PC, avec une barre de titre et une petite croix.
+local function openWindow(props: OpenProps, desktop: GuiObject): Panel
+	local W, H = props.width, props.height
+	local BAR = 36
+	local holder = Instance.new("Frame")
+	holder.Name = "AppWindow"
+	holder.AnchorPoint = Vector2.new(0.5, 0.5)
+	holder.Position = UDim2.fromScale(0.55, 0.47)
+	holder.Size = UDim2.fromOffset(W + 8, H + BAR + 8)
+	holder.BackgroundColor3 = Color3.fromRGB(26, 34, 30)
+	holder.BorderSizePixel = 0
+	holder.ZIndex = 50
+	holder.Parent = desktop
+	corner(holder, UDim.new(0, 8))
+	stroke(holder, 3, Color3.fromRGB(150, 200, 160))
+	local scale = Instance.new("UIScale")
+	scale.Parent = holder
+	local function fit(): number
+		local area = desktop.AbsoluteSize
+		return math.clamp(math.min((area.X - 150) / (W + 8), (area.Y - 70) / (H + BAR + 8)), 0.3, 1.2)
+	end
+
+	-- barre de titre
+	local bar = TaskPanel.box(holder, { name = "TitleBar", pos = Vector2.new((W + 8) / 2, BAR / 2 + 2), size = Vector2.new(W + 4, BAR),
+		color = Color3.fromRGB(40, 110, 70), radius = 6, z = 51 })
+	TaskPanel.gradient(bar, Color3.fromRGB(60, 140, 90), Color3.fromRGB(30, 90, 56))
+	local title = TaskPanel.text(bar, props.caption or "Application", Vector2.new((W + 4) / 2, BAR / 2), Vector2.new(W - 80, BAR - 6), 20, nil, 52)
+	title.TextXAlignment = Enum.TextXAlignment.Left
+	title.Position = UDim2.fromOffset(14 + (W - 80) / 2, BAR / 2)
+	local close = Instance.new("TextButton")
+	close.Name = "Close"
+	close.Text = "×"
+	close.FontFace = TaskPanel.FONT
+	close.TextSize = 28
+	close.TextColor3 = Color3.new(1, 1, 1)
+	close.AutoButtonColor = true
+	close.AnchorPoint = Vector2.new(0.5, 0.5)
+	close.Position = UDim2.fromOffset(W - 14, BAR / 2)
+	close.Size = UDim2.fromOffset(30, 26)
+	close.BackgroundColor3 = Color3.fromRGB(200, 50, 40)
+	close.ZIndex = 53
+	close.Parent = bar
+	corner(close, UDim.new(0, 6))
+	stroke(close, 2)
+
+	local content = Instance.new("CanvasGroup")
+	content.Name = "Screen"
+	content.Position = UDim2.fromOffset(4, BAR + 4)
+	content.Size = UDim2.fromOffset(W, H)
+	content.BackgroundColor3 = props.screen or Color3.fromRGB(34, 36, 44)
+	content.BorderSizePixel = 0
+	content.ZIndex = 51
+	content.Parent = holder
+	corner(content, UDim.new(0, 6))
+
+	local target = fit()
+	scale.Scale = target * 0.7
+	TweenService:Create(scale, TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = target }):Play()
+	Assets.play("toggle", nil, 0.4, 1.2)
+	local resize = desktop:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+		scale.Scale = fit()
+	end)
+
+	local closeCallbacks: { () -> () } = {}
+	close.Activated:Connect(function()
+		Assets.play("snap", nil, 0.5)
+		for _, callback in closeCallbacks do
+			task.spawn(callback)
+		end
+	end)
+	local closing = false
+	local base = holder.Position
+	return {
+		gui = (holder:FindFirstAncestorOfClass("ScreenGui") :: ScreenGui),
+		holder = holder,
+		content = content,
+		width = W,
+		height = H,
+		toLocal = function(point)
+			local factor = content.AbsoluteSize.X / W
+			if factor <= 0 then return Vector2.zero end
+			return (point - content.AbsolutePosition) / factor
+		end,
+		toScreen = function(point)
+			return content.AbsolutePosition + point * (content.AbsoluteSize.X / W)
+		end,
+		stamp = function(text, color, sound)
+			local label = TaskPanel.text(content, text, Vector2.new(W / 2, H / 2), Vector2.new(W, 110), 60, color or Color3.fromRGB(110, 236, 120), 90)
+			label.Rotation = -8
+			local s = Instance.new("UIScale")
+			s.Scale = 2.2
+			s.Parent = label
+			TweenService:Create(s, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+			Assets.play(sound or "taskDone", nil, 0.6)
+		end,
+		flash = function(color)
+			local f = TaskPanel.box(content, { pos = Vector2.new(W / 2, H / 2), size = Vector2.new(W, H), color = color or Color3.new(1, 1, 1), transparency = 0.3, z = 70 })
+			TweenService:Create(f, TweenInfo.new(0.35), { BackgroundTransparency = 1 }):Play()
+			task.delay(0.4, function() f:Destroy() end)
+		end,
+		shake = function(strength)
+			local amount = strength or 6
+			task.spawn(function()
+				for _ = 1, 6 do
+					holder.Position = base + UDim2.fromOffset(math.random(-amount, amount), math.random(-amount, amount))
+					task.wait(0.03)
+				end
+				holder.Position = base
+			end)
+		end,
+		onClose = function(callback)
+			table.insert(closeCallbacks, callback)
+		end,
+		close = function()
+			if closing then return end
+			closing = true
+			resize:Disconnect()
+			Assets.play("panelClose", nil, 0.3)
+			TweenService:Create(scale, TweenInfo.new(0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Scale = 0.6 }):Play()
+			task.delay(0.16, function() holder:Destroy() end)
+		end,
+	}
+end
 
 function TaskPanel.open(props: OpenProps): Panel
+	if props.window then
+		local desk = player:WaitForChild("PlayerGui"):FindFirstChild("WorkstationDesktop")
+		local monitor = desk and desk:FindFirstChild("Monitor")
+		local desktop = monitor and monitor:FindFirstChild("Desktop")
+		if desk and desk:IsA("ScreenGui") and desk.Enabled and desktop and desktop:IsA("GuiObject") then
+			return openWindow(props, desktop)
+		end
+	end
 	local W, H = props.width, props.height
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "TaskPanel"

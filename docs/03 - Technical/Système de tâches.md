@@ -142,3 +142,15 @@ Dans `Features/OfficeJobs.luau`. Les quatre postes à panneau sont devant les 4 
 | 20 | `supplies.secret_shipment` | `secret_shipment.luau` enchaîne `pack_order`, `weigh` puis `count_inventory` en mode code (mémo TOP SECRET), « SHIPPED! » | `GestureRules.secretShipment` (champ `phase`) |
 
 Correction pendant les tests : des prompts se superposaient (dépôt du déchargement devant les postes à panneau, mallette près de la palette d'Evil Cola) ; le dépôt est maintenant sur le côté de l'étagère et la mallette au Mailroom.
+
+## Tâches de bureau — Sales, rangs 21 à 23 (26 novembre 2026)
+
+`Features/DeskJobs.luau` : toutes les ~10 s, un joueur sans tâche de bureau et de rang suffisant reçoit une tâche Sales tirée au hasard (attribut `DeskTask`, notification, chemin guidé « Your desk » jusqu'à l'écran de son poste). Sur le terminal (FEAT-0010), `DeskApps` affiche une pastille sur l'application concernée ; le clic envoie `DeskTask` (remote, 0,5 s minimum entre deux demandes). Le serveur vérifie la tâche en attente, la bonne application, la présence à moins de 11 studs de son propre écran et le rang, puis ouvre le panneau (`Tasks.openGesture`, clé `desk:<UserId>`). Réussite : tâche effacée, suivante 45 à 90 s plus tard. Mode fenêtre : le serveur marque la charge utile `desk = true` ; `Workstation` ne se ferme plus pour ces tâches, et `TaskPanel.open({ window = true })` monte le panneau dans le bureau du terminal (`AppWindow` : barre de titre, croix, mise à l'échelle sur la zone du bureau). Sans terminal ouvert, le panneau classique s'affiche. `Pointer` accepte les clics « traités » qui tombent dans une `AppWindow` (le terminal est une interface : ses clics étaient ignorés).
+
+| Rang | Tâche | Application / panneau | Règle |
+| --- | --- | --- | --- |
+| 21 | `sales.sort_inbox` | Mail, `inbox.luau` : 6 e-mails de super-vilains à glisser dans Clients, Spam ou Threats & Complaints | `GestureRules.inbox` |
+| 22 | `sales.update_catalog` | Catalog, `catalog.luau` : 5 produits, mémo de 3 changements, − / + par 100 E$, PUBLISH | `GestureRules.catalog` |
+| 23 | `sales.sales_quote` | Quotes, `quote.luau` (= `count_inventory` en mode devis) : quantités × prix, remise, total arrondi au clavier | `GestureRules.count` |
+
+Le Dev Tool lance ces tâches (`DeskJobs.devStart` : tâche confiée immédiatement).

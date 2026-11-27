@@ -88,6 +88,9 @@ function Workstation.start()
 		position = UDim2.new(1, -10, 0.5, 0), size = UDim2.fromOffset(106, 43),
 	})
 
+	-- applications de bureau (tâches Sales)
+	require(script.Parent.Parent.UI.DeskApps).mount(desktop)
+
 	local function layout()
 		local size = gui.AbsoluteSize
 		local portrait = size.X < size.Y * 1.1
@@ -131,8 +134,10 @@ function Workstation.start()
 	logOff.Activated:Connect(close)
 	dim.Activated:Connect(close)
 	player.CharacterRemoving:Connect(close)
-	Remotes.event("TaskPrompt").OnClientEvent:Connect(function(action)
-		if action == "open" then close() end
+	Remotes.event("TaskPrompt").OnClientEvent:Connect(function(action, _key, _gesture, _taskId, payload)
+		-- une tâche de bureau s'ouvre dans le terminal (fenêtre d'application)
+		local desk = typeof(payload) == "table" and payload.desk == true
+		if action == "open" and not desk then close() end
 	end)
 
 	local function refreshPrompt()

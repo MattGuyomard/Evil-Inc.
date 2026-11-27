@@ -385,6 +385,43 @@ function Rules.secretShipment(shown: { number }, wanted: { number }, weight: num
 	end
 end
 
+-- Sort the Inbox : "file:I:F" range l'e-mail I dans le dossier F ; mauvais
+-- dossier refusé. Tous rangés : validé.
+function Rules.inbox(folders: { number })
+	local left = #folders
+	local filed: { [number]: boolean } = {}
+	return function(input: any, _: number): (boolean, any?)
+		if typeof(input) ~= "string" then return false end
+		local i, f = string.match(input, "^file:(%d+):(%d+)$")
+		local mail, folder = tonumber(i), tonumber(f)
+		if not mail or not folder or not folders[mail] or filed[mail] then return false end
+		if folders[mail] ~= folder then return false, { wrong = mail } end
+		filed[mail] = true
+		left -= 1
+		return left == 0, { filed = mail, left = left }
+	end
+end
+
+-- Update the Product Catalog : "adj:R:+" / "adj:R:-" (pas de 100), "publish".
+-- Les prix doivent égaler les cibles du mémo.
+function Rules.catalog(start: { number }, target: { number })
+	local prices = table.clone(start)
+	return function(input: any, _: number): (boolean, any?)
+		if typeof(input) ~= "string" then return false end
+		if input == "publish" then
+			for i, price in prices do
+				if price ~= target[i] then return false, { wrong = i, prices = table.clone(prices) } end
+			end
+			return true, { prices = table.clone(prices) }
+		end
+		local r, sign = string.match(input, "^adj:(%d+):([%+%-])$")
+		local row = tonumber(r)
+		if not row or not prices[row] then return false end
+		prices[row] = math.clamp(prices[row] + (if sign == "+" then 100 else -100), 0, 99900)
+		return false, { prices = table.clone(prices) }
+	end
+end
+
 -- Dépoussiérage en panneau 2D : écran (10 × 8 cellules) et clavier (10 × 3),
 -- coordonnées du panneau (unités, origine au centre, Y vers le haut).
 Rules.DustLayout = table.freeze({

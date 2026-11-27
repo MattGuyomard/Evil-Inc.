@@ -22,6 +22,8 @@ local declarations: { [string]: "RemoteEvent" | "RemoteFunction" | "UnreliableRe
 	TaskGuide = "RemoteEvent",
 	-- Le joueur ferme la fiche de guidage (client → serveur) : abandon de l'étape.
 	TaskGuideCancel = "RemoteEvent",
+	-- Application du terminal de bureau ouverte par le joueur (client → serveur).
+	DeskTask = "RemoteEvent",
 	-- Notifications au joueur (gains, promotion, refus).
 	Notify = "RemoteEvent",
 	-- Proposition de promotion vers un nouveau département.

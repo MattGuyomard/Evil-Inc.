@@ -40,6 +40,10 @@ local function starterFor(taskId: string): any
 	if taskId == "facilities.empty_trash" then
 		return feature("TrashRoute")
 	end
+	local deskJobs = feature("DeskJobs")
+	if deskJobs and deskJobs.handles(taskId) then
+		return deskJobs
+	end
 	local officeJobs = feature("OfficeJobs")
 	if officeJobs and officeJobs.handles(taskId) then
 		return officeJobs

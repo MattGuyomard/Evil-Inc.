@@ -18,8 +18,9 @@ local PAD = Vector2.new(530, 300)
 
 function Module.start(ctx: any)
 	local codeMode = typeof(ctx.payload.code) == "number"
+	local quoteMode = typeof(ctx.payload.lines) == "table"
 	local caption = ctx.caption or TaskPanel.zoneName(ctx.model) or "Stockroom"
-	local panel = TaskPanel.open({ width = W, height = H, caption = caption, screen = Color3.fromRGB(60, 50, 40) })
+	local panel = TaskPanel.open({ width = W, height = H, caption = caption, screen = Color3.fromRGB(60, 50, 40), window = ctx.payload.desk == true })
 	panel.onClose(ctx.close)
 	local content = panel.content
 
@@ -33,6 +34,20 @@ function Module.start(ctx: any)
 		TaskPanel.text(memo, "Shipment code:", Vector2.new(150, 90), Vector2.new(260, 30), 20, Color3.fromRGB(40, 30, 20), 4).TextStrokeTransparency = 1
 		TaskPanel.text(memo, tostring(ctx.payload.code), Vector2.new(150, 140), Vector2.new(260, 60), 48, Color3.fromRGB(30, 30, 60), 4).TextStrokeTransparency = 1
 		TaskPanel.text(memo, "Burn after reading.", Vector2.new(150, 190), Vector2.new(260, 24), 14, Color3.fromRGB(90, 80, 70), 4).TextStrokeTransparency = 1
+	elseif quoteMode then
+		-- devis (Prepare a Sales Quote) : lignes quantité × prix, remise, total à taper
+		local sheet = TaskPanel.box(content, { pos = Vector2.new(225, 280), size = Vector2.new(390, 330), color = Color3.fromRGB(250, 246, 232), stroke = 3, z = 3 })
+		TaskPanel.text(sheet, "SALES QUOTE", Vector2.new(195, 28), Vector2.new(360, 30), 24, Color3.fromRGB(30, 60, 120), 4).TextStrokeTransparency = 1
+		for k, line in ctx.payload.lines do
+			local text = TaskPanel.text(sheet, `{line.qty} × {line.name}   @ E${line.unit}`, Vector2.new(195, 40 + k * 48),
+				Vector2.new(360, 34), 17, Color3.fromRGB(40, 30, 20), 4)
+			text.TextXAlignment = Enum.TextXAlignment.Left
+			text.TextStrokeTransparency = 1
+		end
+		local discount = TaskPanel.text(sheet, `Loyal villain discount: {ctx.payload.discount}%`, Vector2.new(195, 232), Vector2.new(360, 30), 18,
+			Color3.fromRGB(180, 30, 30), 4)
+		discount.TextStrokeTransparency = 1
+		TaskPanel.text(sheet, "TOTAL (rounded): E$ ____", Vector2.new(195, 285), Vector2.new(360, 30), 20, Color3.fromRGB(40, 30, 20), 4).TextStrokeTransparency = 1
 	else
 		-- étagère en désordre : canettes (à compter) et tasses (leurres)
 		for row = 0, 2 do
@@ -78,7 +93,8 @@ function Module.start(ctx: any)
 		TaskPanel.text(key, name, Vector2.new(25, 22), Vector2.new(46, 40), 22, nil, 5)
 		keys[name] = key
 	end
-	local hint = TaskPanel.text(content, if codeMode then "Label the crate: type the shipment code" else "How many cans are on the shelf?",
+	local hint = TaskPanel.text(content, if codeMode then "Label the crate: type the shipment code"
+		elseif quoteMode then "Work out the total after discount and enter it" else "How many cans are on the shelf?",
 		Vector2.new(W / 2, 40), Vector2.new(W - 40, 30), 22, nil, 50)
 
 	local typed = ""
@@ -135,7 +151,7 @@ function Module.start(ctx: any)
 		readout.TextColor3 = Color3.fromRGB(120, 255, 140)
 		ctx.sound("toggle", 0.5, 1)
 		TweenService:Create(display, TweenInfo.new(0.2), { BackgroundColor3 = Color3.fromRGB(20, 60, 30) }):Play()
-		panel.stamp(if ctx.payload.final then "SHIPPED!" elseif codeMode then "LABELED!" else "COUNTED!")
+		panel.stamp(if ctx.payload.final then "SHIPPED!" elseif codeMode then "LABELED!" elseif quoteMode then "QUOTE SENT!" else "COUNTED!")
 	end
 	function result.stop()
 		stop()
