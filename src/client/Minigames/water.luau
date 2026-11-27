@@ -198,6 +198,11 @@ function Module.start(ctx: any)
 		end,
 		confirm = function()
 			confirmed = true
+			-- toutes les zones cochées, même si le dernier instantané n'est pas arrivé
+			for _, zone in zones do
+				zone.moisture = zone.target + 0.05
+			end
+			paint()
 			grow(1)
 			ctx.progress(1)
 			if pourSound then pourSound:Stop() end

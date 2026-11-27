@@ -285,3 +285,11 @@ Outils (arrosoir, éponge, raclette…) : `Minigames/Util.tools` (boutons à dro
 - Tubes fluorescents : tirer l'ancien tube vers le bas, pousser le neuf vers le haut, tourner la molette ; flèches animées.
 - Coupure de courant : toutes les 15 à 25 minutes au lieu de 5 à 10, en attendant le système d'événements.
 - Mode focus : le chemin du guide est masqué pendant une tâche 3D ; le sol et le support de l'objet ne deviennent plus translucides (sol rose).
+
+### Corbeille et plantes, second passage (27 novembre 2026)
+
+- Sac « hors de la poubelle » : le repli d'origine (`BagFold`) était un disque plein Ø 1,9 posé sur le bord, lu comme un couvercle. `TrashRoute` le masque, pose 18 pans fins en liseré autour du bord (`BagLip`) et descend le sac (haut 0,3 stud sous le bord). Second défaut : `Focus` arrête le mini-jeu dès l'étape validée ; l'animation d'envol du sac finissait après la remise en place. Elle est annulée dans `stop`.
+- Anses : une seule cible entre les deux, anse fantôme qui montre le geste en boucle, plastique tendu entre le bord et l'anse tenue.
+- Nœud : cible du serveur à 1,6 (au lieu de 2,96), plafond client à +0,9, sac soulevé à moitié du tirage.
+- Sac neuf : disque central fixe, un pan par coin qui ne s'étire que vers le coin tiré, prises rondes.
+- Plantes : toutes les zones cochées à la réussite (même correction que l'expresso et le générateur).

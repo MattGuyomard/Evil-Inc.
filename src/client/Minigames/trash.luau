@@ -152,7 +152,12 @@ function Module.start(ctx: any)
 			if #parts == 0 then
 				local cf = world(item.start)
 				if install then
-					table.insert(parts, Util.part(root, "Corner", Vector3.new(0.22, 0.22, 0.06), cf, YELLOW, Enum.Material.SmoothPlastic))
+					-- prise ronde au bout d'un pan du sac (le pan est dessiné dans render)
+					table.insert(parts, Util.cylinder(root, "Corner", 0.05, 0.3, cf, BAG, Enum.Material.Plastic))
+					table.insert(parts, Util.cylinder(root, "CornerGrip", 0.06, 0.14, cf, YELLOW, Enum.Material.SmoothPlastic))
+					-- axe du cylindre (X de la pièce) le long de la normale du plan (Z)
+					table.insert(offsets, CFrame.Angles(0, math.rad(-90), 0))
+					table.insert(offsets, CFrame.new(0, 0, -0.03) * CFrame.Angles(0, math.rad(-90), 0))
 				elseif index == 1 then
 					table.insert(parts, Util.ball(root, "Paper", 0.3, cf, Color3.fromRGB(236, 232, 220), Enum.Material.SmoothPlastic))
 				elseif index == 2 then
@@ -168,7 +173,15 @@ function Module.start(ctx: any)
 					table.insert(offsets, CFrame.identity)
 				end
 			end
-			marker(item.target, math.min(item.radius, 0.36))
+			if not install and index == 2 then
+				if i == 1 then
+					local middle = Vector2.zero
+					for _, other in items do middle += other.target / #items end
+					marker(middle, 0.3)
+				end
+			else
+				marker(item.target, math.min(item.radius, 0.36))
+			end
 			local piece: Piece = { parts = parts, offsets = offsets, item = item, index = i, pos = item.start, done = false, pending = false }
 			place(piece)
 			table.insert(pieces, piece)
@@ -176,36 +189,70 @@ function Module.start(ctx: any)
 	end
 
 	-- installation : sac propre tendu entre les coins
+	-- disque central fixe et un pan par coin, qui ne s'étire que du côté tiré
 	local sheet: BasePart? = nil
+	local flaps: { BasePart } = {}
 	if install then
-		sheet = Util.part(root, "CleanBag", Vector3.new(0.6, 0.6, 0.02), world(Vector2.zero, -0.01), BAG, Enum.Material.Plastic,
-			{ Transparency = 0.15 })
+		sheet = Util.cylinder(root, "CleanBag", 0.02, 0.62, world(Vector2.zero, -0.01) * CFrame.Angles(math.rad(90), 0, 0),
+			BAG, Enum.Material.Plastic)
+		for k = 1, 4 do
+			flaps[k] = Util.part(root, "BagFlap", Vector3.new(0.3, 0.42, 0.02), world(Vector2.zero, -0.012), BAG, Enum.Material.Plastic)
+		end
 	end
+	-- anses : le plastique du sac reste tendu entre le bord et l'anse tenue
+	local ropes: { BasePart } = {}
+	for k = 1, 2 do
+		ropes[k] = Util.part(root, "BagStrap", Vector3.new(0.05, 0.05, 0.05), world(Vector2.zero), Color3.fromRGB(50, 50, 56),
+			Enum.Material.Plastic, { Transparency = 1 })
+	end
+	-- anse fantôme : montre le geste attendu (départ → cible, en boucle)
+	local ghost = Util.part(root, "GhostHandle", Vector3.new(0.22, 0.3, 0.08), world(Vector2.zero), YELLOW, Enum.Material.SmoothPlastic,
+		{ Transparency = 1 })
 	-- sac en place : on le soulève à l'étape du nœud
 	local bags: { BasePart } = {}
-	for _, name in { "Bag", "BagFold" } do
-		local bag = model:FindFirstChild(name)
-		if bag and bag:IsA("BasePart") then
-			table.insert(bags, bag)
-			moved[bag] = bag.CFrame
+	for _, child in model:GetChildren() do
+		if child:IsA("BasePart") and (child.Name == "Bag" or child.Name == "BagLip") then
+			table.insert(bags, child)
+			moved[child] = child.CFrame
 		end
 	end
 
+	local stopped = false
 	local function render()
+		if stopped then return end
 		for _, piece in pieces do
 			place(piece)
 		end
 		if sheet then
-			local extent = 0.29
-			for _, piece in pieces do
-				extent = math.max(extent, math.min(math.abs(piece.pos.X), math.abs(piece.pos.Y)))
+			for k, piece in pieces do
+				local flap = flaps[k]
+				if flap then
+					local length = piece.pos.Magnitude
+					local angle = math.atan2(piece.pos.Y, piece.pos.X)
+					flap.Size = Vector3.new(math.max(0.05, length), 0.36 + length * 0.25, 0.02)
+					flap.CFrame = world(piece.pos / 2, -0.012) * CFrame.Angles(0, 0, angle)
+				end
 			end
-			sheet.Size = Vector3.new(extent * 2, extent * 2, 0.02)
+		end
+		if not install and phase == 2 then
+			for k, piece in pieces do
+				local rope = ropes[k]
+				if rope then
+					local anchor = world(Vector2.new(if piece.item.start.X < 0 then -0.88 else 0.88, 0.05)).Position
+					local tip = world(piece.pos).Position
+					local length = (tip - anchor).Magnitude
+					rope.Transparency = if piece.done then 1 else 0
+					rope.Size = Vector3.new(0.06, 0.06, math.max(0.05, length))
+					rope.CFrame = CFrame.lookAt((anchor + tip) / 2, tip)
+				end
+			end
+		else
+			for _, rope in ropes do rope.Transparency = 1 end
 		end
 		if not install and phase == 3 and pieces[1] then
 			local lift = math.max(0, pieces[1].pos.Y - pieces[1].item.start.Y)
 			for _, bag in bags do
-				bag.CFrame = (moved[bag] :: CFrame) + frame.UpVector * lift * 0.35
+				bag.CFrame = (moved[bag] :: CFrame) + frame.UpVector * lift * 0.5
 			end
 		end
 	end
@@ -246,7 +293,7 @@ function Module.start(ctx: any)
 			if held then
 				if not install and phase == 3 then
 					-- le nœud ne monte pas plus haut que nécessaire
-					p = Vector2.new(p.X, math.min(p.Y, held.item.start.Y + 1.6))
+					p = Vector2.new(p.X, math.min(p.Y, held.item.start.Y + 0.9))
 				end
 				held.pos = p
 				render()
@@ -267,6 +314,24 @@ function Module.start(ctx: any)
 			ctx.input({ action = "up", point = p })
 		end,
 	})
+	-- anse fantôme : glisse en boucle d'une anse libre vers la cible
+	local ghostLoop = game:GetService("RunService").RenderStepped:Connect(function()
+		local target: Piece? = nil
+		if not install and phase == 2 and not held then
+			for _, piece in pieces do
+				if not piece.done and not piece.pending then target = piece break end
+			end
+		end
+		if not target then
+			ghost.Transparency = 1
+			return
+		end
+		local t = (os.clock() * 0.8) % 1.3
+		local a = math.clamp(t, 0, 1)
+		local p = target.item.start:Lerp(target.item.target, Util.ease(a))
+		ghost.CFrame = world(p, -0.2)
+		ghost.Transparency = if t > 1 then 1 else 0.45 + a * 0.4
+	end)
 	-- cadrage plus serré que la caméra du serveur (corbeille et nœud tiré vers le haut)
 	if ctx.reframe then
 		if install then
@@ -277,7 +342,9 @@ function Module.start(ctx: any)
 		end
 	end
 	setPhase(1)
+	render()
 	local confirmed = false
+	local bagTweens: { Tween } = {}
 
 	return {
 		finishDelay = 0.9,
@@ -314,12 +381,18 @@ function Module.start(ctx: any)
 			ctx.sound(if install then "snap" else "bagFlutter", 0.6, 1.2, 0.8)
 			if not install then
 				for _, bag in bags do
-					Util.tween(bag, 0.3, { CFrame = (moved[bag] :: CFrame) + frame.UpVector * 0.8 }, Enum.EasingStyle.Back, Enum.EasingDirection.In)
+					table.insert(bagTweens, Util.tween(bag, 0.3, { CFrame = (moved[bag] :: CFrame) + frame.UpVector * 0.8 },
+						Enum.EasingStyle.Back, Enum.EasingDirection.In))
 				end
 			end
 		end,
 		stop = function()
 			stop()
+			ghostLoop:Disconnect()
+			-- Focus arrête le mini-jeu tout de suite après une étape validée : le
+			-- sac ne doit pas finir son envol après la remise en place
+			stopped = true
+			for _, tween in bagTweens do tween:Cancel() end
 			clear()
 			root:Destroy()
 			-- pièces du serveur : toujours remises à leur pose et visibles localement ;

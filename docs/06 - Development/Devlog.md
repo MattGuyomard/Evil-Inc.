@@ -466,3 +466,9 @@ Fichiers serveur touchés par petites retouches : `CustodialRules`, `GestureRule
 Interprétation : « Restore Power s'éteint trop rapidement » compris comme des coupures trop fréquentes (délai porté à 15–25 minutes).
 
 Tests Play (Studio MCP, PC) : Replace Fluorescent Tubes validé de bout en bout (vis qui sautent, tube tiré vers le bas, tube neuf poussé dans les douilles, molette, allumage ; +40 XP) ; Fix the Security Cameras : déplacement rapide de 200 px, l'image reste où on la lâche. Non testés en jeu : sol, résidu, corbeille, vitre, plantes, ordinateur, expresso, générateur, fréquence des coupures, tactile ; flèche de la molette (glyphe remplacé après le test, l'ancien ne s'affichait pas).
+
+## 2026-11-27 — Corbeille et plantes, second passage
+
+Retours du joueur : sac toujours hors de la poubelle, anses peu satisfaisantes (deux cercles), nœud trop haut, sac neuf peu réaliste (tout grandit d'un coup), plantes : dernière coche manquante. Causes et corrections dans [[Système de tâches]].
+
+Tests Play (Studio MCP, PC) : corbeille rendue ouverte (bord et sac visibles) ; tâche complète : déchets, anses (cible unique, anse fantôme, plastique tendu visible), nœud (sac soulevé d'environ 0,4 stud), chariot, sac neuf (pans qui s'étirent un par un, disques des coins à plat), validée ; après la tâche, sac visible à −1,17 sous le bord, liseré au bord. Vue 3D noire pendant la fin du test (Studio en arrière-plan) : orientation des coins vérifiée par les données, pas à l'image. Non testés : coche finale des plantes, tactile.

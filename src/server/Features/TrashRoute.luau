@@ -135,6 +135,7 @@ function Module.start()
 		end
 		overflow.Parent = bin.model
 		bin.stage, bin.prompt.Enabled = "full", true
+	bin.prompt:AddTag("OfficeTaskPrompt")
 		bin.prompt.ActionText = "Pack the bag"
 		bagVisible(bin, true)
 	end
@@ -184,6 +185,7 @@ function Module.start()
 		route.connection = player.CharacterRemoving:Connect(function() reset(player, route, false) end)
 		if bin.overflow then bin.overflow:Destroy() bin.overflow = nil end
 		bin.stage, bin.prompt.Enabled = "carry", false
+	bin.prompt:RemoveTag("OfficeTaskPrompt")
 		bagVisible(bin, false)
 		refresh()
 		Assets.play("bagFlutter", bin.rim, 0.48)
@@ -230,7 +232,8 @@ function Module.start()
 
 	local handles = {{start = Vector2.new(-0.65, 0.52), target = Vector2.new(-0.055, 0.81), radius = 0.22},
 		{start = Vector2.new(0.65, 0.52), target = Vector2.new(0.055, 0.81), radius = 0.22}}
-	local lift = {{start = Vector2.new(0, 0.81), target = Vector2.new(0, 2.96), radius = 0.42}}
+	-- nœud : tiré de 0,8 stud seulement (le sac ne monte plus trop haut)
+	local lift = {{start = Vector2.new(0, 0.81), target = Vector2.new(0, 1.6), radius = 0.42}}
 	local corners = {}
 	for _, corner in {Vector2.new(-1, -1), Vector2.new(1, -1), Vector2.new(-1, 1), Vector2.new(1, 1)} do
 		table.insert(corners, {start = corner * 0.29, target = corner * 0.63, radius = 0.18})
@@ -280,9 +283,29 @@ function Module.start()
 		prompt:SetAttribute("TaskId", TASK)
 		local bin: Bin = {model = model, rim = rim, prompt = prompt, key = TASK .. ":" .. i,
 			stage = "clean", frame = frame, papers = {}, bags = {}, caption = zoneName(office, rim.Position)}
-		for _, name in {"Bag", "BagFold"} do
-			local bag = model:FindFirstChild(name)
-			if bag and bag:IsA("BasePart") then table.insert(bin.bags, bag) end
+		-- Sac : le repli d'origine était un disque plein posé sur le bord (il se lisait
+		-- comme un couvercle, sac « hors de la poubelle »). On l'échange contre un fin
+		-- liseré autour du bord et le sac descend dans la corbeille, ouverture visible.
+		local bag = model:FindFirstChild("Bag")
+		if bag and bag:IsA("BasePart") then
+			local top = rim.Position.Y - 0.3
+			bag.Size = Vector3.new(1.75, bag.Size.Y, bag.Size.Z)
+			bag.CFrame = CFrame.new(rim.Position.X, top - 0.875, rim.Position.Z) * (bag.CFrame - bag.CFrame.Position)
+			table.insert(bin.bags, bag)
+		end
+		local fold = model:FindFirstChild("BagFold")
+		if fold and fold:IsA("BasePart") then
+			fold.Transparency = 1
+			fold.CanQuery = false
+			local radius = rim.Size.Y / 2 + 0.03
+			for k = 0, 17 do
+				local angle = k / 18 * math.pi * 2
+				local lip = Equipment.part(model, "BagLip", Vector3.new(0.34, 0.24, 0.04),
+					CFrame.new(rim.Position + Vector3.new(math.cos(angle) * radius, -0.06, math.sin(angle) * radius))
+						* CFrame.Angles(0, -angle + math.pi / 2, 0), fold.Color)
+				lip.CanQuery = false
+				table.insert(bin.bags, lip)
+			end
 		end
 		prompt.Triggered:Connect(function(player) open(player, bin) end)
 		table.insert(bins, bin)
