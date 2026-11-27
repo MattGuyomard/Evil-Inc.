@@ -228,3 +228,22 @@ Application **HR** (&, rose) du terminal. Les tâches sont des données dans `Se
 | 60 | End the Minion Strike (dossier, 3 tours) |
 
 XP de 290 à 344, récompense de 48 à 57 E$ selon le rang.
+
+## Management, rangs 61 à 70 (27 novembre 2026)
+
+Application **Board** (B, doré) du terminal. Les tâches sont des données dans `Services/ManagementCases.luau`, sur les briques `DeskCases`. Avec ce département, chaque rang de 1 à 70 a au moins une tâche.
+
+| Rang | Tâches (type) |
+| --- | --- |
+| 61 | Clear the Manager Inbox (tri : Approve / Delegate / Decline), Assign Work Orders (tri : Facilities / Supplies / Sales), Write the Weekly Report (feuille) |
+| 62 | Run the Team Meeting (dossier) |
+| 63 | Set Quarterly Targets (ajustement) |
+| 64 | Take an Investor Call (dossier), Forecast the Quarter (feuille) |
+| 65 | Plan a Lair Expansion (dossier), Prioritize Projects (tri : Now / Next Quarter / Never) |
+| 66 | Plan the Headcount Budget (feuille) |
+| 67 | Handle a Corporate Crisis (dossier, 3 tours) |
+| 68 | Fend Off a Takeover (dossier), Review Department Performance (tri : On Track / At Risk / Over Budget) |
+| 69 | Split the Bonus Pool (ajustement) |
+| 70 | Host the Board Meeting (dossier, 3 tours) |
+
+XP de 350 à 404, récompense de 58 à 67 E$ selon le rang.

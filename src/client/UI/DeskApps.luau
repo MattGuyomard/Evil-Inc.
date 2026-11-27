@@ -21,6 +21,7 @@ local APPS = {
 	{ id = "ledger", label = "Ledger", glyph = "#", color = Color3.fromRGB(130, 80, 170) },
 	{ id = "legal", label = "Legal", glyph = "§", color = Color3.fromRGB(170, 60, 50) },
 	{ id = "hr", label = "HR", glyph = "&", color = Color3.fromRGB(217, 117, 168) },
+	{ id = "board", label = "Board", glyph = "B", color = Color3.fromRGB(212, 175, 55) },
 }
 
 local DeskApps = {}
@@ -32,7 +33,7 @@ function DeskApps.mount(desktop: GuiObject)
 	column.Name = "Apps"
 	column.BackgroundTransparency = 1
 	column.Position = UDim2.fromOffset(18, 18)
-	column.Size = UDim2.fromOffset(96, 700)
+	column.Size = UDim2.fromOffset(96, 820)
 	column.ZIndex = 5
 	column.Parent = desktop
 	local list = Instance.new("UIListLayout")

@@ -18,6 +18,7 @@ local SalesCases = require(Services.SalesCases)
 local AccountsCases = require(Services.AccountsCases)
 local LegalCases = require(Services.LegalCases)
 local HRCases = require(Services.HRCases)
+local ManagementCases = require(Services.ManagementCases)
 local Tasks = require(Services.Tasks)
 local GameConfig = require(ReplicatedStorage.Shared.GameConfig)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
@@ -98,6 +99,9 @@ for taskId, build in LegalCases do
 	jobs[taskId] = build
 end
 for taskId, build in HRCases do
+	jobs[taskId] = build
+end
+for taskId, build in ManagementCases do
 	jobs[taskId] = build
 end
 

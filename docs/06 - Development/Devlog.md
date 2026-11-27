@@ -413,3 +413,11 @@ Tests (Studio MCP) : chaque constructeur Legal, Accounts et Sales exécuté 50 f
 `HRCases` (15 tâches sur les briques `DeskCases`), entrées du catalogue (département HR, `deskApp = "hr"`), application HR (&) dans `DeskApps` (colonne agrandie), fusion dans `DeskJobs` ; le texte du guide écrit « HR » en majuscules. Voir [[Système de tâches]].
 
 Tests (Studio MCP) : chaque constructeur HR exécuté 50 fois côté serveur (0 erreur, catalogue et application cohérents). En jeu, terminal : pastille sur HR ; Calculate Vacation Days complété (16 jours, « FILED! », pastille effacée) ; Review the Benefits Package affiché (5 lignes, mémo lisible). Aucune erreur console nouvelle. Non testés : les 13 autres tâches HR en jeu (mêmes panneaux que ceux déjà testés), tactile, texte du guide « open HR ».
+
+## 2026-11-27 — Management (rangs 61 à 70)
+
+`ManagementCases` (15 tâches sur les briques `DeskCases`), entrées du catalogue (département Management, `deskApp = "board"`), application Board (B) dans `DeskApps` (colonne agrandie à 7 applications), fusion dans `DeskJobs`. Base de tâches complète pour les 7 départements. Voir [[Système de tâches]].
+
+Correction avant test : la prévision trimestrielle pouvait être négative (borne basse relevée, la feuille refuse les résultats hors 0 à 9 999).
+
+Tests (Studio MCP) : chaque constructeur Management exécuté 200 fois côté serveur (0 erreur). En jeu : guide « open Board » ; Handle a Corporate Crisis joué jusqu'au bout avec un mauvais choix volontaire (boutons grisés, indice « People first. », réponses mélangées), puis 3 pages réussies, « FILED », pastille effacée. Aucune erreur console nouvelle. Non testés : les 14 autres tâches Management en jeu (mêmes panneaux que ceux déjà testés), tactile, icône « B » à l'écran (changée après le test, `*` trop petit).
