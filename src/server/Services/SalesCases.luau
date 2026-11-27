@@ -2,51 +2,9 @@
 -- Dossiers Sales du terminal. Chaque ouverture a ses propres pièces et son propre
 -- curseur. Le client reçoit uniquement la page courante et ses choix mélangés.
 
-type Turn = {
-	source: string, message: string, choices: { string }, retry: string,
-}
-type Page = {
-	stage: number, total: number, source: string, message: string, options: { string },
-}
-type Update = Page | { feedback: string }
-type Step = (input: any, dt: number) -> (boolean, Update?)
-
-local function turn(source: string, message: string, answer: string, other: string, third: string, retry: string): Turn
-	return { source = source, message = message, choices = { answer, other, third }, retry = retry }
-end
-
-local function dossier(makeTurns: () -> { Turn }): () -> ({ [string]: any }, Step)
-	return function()
-		local turns = makeTurns()
-		local index = 1
-		local correct = 0
-		local function page(): Page
-			local current = turns[index]
-			local options = table.clone(current.choices)
-			for i = #options, 2, -1 do
-				local j = math.random(i)
-				options[i], options[j] = options[j], options[i]
-			end
-			correct = assert(table.find(options, current.choices[1]))
-			return { stage = index, total = #turns, source = current.source, message = current.message, options = options }
-		end
-		local first = page()
-		local function step(input: any, _dt: number): (boolean, Update?)
-			if index > #turns or typeof(input) ~= "table" or input.stage ~= index then return false, nil end
-			local choice = input.choice
-			if typeof(choice) ~= "number" or choice % 1 ~= 0 or choice < 1 or choice > #turns[index].choices then
-				return false, nil
-			end
-			if choice ~= correct then
-				return false, { feedback = turns[index].retry }
-			end
-			index += 1
-			if index > #turns then return true, nil end
-			return false, page()
-		end
-		return { page = first }, step
-	end
-end
+local DeskCases = require(script.Parent.DeskCases)
+local turn = DeskCases.turn
+local dossier = DeskCases.dossier
 
 return {
 	["sales.schedule_demonstrations"] = dossier(function()

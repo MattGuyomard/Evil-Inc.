@@ -166,3 +166,27 @@ Pour les rangs suivants, `SalesCases` construit un dossier par session. Le panne
 | 28 | Sell Henchman Insurance | Catalog | Conseiller le chef d’équipe sur la couverture et chiffrer la prime du groupe. |
 | 29 | Manage VIP Villains | Mail | Réserver une salle discrète et confirmer l’accès sous le pseudonyme demandé. |
 | 30 | Close a Major Deal | Quotes | Confirmer le montant de la commande, l’acompte et le solde à la livraison. |
+
+## Accounts, rangs 31 à 40 (27 novembre 2026)
+
+Application **Ledger** du terminal (`DeskApps`). Les tâches sont des données dans `Services/AccountsCases.luau`, construites avec `Services/DeskCases.luau` :
+
+- `DeskCases.dossier` : dossier à choix (pages servies une à une, réponses mélangées). **Pénalité** : un mauvais choix bloque 1,5 s (clics ignorés côté serveur) et ramène à la question précédente ; le panneau `sales_case` grise les boutons pendant ce temps. S'applique aussi aux 7 dossiers Sales (rangs 24 à 30), qui utilisent désormais ces briques.
+- `DeskCases.sort` : tri dans des dossiers nommés par le serveur (panneau `inbox` générique : en-tête, noms de dossiers, « TO FILE »).
+- `DeskCases.sheet` : feuille de calcul et clavier (panneau `quote`/`count_inventory`, mode `sheet`), résultat de 0 à 9 999.
+- `DeskCases.adjust` : valeurs à corriger d'après un mémo (panneau `catalog` générique : titre et mémo fournis).
+
+| Rang | Tâches (type) |
+| --- | --- |
+| 31 | Check Expense Claims (dossier), Pay Company Bills (tri), Process Invoices (tri), File Receipts (tri) |
+| 32 | Count Petty Cash (feuille) |
+| 33 | Process Payroll, Calculate Overtime (feuilles) |
+| 34 | Balance the Ledger (feuille) |
+| 35 | Review Purchase Orders (dossier) |
+| 36 | Recover Outstanding Payments (dossier) |
+| 37 | Review Lair Construction Costs (dossier) |
+| 38 | Set Department Budgets (ajustement), Investigate Missing Funds (dossier) |
+| 39 | Assist the Tax Auditor (dossier) |
+| 40 | Close the Financial Period (feuille) |
+
+XP de 170 à 224, récompense de 28 à 37 E$ selon le rang.

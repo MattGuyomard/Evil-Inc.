@@ -395,3 +395,9 @@ Tests Play (Studio MCP, compte développeur, Dev Tool) : tâche confiée (notifi
 Les panneaux Mail, Catalog et Quotes s'ouvrent dans le terminal (`TaskPanel` mode fenêtre, `payload.desk`, `Workstation` reste ouvert). Bug trouvé au test : aucun glisser ni clic ne passait, car `Pointer` ignorait les entrées « traitées » et le terminal est une interface ; correction : clics acceptés dans une `AppWindow`. Voir [[Système de tâches]].
 
 Tests Play (Studio MCP, Dev Tool, PC) : Mail, 6 e-mails rangés dans la fenêtre, +120 XP, fenêtre refermée, bureau toujours ouvert, pastille effacée ; Catalog, 3 prix ajustés, publication, +125 XP ; Quotes, 2 325 E$ (3 100 − 25 %), +130 XP. Aucune erreur console nouvelle. Non testés : tactile et petits écrans en mode fenêtre, fermeture par la croix de la fenêtre.
+
+## 2026-11-27 — Accounts (rangs 31 à 40) et pénalité des dossiers
+
+Briques `DeskCases` (dossier avec pénalité, tri, feuille, ajustement), `AccountsCases` (15 tâches), application Ledger, panneaux `inbox`, `catalog` et `count_inventory` rendus génériques, `SalesCases` (Codex) branché sur les briques communes. Commits de Codex (Sales 24 à 30) poussés avant l'intervention. Voir [[Système de tâches]].
+
+Tests (Studio MCP) : chaque constructeur Sales et Accounts exécuté 50 fois côté serveur (1 100 constructions, 0 erreur, montants dans la plage du clavier) ; pénalité vérifiée (trois clics rapides : mauvais, ignoré, ignoré). En jeu, terminal : Pay Company Bills affiché (dossiers Pay Now / Disputed / Not Our Lair, pastille sur Ledger), fermeture par la croix de la fenêtre ; Count Petty Cash complété (189 E$, +176 XP) ; Set Department Budgets affiché (titre et mémo). Sell Henchman Insurance (Codex) joué avant la pénalité : complété et crédité. Aucune erreur console nouvelle. Non testés : les 12 autres tâches Accounts en jeu (même mécanique que les panneaux testés), tactile.

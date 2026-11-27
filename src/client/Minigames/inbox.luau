@@ -15,6 +15,7 @@ Module.mode = "panel"
 local W, H = 700, 540
 local GREEN = Color3.fromRGB(120, 255, 150)
 local DIM = Color3.fromRGB(60, 140, 80)
+local PALETTE = { Color3.fromRGB(60, 120, 200), Color3.fromRGB(150, 150, 150), Color3.fromRGB(200, 60, 50) }
 local FOLDERS = {
 	{ name = "Clients", color = Color3.fromRGB(60, 120, 200) },
 	{ name = "Spam", color = Color3.fromRGB(150, 150, 150) },
@@ -22,14 +23,24 @@ local FOLDERS = {
 }
 
 function Module.start(ctx: any)
-	local panel = TaskPanel.open({ width = W, height = H, caption = "Mail — Evil Inc. Sales", screen = Color3.fromRGB(10, 24, 14), window = ctx.payload.desk == true })
+	-- dossiers et en-tête fournis par le serveur (tri générique : factures, reçus…)
+	local folders = FOLDERS
+	if typeof(ctx.payload.folders) == "table" then
+		folders = {}
+		for i, name in ctx.payload.folders do
+			folders[i] = { name = name, color = PALETTE[(i - 1) % #PALETTE + 1] }
+		end
+	end
+	local headerName: string = ctx.payload.header or "INBOX"
+	local unread = if ctx.payload.header then "TO FILE" else "UNREAD"
+	local panel = TaskPanel.open({ width = W, height = H, caption = ctx.payload.title or "Mail — Evil Inc. Sales", screen = Color3.fromRGB(10, 24, 14), window = ctx.payload.desk == true })
 	panel.onClose(ctx.close)
 	local content = panel.content
 	local mails = ctx.payload.mails or {}
 
 	local screen = TaskPanel.box(content, { pos = Vector2.new(W / 2, H / 2), size = Vector2.new(W, H), color = Color3.fromRGB(10, 26, 16), z = 1 })
 	TaskPanel.gradient(screen, Color3.fromRGB(16, 40, 24), Color3.fromRGB(6, 16, 10))
-	local header = TaskPanel.text(content, "INBOX — " .. #mails .. " UNREAD", Vector2.new(190, 34), Vector2.new(340, 30), 24, GREEN, 3)
+	local header = TaskPanel.text(content, headerName .. " — " .. #mails .. " " .. unread, Vector2.new(190, 34), Vector2.new(340, 30), 24, GREEN, 3)
 	header.TextStrokeTransparency = 1
 
 	local rows: { Frame } = {}
@@ -52,7 +63,7 @@ function Module.start(ctx: any)
 
 	local folderCenters: { Vector2 } = {}
 	local counters: { TextLabel } = {}
-	for f, folder in FOLDERS do
+	for f, folder in folders do
 		local at = Vector2.new(545, 90 + (f - 1) * 150)
 		local box = TaskPanel.box(content, { pos = at, size = Vector2.new(220, 124), color = folder.color, stroke = 3, radius = 10, z = 2 })
 		TaskPanel.gradient(box, folder.color, folder.color:Lerp(Color3.new(0, 0, 0), 0.4))
@@ -60,7 +71,7 @@ function Module.start(ctx: any)
 		counters[f] = TaskPanel.text(box, "0", Vector2.new(110, 96), Vector2.new(60, 26), 20, nil, 3)
 		folderCenters[f] = at
 	end
-	local hint = TaskPanel.text(content, "Drag each email into the right folder", Vector2.new(W / 2, H - 24), Vector2.new(W - 40, 26), 20, nil, 50)
+	local hint = TaskPanel.text(content, if ctx.payload.header then "Drag each item into the right folder" else "Drag each email into the right folder", Vector2.new(W / 2, H - 24), Vector2.new(W - 40, 26), 20, nil, 50)
 
 	local dragging: number? = nil
 	local offset = Vector2.zero
@@ -119,7 +130,7 @@ function Module.start(ctx: any)
 			ctx.sound("paperDrop", 0.3, 1.3)
 			TweenService:Create(rows[i], TweenInfo.new(0.2), { Position = UDim2.fromOffset(folderCenters[f].X, folderCenters[f].Y), Size = UDim2.fromOffset(20, 10) }):Play()
 			task.delay(0.22, function() rows[i].Visible = false end)
-			header.Text = "INBOX — " .. (state.left or 0) .. " UNREAD"
+			header.Text = headerName .. " — " .. (state.left or 0) .. " " .. unread
 		end
 		if typeof(state.wrong) == "number" then
 			local i = state.wrong
@@ -131,9 +142,9 @@ function Module.start(ctx: any)
 	end
 	function result.confirm()
 		hint.Text = ""
-		header.Text = "INBOX ZERO"
+		header.Text = if ctx.payload.header then headerName .. " — DONE" else "INBOX ZERO"
 		ctx.sound("toggle", 0.5, 1)
-		panel.stamp("INBOX ZERO!")
+		panel.stamp(if ctx.payload.header then "FILED!" else "INBOX ZERO!")
 	end
 	function result.stop()
 		stop()

@@ -19,7 +19,7 @@ local function money(value: number): string
 end
 
 function Module.start(ctx: any)
-	local panel = TaskPanel.open({ width = W, height = H, caption = "Catalog — Evil Inc. Sales", screen = Color3.fromRGB(10, 24, 14), window = ctx.payload.desk == true })
+	local panel = TaskPanel.open({ width = W, height = H, caption = ctx.payload.title or "Catalog — Evil Inc. Sales", screen = Color3.fromRGB(10, 24, 14), window = ctx.payload.desk == true })
 	panel.onClose(ctx.close)
 	local content = panel.content
 	local products: { string } = ctx.payload.products or {}
@@ -28,7 +28,7 @@ function Module.start(ctx: any)
 
 	local screen = TaskPanel.box(content, { pos = Vector2.new(W / 2, H / 2), size = Vector2.new(W, H), color = Color3.fromRGB(10, 26, 16), z = 1 })
 	TaskPanel.gradient(screen, Color3.fromRGB(16, 40, 24), Color3.fromRGB(6, 16, 10))
-	TaskPanel.text(content, "PRODUCT CATALOG", Vector2.new(ROW_X, 36), Vector2.new(420, 30), 24, GREEN, 3).TextStrokeTransparency = 1
+	TaskPanel.text(content, ctx.payload.heading or "PRODUCT CATALOG", Vector2.new(ROW_X, 36), Vector2.new(420, 30), 24, GREEN, 3).TextStrokeTransparency = 1
 
 	local priceLabels: { TextLabel } = {}
 	local rowBoxes: { Frame } = {}
@@ -51,7 +51,7 @@ function Module.start(ctx: any)
 
 	-- mémo des changements
 	local memo = TaskPanel.box(content, { pos = Vector2.new(600, 200), size = Vector2.new(200, 260), color = Color3.fromRGB(250, 246, 232), stroke = 3, rotation = 3, z = 3 })
-	TaskPanel.text(memo, "PRICE CHANGES", Vector2.new(100, 24), Vector2.new(190, 24), 17, Color3.fromRGB(180, 30, 30), 4).TextStrokeTransparency = 1
+	TaskPanel.text(memo, ctx.payload.memoTitle or "PRICE CHANGES", Vector2.new(100, 24), Vector2.new(190, 24), 17, Color3.fromRGB(180, 30, 30), 4).TextStrokeTransparency = 1
 	for k, change in changes do
 		local line = TaskPanel.text(memo, `{products[change.row]}\n{money(change.from)} → {money(change.to)}`, Vector2.new(100, 30 + k * 66),
 			Vector2.new(190, 56), 15, Color3.fromRGB(40, 30, 20), 4)
@@ -60,7 +60,7 @@ function Module.start(ctx: any)
 	end
 	local publish = TaskPanel.box(content, { pos = Vector2.new(600, 430), size = Vector2.new(180, 64), color = Color3.fromRGB(40, 150, 80), stroke = 4, radius = 12, z = 3 })
 	TaskPanel.text(publish, "PUBLISH", Vector2.new(90, 32), Vector2.new(170, 50), 26, nil, 4)
-	local hint = TaskPanel.text(content, "Apply the memo's price changes, then publish", Vector2.new(W / 2, H - 22), Vector2.new(W - 40, 26), 20, nil, 50)
+	local hint = TaskPanel.text(content, if ctx.payload.heading then "Apply the memo's changes, then publish" else "Apply the memo's price changes, then publish", Vector2.new(W / 2, H - 22), Vector2.new(W - 40, 26), 20, nil, 50)
 
 	local done = false
 	local stop = Pointer.listen({
@@ -104,7 +104,7 @@ function Module.start(ctx: any)
 		done = true
 		hint.Text = ""
 		ctx.sound("toggle", 0.5, 1)
-		panel.stamp("PUBLISHED!")
+		panel.stamp(if ctx.payload.heading then "UPDATED!" else "PUBLISHED!")
 	end
 	function result.stop()
 		stop()

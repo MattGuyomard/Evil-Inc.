@@ -15,6 +15,7 @@ local GestureRules = require(Services.GestureRules)
 local Guide = require(Services.Guide)
 local Notify = require(Services.Notify)
 local SalesCases = require(Services.SalesCases)
+local AccountsCases = require(Services.AccountsCases)
 local Tasks = require(Services.Tasks)
 local GameConfig = require(ReplicatedStorage.Shared.GameConfig)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
@@ -86,6 +87,9 @@ local jobs: { [string]: Builder } = {
 	end,
 }
 for taskId, build in SalesCases do
+	jobs[taskId] = build
+end
+for taskId, build in AccountsCases do
 	jobs[taskId] = build
 end
 

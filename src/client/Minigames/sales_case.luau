@@ -49,18 +49,37 @@ function SalesCase.start(ctx: any)
 		buttons[i] = button
 	end
 
+	local locked = 0
 	local function sync(state: any)
-		if state.feedback then
-			feedback.Text = state.feedback
-			ctx.sound("denied", 0.4)
-			return
+		if typeof(state) ~= "table" then return end
+		if state.stage then
+			stage = state.stage
+			source.Text = `{state.source}   ·   {stage}/{state.total}`
+			message.Text = state.message
+			for i, button in buttons do
+				button.Text = state.options[i]
+			end
 		end
-		stage = state.stage
-		source.Text = `{state.source}   ·   {stage}/{state.total}`
-		message.Text = state.message
-		feedback.Text = ""
-		for i, button in buttons do
-			button.Text = state.options[i]
+		feedback.Text = state.feedback or ""
+		if state.feedback then
+			-- mauvais choix : blocage visible (le serveur ignore les clics pendant ce temps)
+			ctx.sound("denied", 0.4)
+			panel.shake(6)
+			locked += 1
+			local myLock = locked
+			for _, button in buttons do
+				button.AutoButtonColor = false
+				button.BackgroundColor3 = Color3.fromRGB(70, 40, 36)
+			end
+			task.delay(state.locked or 1.5, function()
+				if locked ~= myLock then return end
+				for _, button in buttons do
+					button.AutoButtonColor = true
+					button.BackgroundColor3 = Color3.fromRGB(47, 86, 68)
+				end
+			end)
+		elseif stage > 1 then
+			ctx.sound("keyTap", 0.4, 1.2)
 		end
 	end
 	sync(ctx.payload.page)
