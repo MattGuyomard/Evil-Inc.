@@ -4,6 +4,10 @@ type: historique
 
 # Changelog
 
+## Non publié — Fiche « Current Task » au style de la maquette
+
+- La fiche de la tâche en cours reprend le cadre cuivre et bois, la pastille CURRENT TASK, l'icône sur fond jaune et la consigne dans un bandeau doré. Sur mobile, elle ne recouvre plus les onglets Quota et Staff. Voir [[Système de tâches]].
+
 ## Non publié — Missions au style de la maquette
 
 - La fenêtre Missions reprend la maquette cuivre et bois. Elle comprend un en-tête avec logo et écran CRT, des onglets à icône, un bandeau de progression doré et des cartes vertes à pastille. Daily, Weekly et Achievements partagent ce style. Voir [[FEAT-0009 - Registre des missions]].

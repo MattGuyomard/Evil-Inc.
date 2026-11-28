@@ -4,6 +4,13 @@ type: journal
 
 # Devlog
 
+## 2026-11-28 — Fiche « Current Task » au style de la maquette
+
+- `buildCard` de `Controllers/Guide.luau` a été redessiné avec CopperKit : cadre, pastille, bandeau d'étape et croix. La hauteur suit la consigne. `OfficeHub` publie aussi `OfficeGuideRight`, et la consigne par défaut française (« Rends-toi : ») est remplacée par « Go to: ». Voir [[Système de tâches]].
+- Play solo avec un `TaskGuide` d'essai (Water the Plants). Sur PC, l'icône, le titre et la consigne s'affichent sur une ligne, et la croix ferme la fiche. Sur un iPhone 17 Pro simulé en paysage, la fiche réduite se place à gauche de Quota/Staff sans les recouvrir.
+- Selene et StyLua ne signalent rien. Luau LSP ne trouve aucune erreur dans les deux fichiers ; les erreurs restantes viennent d'autres modules et existaient déjà.
+- Non testés : un parcours complet à plusieurs étapes, la manette et un appareil physique. Studio est revenu en édition, simulateur arrêté, sans publication.
+
 ## 2026-11-28 — Missions au style de la maquette
 
 - `MissionRegister.luau` redessiné d’après la maquette. Il utilise CopperKit (cadre, cases cuivre, dégradés, rayures), une taille de référence de 960 × 720 et un UIScale. Les données, Track/OfficeMail, le minuteur, la navigation manette et MobileMenu sont inchangés. Voir [[FEAT-0009 - Registre des missions]].

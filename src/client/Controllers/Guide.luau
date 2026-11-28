@@ -11,12 +11,17 @@ local PathfindingService = game:GetService("PathfindingService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local TextService = game:GetService("TextService")
 local TweenService = game:GetService("TweenService")
 
 local Assets = require(ReplicatedStorage.Shared.Assets)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local TaskCatalog = require(ReplicatedStorage.Shared.TaskCatalog)
-local TaskPanel = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("TaskPanel")) :: any
+local UI = script.Parent.Parent:WaitForChild("UI")
+local Kit = require(UI:WaitForChild("Kit"))
+local CopperKit = require(UI:WaitForChild("CopperKit"))
+local C = Kit.Colors
+local K = CopperKit.Colors
 
 local player = Players.LocalPlayer
 
@@ -25,13 +30,16 @@ local MAX_DOTS = 160
 local YELLOW = Color3.fromRGB(255, 214, 72)
 local DARK = Color3.fromRGB(20, 18, 16)
 
-local CARD_WIDTH = 330
+local CARD_WIDTH = 430 -- largeur de référence, réduite par UIScale sur petit écran
+local CHAMFER = 14
 
 local Module = {}
 
 type Card = { show: (taskId: string?, label: string, step: string?) -> (), hide: () -> () }
 
--- Fiche de la tâche guidée, en haut à droite (style des panneaux Among Us).
+-- Fiche de la tâche guidée, en haut à droite, au style cuivre et bois : bandes,
+-- pastille « CURRENT TASK », filets dorés, croix rouge ; panneau vert avec
+-- l'icône sur fond jaune, le nom de la tâche et l'étape dans un bandeau sombre.
 local function buildCard(onClose: () -> ()): Card
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "GuideCard"
@@ -47,139 +55,127 @@ local function buildCard(onClose: () -> ()): Card
 	slot.Name = "Slot"
 	slot.BackgroundTransparency = 1
 	slot.AnchorPoint = Vector2.new(1, 0)
+	slot.Size = UDim2.fromOffset(CARD_WIDTH, 150)
+	slot.Parent = gui
+	local scale = Instance.new("UIScale")
+	scale.Parent = slot
 	local function position()
 		local y = player:GetAttribute("OfficeGuideTop")
-		slot.Position = UDim2.new(1, -14, 0, if typeof(y) == "number" then y else 58)
+		local right = player:GetAttribute("OfficeGuideRight")
+		local margin = if typeof(right) == "number" then right else 14
+		slot.Position = UDim2.new(1, -margin, 0, if typeof(y) == "number" then y else 58)
+		-- sur tactile, la fiche occupe environ un tiers de la largeur
+		local viewport = gui.AbsoluteSize
+		local share = if CopperKit.touchLayout(viewport) then 0.36 * viewport.X else viewport.X - margin - 14
+		scale.Scale = math.clamp(share / CARD_WIDTH, 0.5, 1)
 	end
 	player:GetAttributeChangedSignal("OfficeGuideTop"):Connect(position)
+	player:GetAttributeChangedSignal("OfficeGuideRight"):Connect(position)
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(position)
 	position()
-	slot.Size = UDim2.new(1, -28, 0, 0)
-	local maxWidth = Instance.new("UISizeConstraint")
-	maxWidth.MaxSize = Vector2.new(CARD_WIDTH, math.huge)
-	maxWidth.Parent = slot
-	slot.AutomaticSize = Enum.AutomaticSize.Y
-	slot.Parent = gui
 
-	local card = Instance.new("Frame")
-	card.Name = "Card"
-	card.BackgroundColor3 = Color3.fromRGB(46, 50, 58)
-	card.Size = UDim2.new(1, 0, 0, 0)
-	card.AutomaticSize = Enum.AutomaticSize.Y
-	card.Parent = slot
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0, 14)
-	corner.Parent = card
-	TaskPanel.stroke(card, 4)
-	TaskPanel.gradient(card, Color3.fromRGB(70, 76, 86), Color3.fromRGB(38, 41, 48))
-	local padding = Instance.new("UIPadding")
-	padding.PaddingTop = UDim.new(0, 12)
-	padding.PaddingBottom = UDim.new(0, 14)
-	padding.PaddingLeft = UDim.new(0, 12)
-	padding.PaddingRight = UDim.new(0, 12)
-	padding.Parent = card
-	local list = Instance.new("UIListLayout")
-	list.SortOrder = Enum.SortOrder.LayoutOrder
-	list.Padding = UDim.new(0, 8)
-	list.Parent = card
+	local card = Kit.frame(slot, { Name = "Card", Size = UDim2.fromScale(1, 1) })
+	local board = Kit.frame(card, { Name = "Board", Size = UDim2.fromScale(1, 1), ZIndex = 1 })
 
-	-- en-tête : icône + nom de la tâche (place laissée à la croix)
-	local header = Instance.new("Frame")
-	header.Name = "Header"
-	header.BackgroundTransparency = 1
-	header.Size = UDim2.new(1, 0, 0, 46)
-	header.LayoutOrder = 1
-	header.Parent = card
-	local badge = TaskPanel.box(
-		header,
-		{ pos = Vector2.new(23, 23), size = Vector2.new(46, 46), color = YELLOW, stroke = 3, radius = 12, z = 2 }
+	-- En-tête : bandes, pastille « CURRENT TASK », filets dorés.
+	Kit.stripes(card, { K.goldLight, C.stripeOrange, C.stripeRed }, {
+		Name = "Stripes",
+		Position = UDim2.fromOffset(16, 12),
+		Size = UDim2.fromOffset(58, 26),
+		ZIndex = 3,
+	})
+	local kicker = CopperKit.cell(
+		card,
+		"Kicker",
+		Vector2.new(74, 10),
+		Vector2.new(140, 30),
+		K.white,
+		15,
+		{ Color3.fromRGB(170, 200, 110), Color3.fromRGB(70, 110, 50) }
 	)
+	CopperKit.gradient(kicker, Color3.fromRGB(44, 82, 52), Color3.fromRGB(24, 52, 34))
+	local kickerText = CopperKit.label(
+		kicker,
+		"CURRENT TASK",
+		19,
+		Vector2.zero,
+		134,
+		24,
+		Kit.titleFont(),
+		6,
+		Enum.TextXAlignment.Center
+	)
+	kickerText.TextColor3 = K.goldText
+	for i, y in { 20, 27 } do
+		local line =
+			CopperKit.plain(card, "Rule" .. i, Vector2.new(224, y), Vector2.new(CARD_WIDTH - 290, 2), K.goldLight, 3)
+		local fade = Instance.new("UIGradient")
+		fade.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0.1),
+			NumberSequenceKeypoint.new(0.8, 0.3),
+			NumberSequenceKeypoint.new(1, 1),
+		})
+		fade.Parent = line
+	end
+
+	-- Panneau vert (redessiné à la bonne hauteur), icône, séparateur, titre.
+	local panelW = CARD_WIDTH - 28
+	local panelHolder = Kit.frame(card, { Name = "PanelHolder", Position = UDim2.fromOffset(14, 48), ZIndex = 2 })
+	local badge = CopperKit.cell(
+		card,
+		"Badge",
+		Vector2.new(28, 60),
+		Vector2.new(56, 56),
+		K.white,
+		12,
+		{ K.goldRim, Color3.fromRGB(120, 70, 20) }
+	)
+	CopperKit.gradient(badge, Color3.fromRGB(255, 222, 80), Color3.fromRGB(236, 172, 24))
+	local badgeOuter = badge.Parent :: Frame
+	badgeOuter.ZIndex = 6 -- au-dessus du panneau vert
 	local icon = Instance.new("ImageLabel")
+	icon.Name = "Icon"
 	icon.BackgroundTransparency = 1
 	icon.AnchorPoint = Vector2.new(0.5, 0.5)
 	icon.Position = UDim2.fromScale(0.5, 0.5)
-	icon.Size = UDim2.fromOffset(32, 32)
+	icon.Size = UDim2.fromOffset(36, 36)
 	icon.ImageColor3 = DARK
-	icon.ZIndex = 3
+	icon.ZIndex = 7
 	icon.Parent = badge
-	local kicker = Instance.new("TextLabel")
-	kicker.BackgroundTransparency = 1
-	kicker.Position = UDim2.fromOffset(58, 0)
-	kicker.Size = UDim2.new(1, -100, 0, 18)
-	kicker.FontFace = TaskPanel.FONT
-	kicker.Text = "CURRENT TASK"
-	kicker.TextSize = 14
-	kicker.TextColor3 = YELLOW
-	kicker.TextXAlignment = Enum.TextXAlignment.Left
-	kicker.Parent = header
-	local title = kicker:Clone()
+	local divider = CopperKit.plain(card, "Divider", Vector2.new(96, 62), Vector2.new(2, 52), K.goldLight, 6)
+	divider.BackgroundTransparency = 0.35
+	local title = CopperKit.label(card, "", 34, Vector2.new(108, 58), panelW - 150, 60, Kit.titleFont(), 6)
 	title.Name = "Title"
-	title.Position = UDim2.fromOffset(58, 17)
-	title.Size = UDim2.new(1, -100, 0, 28)
-	title.TextSize = 23
-	title.TextColor3 = Color3.new(1, 1, 1)
-	title.TextStrokeColor3 = DARK
-	title.TextStrokeTransparency = 0
+	title.TextColor3 = K.cream
 	title.TextTruncate = Enum.TextTruncate.AtEnd
-	title.Parent = header
 
-	-- étape : bandeau sombre façon écran, pastille jaune + consigne
-	local stepBox = Instance.new("Frame")
-	stepBox.Name = "Step"
-	stepBox.BackgroundColor3 = Color3.fromRGB(22, 24, 28)
-	stepBox.Size = UDim2.new(1, 0, 0, 0)
-	stepBox.AutomaticSize = Enum.AutomaticSize.Y
-	stepBox.LayoutOrder = 2
-	stepBox.Parent = card
-	local stepCorner = Instance.new("UICorner")
-	stepCorner.CornerRadius = UDim.new(0, 10)
-	stepCorner.Parent = stepBox
-	TaskPanel.stroke(stepBox, 2, Color3.fromRGB(90, 96, 108))
-	local stepPadding = Instance.new("UIPadding")
-	stepPadding.PaddingTop = UDim.new(0, 8)
-	stepPadding.PaddingBottom = UDim.new(0, 8)
-	stepPadding.PaddingLeft = UDim.new(0, 34)
-	stepPadding.PaddingRight = UDim.new(0, 10)
-	stepPadding.Parent = stepBox
-	local dot = TaskPanel.circle(stepBox, Vector2.new(-17, 12), 14, YELLOW, 2, 2)
-	local stepText = Instance.new("TextLabel")
-	stepText.Name = "Text"
-	stepText.BackgroundTransparency = 1
-	stepText.Size = UDim2.new(1, 0, 0, 0)
-	stepText.AutomaticSize = Enum.AutomaticSize.Y
-	stepText.FontFace = TaskPanel.FONT
-	stepText.TextSize = 18
-	stepText.TextColor3 = Color3.fromRGB(240, 236, 226)
+	-- Étape : pastille jaune et consigne, posées sur le bandeau sombre.
+	local stepText = CopperKit.label(card, "", 17, Vector2.new(66, 0), panelW - 72, 20, Kit.labelFont(), 8)
+	stepText.Name = "StepText"
+	stepText.TextColor3 = K.cream
 	stepText.TextWrapped = true
-	stepText.TextXAlignment = Enum.TextXAlignment.Left
-	stepText.Parent = stepBox
+	local dot = CopperKit.round(card, "Dot", Vector2.zero, Vector2.new(16, 16), K.goldLight, 8, 8)
+	CopperKit.stroke(dot, Color3.fromRGB(110, 70, 10), 1.5)
 
-	-- croix rouge ronde en haut à droite
+	-- Croix rouge ronde, dans le coin supérieur droit du cadre.
 	local close = Instance.new("TextButton")
 	close.Name = "Close"
 	close.AnchorPoint = Vector2.new(0.5, 0.5)
-	close.Position = UDim2.new(1, -8, 0, 8)
-	close.Size = UDim2.fromOffset(40, 40)
-	close.BackgroundColor3 = Color3.fromRGB(214, 52, 46)
+	close.Position = UDim2.new(1, -30, 0, 26)
+	close.Size = UDim2.fromOffset(42, 42)
 	close.AutoButtonColor = false
 	close.Text = ""
-	close.ZIndex = 5
-	close.Parent = slot
+	close.ZIndex = 9
+	close.Parent = card
 	local closeCorner = Instance.new("UICorner")
 	closeCorner.CornerRadius = UDim.new(1, 0)
 	closeCorner.Parent = close
-	TaskPanel.stroke(close, 3)
+	CopperKit.gradient(close, Color3.fromRGB(226, 70, 60), Color3.fromRGB(150, 24, 24))
+	CopperKit.stroke(close, Color3.fromRGB(70, 12, 12), 2.5)
 	for _, angle in { 45, -45 } do
-		local bar = TaskPanel.box(
-			close,
-			{
-				pos = Vector2.new(20, 20),
-				size = Vector2.new(22, 6),
-				color = Color3.new(1, 1, 1),
-				radius = -1,
-				rotation = angle,
-				z = 6,
-			}
-		)
+		local bar = CopperKit.round(close, "Bar", Vector2.new(21, 21), Vector2.new(22, 6), Color3.new(1, 1, 1), 3, 10)
+		bar.AnchorPoint = Vector2.new(0.5, 0.5)
+		bar.Rotation = angle
 		bar.Active = false
 	end
 	local closeScale = Instance.new("UIScale")
@@ -191,13 +187,54 @@ local function buildCard(onClose: () -> ()): Card
 		TweenService:Create(closeScale, TweenInfo.new(0.08), { Scale = 1 }):Play()
 	end)
 
+	-- Hauteur selon la consigne (une ou plusieurs lignes) ; cadre redessiné.
+	local function layout(step: string)
+		local params = Instance.new("GetTextBoundsParams")
+		params.Text = step
+		params.Font = Kit.labelFont()
+		params.Size = 17
+		params.Width = panelW - 80
+		local ok, bounds = pcall(TextService.GetTextBoundsAsync, TextService, params)
+		local textH = if ok then bounds.Y else 22
+		local stepH = math.max(42, math.ceil(textH) + 20)
+		local panelH = 74 + stepH + 12
+		local height = 48 + panelH + 14
+		slot.Size = UDim2.fromOffset(CARD_WIDTH, height)
+		board:ClearAllChildren()
+		CopperKit.board(board, Vector2.new(CARD_WIDTH, height), CHAMFER)
+		panelHolder:ClearAllChildren()
+		local panel = CopperKit.cell(
+			panelHolder,
+			"Panel",
+			Vector2.zero,
+			Vector2.new(panelW, panelH),
+			K.white,
+			14,
+			{ Color3.fromRGB(150, 180, 100), Color3.fromRGB(50, 80, 40) }
+		)
+		CopperKit.gradient(panel, Color3.fromRGB(30, 62, 42), Color3.fromRGB(16, 38, 26))
+		CopperKit.stripes(panel, Vector2.new(panelW - 82, 0), 68, 5)
+		CopperKit.cell(
+			panel,
+			"Step",
+			Vector2.new(10, 72),
+			Vector2.new(panelW - 26, stepH),
+			Color3.fromRGB(34, 36, 30),
+			12,
+			{ K.goldRim, Color3.fromRGB(130, 90, 30) }
+		)
+		local stepTop = 48 + 3 + 72
+		dot.Position = UDim2.fromOffset(40, stepTop + stepH / 2 - 8)
+		stepText.Position = UDim2.fromOffset(66, stepTop + 10)
+		stepText.Size = UDim2.fromOffset(panelW - 80, stepH - 20)
+	end
+
 	local visible = false
 	local function hide()
 		if not visible then
 			return
 		end
 		visible = false
-		close.Visible = false
 		local tween = TweenService:Create(
 			card,
 			TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
@@ -223,7 +260,7 @@ local function buildCard(onClose: () -> ()): Card
 	RunService.RenderStepped:Connect(function(dt)
 		if visible then
 			pulse += dt
-			dot.BackgroundTransparency = 0.15 + (math.sin(pulse * 5) + 1) * 0.25
+			dot.BackgroundTransparency = (math.sin(pulse * 5) + 1) * 0.2
 		end
 	end)
 
@@ -231,11 +268,13 @@ local function buildCard(onClose: () -> ()): Card
 		local definition = if taskId then TaskCatalog.get(taskId) else nil
 		title.Text = if definition then definition.name else label
 		icon.Image = if definition then Assets.image(Assets.Icons[definition.icon] or "") else ""
-		stepText.Text = step or ("Rends-toi : " .. label)
+		local instruction = step or ("Go to: " .. label)
+		stepText.Text = instruction
+		layout(instruction)
 		local wasVisible = visible
 		visible = true
 		gui.Enabled = true
-		close.Visible = true
+		position()
 		-- ouverture : glisse depuis la droite ; nouvelle étape : petit rebond
 		card.Position = if wasVisible then UDim2.fromOffset(-12, 0) else UDim2.fromOffset(CARD_WIDTH + 40, 0)
 		TweenService:Create(

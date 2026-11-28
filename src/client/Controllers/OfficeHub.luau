@@ -614,7 +614,13 @@ function Module.start()
 		close.Size = if touch then UDim2.fromOffset(34, 30) else UDim2.fromOffset(34, 34)
 		subBar.Position = UDim2.fromOffset(12, if touch then 43 else 54)
 		subBar.Size = UDim2.new(1, -24, 0, if touch then 29 else 34)
-		player:SetAttribute("OfficeGuideTop", inset + math.ceil((if touch then TOUCH_TAB_HEIGHT else 43) * scale.Scale))
+		-- Fiche de guidage : sous les onglets sur PC ; à gauche de la colonne
+		-- d'onglets sur tactile (Quota et Staff y sont empilés).
+		player:SetAttribute("OfficeGuideTop", inset + if touch then 0 else math.ceil(43 * scale.Scale))
+		player:SetAttribute(
+			"OfficeGuideRight",
+			if touch then 10 + math.ceil((TOUCH_TAB_WIDTH + TAB_GAP) * scale.Scale) else 14
+		)
 		gui.Enabled = not settings.HideHud and player:GetAttribute("HideHud") ~= true
 		if not gui.Enabled and current ~= "" then
 			selectMenu("")
