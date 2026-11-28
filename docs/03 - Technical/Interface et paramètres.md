@@ -27,6 +27,20 @@ Le volet `OfficeHub` en haut à droite utilise le kit bois, cuivre et vert sombr
 
 Sur ordinateur, le volet démarre replié. Tab ouvre Staff ou replie le volet. Sur mobile, Quota et Staff sont empilés en haut à droite. Un appui ouvre le volet défilant à gauche des boutons et laisse le bureau visible. La croix ou un nouvel appui sur l’onglet actif ferme le volet. Event utilise la même disposition lorsqu’une annonce existe.
 
+Depuis le 2026-11-28, la fenêtre suit la maquette cuivre et bois.
+
+- **Structure :** un en-tête avec pictogramme, titre, écran CRT (masqué sur mobile) et croix ronde. Staff a quatre sous-onglets à pictogramme : Staff, Activity, Mail et Missions. La liste occupe un cadre vert à liseré doré, avec un pied de page.
+- **Staff :**
+  - Les joueurs sont regroupés par département. Chaque en-tête se replie et affiche son nombre de membres.
+  - Chaque ligne montre l’avatar (`GetUserThumbnailAsync`, mis en cache), le nom affiché, le @pseudo et un badge de rang.
+  - Le titre du rang suit la règle du HUD de carrière : il est plafonné au chef du département affecté. Le badge porte une couronne pour le chef, deux chevrons vers le bas pour les rangs 7 à 9 et deux chevrons vers le haut en dessous.
+  - Le joueur local est surligné en vert. Le pied de page compte les membres et propose une recherche par nom (masquée sur mobile).
+- **Activity :** les colonnes What happened / Time. Une entrée est bleue pour une arrivée ou un départ, verte pour un gain et rouge pour une perte.
+- **Mail :** la carte « Join our group » (bouton Join · Soon désactivé tant que le groupe n’existe pas). Les affectations proposées ne passent plus par Mail : elles restent dans Quota.
+- **Missions :** les trois Daily en cartes compactes (pastille, titre, consigne, récompense, statut et jauge).
+- **Quota (« Today's Quota ») :** une carte par département avec un objectif. Elle indique la récompense par contributeur, le compte de tâches et une jauge, puis les tâches déjà comptées (✓) et les affectations disponibles avec Track. Le pied de page affiche les employés en service.
+- **Mobile :** la fenêtre peut prendre toute la hauteur de l’écran tant qu’elle est ouverte, et s’ajuste à son contenu.
+
 ## Menus en paysage sur mobile
 
 `StarterGui.ScreenOrientation` est réglé sur `LandscapeSensor` dans le projet Rojo et dans le place Studio. Les deux sens du paysage sont autorisés. Sous le portefeuille, Menu garde sa position lorsqu’il devient Close. `UI/MobileLauncher.luau` place à côté une grille de trois colonnes donnant accès à Branch, Missions, Profile, Departments, Invite, Daily Rewards et Patch Notes. La case Skills signale la fonctionnalité à venir.

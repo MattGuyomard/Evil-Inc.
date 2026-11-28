@@ -108,7 +108,7 @@ Depuis le 28 novembre 2026, la fiche suit la maquette cuivre et bois.
 - Elle comporte des bandes, la pastille verte « CURRENT TASK », des filets dorés et une croix rouge.
 - Le panneau vert contient l'icône de la tâche sur fond jaune, le nom en grand et la consigne dans un bandeau sombre à liseré doré, avec une pastille qui pulse.
 - La hauteur s'adapte à la consigne : `GetTextBoundsAsync` mesure le texte, puis le cadre est redessiné.
-- `OfficeHub` publie `OfficeGuideTop` et `OfficeGuideRight`. Sur tactile, la fiche se place à gauche de la colonne Quota/Staff et occupe environ un tiers de la largeur de l'écran. Avant, elle recouvrait l'onglet Staff.
+- `OfficeHub` publie `OfficeGuideTop` et `OfficeGuideRight`. Sur PC comme sur tactile, la fiche se place en haut à droite, sous le bouton des paramètres ; sur tactile, elle occupe environ un tiers de la largeur de l'écran. `Guide` publie sa hauteur dans `GuideCardHeight` (0 une fois masquée). `OfficeHub` descend alors les onglets Quota/Staff et leur volet sous la fiche, puis les remonte quand elle disparaît. Sur PC, la hauteur maximale du volet tient compte de ce décalage.
 - La consigne par défaut est « Go to: … ».
 
 Tous les textes visibles par le joueur sont en anglais : prompts, notifications, consignes et tampons des panneaux, fiche de guidage, descriptions du `TaskCatalog`, menus Paramètres, Departments et Dev Tool, outils portés, étiquettes des stations générées et panneaux de la map. Les noms des dossiers de zone de `Workspace.Office` (Accueil, Réunion, Créatures…) restent des clés internes ; `ZONE_NAMES` les traduit à l'affichage. Voir [[ADR-0006 - Textes du jeu en anglais]].

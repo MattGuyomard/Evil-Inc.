@@ -4,6 +4,22 @@ type: journal
 
 # Devlog
 
+## 2026-11-28 — Menus Staff et Quota au style de la maquette
+
+- Couche d'affichage de `Controllers/OfficeHub.luau` réécrite d'après la maquette. La sélection des menus, Track/OfficeMail, l'interrogation périodique des affectations, la mise en page tactile et le décalage sous la fiche de guidage sont conservés. Les affectations ne passent plus par Mail mais restent dans Quota. Voir [[Interface et paramètres]].
+- `DailyQuotas` journalise les arrivées et les départs. Les entrées ont un type, et `DailyQuotas.record` est prêt pour les pertes de points d'étoile, qui ne sont pas encore implémentées. Voir [[FEAT-0013 - Journée de bureau et quotas]].
+- Play solo sur PC :
+  - Staff : avatar, @pseudo, badge « Head of Facilities » et repli du département.
+  - Activity : quatre entrées d'essai écrites dans l'attribut, une par type, avec leurs couleurs.
+  - Mail, Missions et Quota s'affichent. Track a lancé le guidage et fait apparaître la fiche.
+  - Sur iPhone 17 Pro simulé en paysage, la fenêtre s'ajuste au contenu après correction de sa hauteur.
+- Selene et StyLua ne signalent rien, et Luau LSP aucune erreur dans `OfficeHub`. Les erreurs de typage de `DailyQuotas` existaient déjà.
+- Non testés :
+  - plusieurs vrais joueurs dans la liste et la recherche (un seul joueur en Play solo) ;
+  - l'entrée « join » réelle, effacée par la remise à zéro de l'ouverture pendant l'essai ;
+  - la manette et un appareil physique.
+- Studio est revenu en édition, simulateur arrêté, sans publication.
+
 ## 2026-11-28 — Fiche « Current Task » au style de la maquette
 
 - `buildCard` de `Controllers/Guide.luau` a été redessiné avec CopperKit : cadre, pastille, bandeau d'étape et croix. La hauteur suit la consigne. `OfficeHub` publie aussi `OfficeGuideRight`, et la consigne par défaut française (« Rends-toi : ») est remplacée par « Go to: ». Voir [[Système de tâches]].

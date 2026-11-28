@@ -4,6 +4,18 @@ type: historique
 
 # Changelog
 
+## Non publié — Menus Staff et Quota au style de la maquette
+
+- Quota et Staff reprennent le cadre cuivre et bois avec des onglets à pictogramme.
+- **Staff :** avatars, @pseudos et badges de rang (couronne, chevrons), départements repliables, recherche et nombre de membres.
+- **Activity :** les arrivées et départs du bureau en plus des contributions et des pertes, avec l'heure du jeu.
+- **Mail :** l'invitation « Join our group » (bouton en attente du groupe).
+- **Missions :** les trois Daily en cartes compactes.
+- **Quota :** une carte par département (récompense, jauge, tâches comptées, affectations avec Track).
+- **Mobile :** la fenêtre utilise la hauteur disponible.
+
+Voir [[Interface et paramètres]] et [[FEAT-0013 - Journée de bureau et quotas]].
+
 ## Non publié — Fiche « Current Task » au style de la maquette
 
 - La fiche de la tâche en cours reprend le cadre cuivre et bois, la pastille CURRENT TASK, l'icône sur fond jaune et la consigne dans un bandeau doré. Sur mobile, elle ne recouvre plus les onglets Quota et Staff. Voir [[Système de tâches]].

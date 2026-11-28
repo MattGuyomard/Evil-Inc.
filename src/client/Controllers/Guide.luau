@@ -66,7 +66,7 @@ local function buildCard(onClose: () -> ()): Card
 		slot.Position = UDim2.new(1, -margin, 0, if typeof(y) == "number" then y else 58)
 		-- sur tactile, la fiche occupe environ un tiers de la largeur
 		local viewport = gui.AbsoluteSize
-		local share = if CopperKit.touchLayout(viewport) then 0.36 * viewport.X else viewport.X - margin - 14
+		local share = if CopperKit.touchLayout(viewport) then 0.34 * viewport.X else viewport.X - margin - 14
 		scale.Scale = math.clamp(share / CARD_WIDTH, 0.5, 1)
 	end
 	player:GetAttributeChangedSignal("OfficeGuideTop"):Connect(position)
@@ -230,11 +230,19 @@ local function buildCard(onClose: () -> ()): Card
 	end
 
 	local visible = false
+	-- Keeps the reserved height current when the screen or the step changes.
+	slot:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+		if visible then
+			player:SetAttribute("GuideCardHeight", math.ceil(slot.AbsoluteSize.Y))
+		end
+	end)
 	local function hide()
 		if not visible then
 			return
 		end
 		visible = false
+		-- Frees the space reserved under the settings button (OfficeHub, touch layout).
+		player:SetAttribute("GuideCardHeight", 0)
 		local tween = TweenService:Create(
 			card,
 			TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
@@ -275,6 +283,8 @@ local function buildCard(onClose: () -> ()): Card
 		visible = true
 		gui.Enabled = true
 		position()
+		-- Lets OfficeHub push its touch tab column below the card.
+		player:SetAttribute("GuideCardHeight", math.ceil(slot.AbsoluteSize.Y))
 		-- ouverture : glisse depuis la droite ; nouvelle étape : petit rebond
 		card.Position = if wasVisible then UDim2.fromOffset(-12, 0) else UDim2.fromOffset(CARD_WIDTH + 40, 0)
 		TweenService:Create(

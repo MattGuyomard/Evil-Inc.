@@ -27,7 +27,10 @@ local REWARD = 40
 
 type Quota =
 	{ done: number, target: number, met: boolean, contributors: { [Player]: true }, tasks: { [string]: number } }
-type Activity = { text: string, time: string, positive: boolean }
+-- kind: "gain" (job counted), "loss" (missed quota, later star-point losses),
+-- "join" / "leave" (staff arriving or leaving the office).
+export type ActivityKind = "gain" | "loss" | "join" | "leave"
+type Activity = { text: string, time: string, positive: boolean, kind: ActivityKind }
 
 local folder: Folder? = nil
 local quotas: { [string]: Quota } = {}
@@ -46,8 +49,14 @@ local function publish(id: string)
 	folder:SetAttribute(id .. "Tasks", HttpService:JSONEncode(if quota then quota.tasks else {}))
 end
 
-local function log(text: string, positive: boolean)
-	table.insert(activity, 1, { text = text, time = OfficeDay.formatHour(OfficeDay.minutes()), positive = positive })
+local function log(text: string, kind: ActivityKind)
+	local entry: Activity = {
+		text = text,
+		time = OfficeDay.formatHour(OfficeDay.minutes()),
+		positive = kind == "gain" or kind == "join",
+		kind = kind,
+	}
+	table.insert(activity, 1, entry)
 	if #activity > 40 then
 		table.remove(activity)
 	end
@@ -94,7 +103,7 @@ function DailyQuotas.finish()
 		if quota.met then
 			met += 1
 		else
-			log(`{id} missed the quota by {quota.target - quota.done} jobs.`, false)
+			log(`{id} missed the quota by {quota.target - quota.done} jobs.`, "loss")
 		end
 	end
 	if total > 0 then
@@ -113,7 +122,7 @@ local function onTask(player: Player, info: GameEvents.TaskInfo)
 	quota.tasks[info.taskId] = (quota.tasks[info.taskId] or 0) + 1
 	local definition = TaskCatalog.get(info.taskId)
 	local label = if definition then definition.name else "Job completed"
-	log(`+1 {info.department} · @{player.Name} · {label}`, true)
+	log(`+1 {info.department} · @{player.Name} · {label}`, "gain")
 	quota.contributors[player] = true
 	if quota.done >= quota.target then
 		quota.met = true
@@ -131,6 +140,11 @@ local function onTask(player: Player, info: GameEvents.TaskInfo)
 	publish(info.department)
 end
 
+-- Public entry for other systems (e.g. star-point losses) to post to the Activity feed.
+function DailyQuotas.record(text: string, kind: ActivityKind)
+	log(text, kind)
+end
+
 function DailyQuotas.start()
 	local created = Instance.new("Folder")
 	created.Name = "DailyQuotas"
@@ -146,7 +160,11 @@ function DailyQuotas.start()
 			DailyQuotas.begin(OfficeDay.schedule())
 		end
 	end)
+	Players.PlayerAdded:Connect(function(player)
+		log(`@{player.Name} joined the office.`, "join")
+	end)
 	Players.PlayerRemoving:Connect(function(player)
+		log(`@{player.Name} left the office.`, "leave")
 		for _, quota in quotas do
 			quota.contributors[player] = nil
 		end
