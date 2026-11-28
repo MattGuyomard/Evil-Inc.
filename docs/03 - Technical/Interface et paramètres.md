@@ -13,7 +13,7 @@ etat: "en_cours"
 
 Les commandes natives (logo, menu, chat, micro et sac à dos selon le client) restent dans la CoreGui. `TopBar.luau` place Shop puis la flèche et le groupe Customize, Invite a friend et Daily Rewards, puis Patch Notes et Settings sur la droite. Selon l’espace disponible, la flèche ouvre un volet compact. Le dialogue d’invitation appartient à Roblox. Settings ouvre le menu existant.
 
-`UI/TopBarMenus.luau` contient le calendrier Daily Rewards, les notes et les accès Shop et Customize. Daily Rewards montre les sept jours en aperçu, avec le dernier jour mis en avant. La série, le délai de 48 h, les boosts et le crédit de récompenses restent à implémenter. Shop indique l’établi des finitions de balai, et Customize présente l’emplacement de garde-robe et de décoration de poste.
+`UI/TopBarMenus.luau` opens Daily Rewards, Patch Notes, Shop and Customize. `UI/DailyRewardsView.luau` renders the seven-day preview with the sample streak and countdown from the artwork. Days 1–6 form a grid and Day 7 occupies the bonus column. On mobile, the complete board fits below the fixed Back header without scrolling. The streak, the 48-hour reset, boosts and reward claims still need server support. Shop points to the broom-finish workbench. Customize presents wardrobe and desk decoration.
 
 Le journal liste les éditions fournies par `UI/PatchIssues.luau`. On peut passer à l’édition précédente ou suivante, ou ouvrir l’archive. « Mark as read » retire le signalement de la dernière édition le temps de la session.
 
@@ -45,6 +45,8 @@ Depuis le 2026-11-28, la fenêtre suit la maquette cuivre et bois.
 
 `StarterGui.ScreenOrientation` est réglé sur `LandscapeSensor` dans le projet Rojo et dans le place Studio. Les deux sens du paysage sont autorisés. Sous le portefeuille, Menu garde sa position lorsqu’il devient Close. `UI/MobileLauncher.luau` place à côté une grille de trois colonnes donnant accès à Branch, Missions, Profile, Departments, Invite, Daily Rewards et Patch Notes. La case Skills signale la fonctionnalité à venir.
 
+The desktop drawer uses a wood frame, cream icons and a red selection that follows the last opened destination. Its copper-edged handle shows a right-facing chevron when closed and a left-facing chevron when open. The mobile grid uses the Evil Inc. wood and copper frame with dark green tiles. Both use icons from `UI/LauncherIcons.luau` and display an inactive Skills entry. See [[BUG-0002 - Menu latéral absent]] for the recovery.
+
 `UI/MobileMenu.luau` présente Shop, Customize, Daily Rewards, Patch Notes, Settings, Branch, Missions, Profile et Departments en pages opaques avec un en-tête commun. Back ferme la page et rétablit la vue du bureau. Le bouton laisse de la place aux commandes natives. Les onglets de Branch et Settings restent à gauche, et le contenu long défile à droite. Sur ordinateur, ces menus utilisent des fenêtres avec un voile.
 
 ## Paramètres
@@ -63,15 +65,15 @@ Le registre réutilise les panneaux et boutons `EI_*` du kit. Il respecte l’é
 
 ## Profile
 
-Le volet latéral de `Controllers/Departments.luau` partage la flèche entre Profile et Departments. `UI/ProfileView.luau` réutilise le voile, le kit en bois et métal, les réglages d’interface et le clic sonore. L’identité reste visible au-dessus de la page défilante. Les cinq onglets sont documentés dans [[FEAT-0014 - Profil employé]].
+`UI/ProfileView.luau` shares the Departments menu lifecycle for the six Profile tabs. `UI/ProfileOverview.luau` renders the key stats, progress bars, achievement highlight and player info. On desktop the identity card remains visible above the selected page. On landscape phones the card scrolls with that page beside the fixed navigation, under the Back header. See [[FEAT-0014 - Profil employé]].
 
-Le portrait vient du service de miniature de Roblox. Le rang, l’affectation, l’XP, le portefeuille et le total de tâches utilisent les attributs répliqués existants. Ladder lit `Shared.Ranks` et `Shared.TaskCatalog`. Le profil reste en lecture seule côté client, avec des emplacements pour les données futures.
+The profile uses the Roblox avatar thumbnail and existing replicated rank, department, XP, wallet and completed-task data. Ladder & Rank reads `Shared.Ranks` and `Shared.TaskCatalog`. The achievement highlight uses catalogue order because milestones have no unlock dates. The Roblox membership date is estimated from `Player.AccountAge` in days. [Creator Hub](https://create.roblox.com/docs/reference/engine/classes/Player#AccountAge)
 
 ## Branch
 
-`UI/BranchView.luau` utilise le volet et le cycle de fermeture de Departments et Profile. Les sections Overview, Plan, Growth, Money et Upgrades s’adaptent à la largeur disponible. Le bouton d’aide affiche le répertoire dans la fenêtre. Le lien « What tiers give » ouvre Growth → Next Tier.
+`UI/BranchView.luau` shares the Departments and Profile menu lifecycle. Its sidebar opens Overview, Company, Workforce, Finances, Growth, Rating and Upgrades. Overview contains Summary, Reports and Projections. `UI/BranchDashboard.luau` renders Summary and supplies the shared card style. On landscape phones, the selected page scrolls beside the fixed navigation and below the Back header. Help opens the directory, and the tier information button opens Growth → Next Tier.
 
-Le menu lit `Shared.OfficeDay`, les compteurs de `ReplicatedStorage.DailyQuotas`, les attributs d’annonce de l’Office Hub, la liste des joueurs et l’attribut EvilBucks du joueur. La vue se rafraîchit pendant l’ouverture. Les systèmes de gestion à venir n’ont pas de connexion serveur. Voir [[FEAT-0015 - Menu Branch]].
+The menu reads `Shared.OfficeDay`, counters from `ReplicatedStorage.DailyQuotas`, Office Hub event attributes, connected players and their departments, and the player's EvilBucks attribute. Available values refresh while Branch is open. Rating, customer totals, profit and historical trends have placeholders pending server data. See [[FEAT-0015 - Menu Branch]].
 
 ## Missions
 

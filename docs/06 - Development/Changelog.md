@@ -4,6 +4,22 @@ type: historique
 
 # Changelog
 
+## Non publié — Menu latéral et Daily Rewards
+
+- Le volet PC reprend les pictogrammes crème, la sélection rouge et la poignée à chevron doré. Sur mobile, Menu ouvre une grille de trois colonnes dans le style Evil Inc. Skills reste visible et désactivé sur les deux supports.
+- Rétablissement des deux accès après la restauration des pictogrammes. Voir [[BUG-0002 - Menu latéral absent]].
+- Daily Rewards reprend le calendrier de la maquette, avec la carte du jour 7 et le bandeau Claim. La vue tient sur un écran en paysage. Le compte à rebours reste un aperçu.
+
+## Non publié — Tableau de bord Profile
+
+- Le profil employé reprend l’en-tête, la navigation et les cartes de la maquette. Statistics regroupe les statistiques de carrière et Career présente l’affectation et les prérequis de retraite.
+- Sur mobile en paysage, la fiche d’identité et le contenu défilent à côté du volet de navigation. Voir [[FEAT-0014 - Profil employé]].
+
+## Non publié — Tableau de bord Branch
+
+- Refonte de Branch avec les cartes de statistiques et sept rubriques. Overview regroupe Summary, Reports et Projections. L’effectif, les horaires et les quotas reflètent les données disponibles du serveur.
+- Sur mobile, le contenu défile à côté de la navigation et sous le bouton Back.
+
 ## Non publié — Menus Staff et Quota au style de la maquette
 
 - Quota et Staff reprennent le cadre cuivre et bois avec des onglets à pictogramme.

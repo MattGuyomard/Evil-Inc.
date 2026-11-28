@@ -8,12 +8,16 @@ local TaskCatalog = require(Shared.TaskCatalog)
 local Kit = require(script.Parent.Kit)
 local MobileMenu = require(script.Parent.MobileMenu)
 local DailyMissions = require(script.Parent.DailyMissions)
+local ProfileOverview = require(script.Parent.ProfileOverview)
 
 local C = Kit.Colors
 local MINT = Color3.fromHex("9BD9B4")
 local RIGHT = Enum.TextXAlignment.Right
 local attributes = GameConfig.Attributes
 local ProfileView = {}
+local TABS = { "Overview", "Statistics", "Achievements", "Titles", "Ladder & Rank", "Career" }
+local TAB_NAMES = { "Overview", "Statistics", "Achievements", "Titles", "Ladder", "Career" }
+local TAB_ICONS = { "●", "▥", "★", "◆", "≡", "▣" }
 
 local function money(value: number): string
 	local formatted = tostring(math.floor(value)):reverse():gsub("(%d%d%d)", "%1,"):reverse():gsub("^,", "")
@@ -21,10 +25,11 @@ local function money(value: number): string
 end
 
 local function heading(parent: Instance, text: string)
-	Kit.text(parent, text, 15, {
+	Kit.text(parent, text, 22, {
 		LayoutOrder = #parent:GetChildren(),
-		Size = UDim2.new(1, -6, 0, 26),
+		Size = UDim2.new(1, -6, 0, 32),
 		TextColor3 = C.amber,
+		FontFace = Kit.titleFont(),
 	})
 end
 
@@ -39,13 +44,11 @@ local function note(parent: Instance, text: string)
 end
 
 local function row(parent: Instance, title: string, value: string, tint: Color3?, height: number?): TextLabel
-	local line = Kit.frame(parent, {
+	local line = ProfileOverview.surface(parent, {
 		LayoutOrder = #parent:GetChildren(),
 		Size = UDim2.new(1, -6, 0, height or 38),
-		BackgroundColor3 = C.track,
-		BackgroundTransparency = 0.25,
-	})
-	Kit.text(line, title, 16, {
+	}, Color3.fromHex("3C5546"))
+	Kit.text(line, title, 17, {
 		Position = UDim2.fromOffset(10, 0),
 		Size = UDim2.new(0.63, -12, 1, 0),
 		TextWrapped = true,
@@ -64,8 +67,7 @@ local function scrollPage(parent: Instance, name: string): ScrollingFrame
 	page.Name = name .. "Page"
 	page.BackgroundTransparency = 1
 	page.BorderSizePixel = 0
-	page.Size = UDim2.new(1, -32, 1, -24)
-	page.Position = UDim2.fromOffset(16, 12)
+	page.Size = UDim2.fromScale(1, 1)
 	page.CanvasSize = UDim2.new()
 	page.AutomaticCanvasSize = Enum.AutomaticSize.Y
 	page.ScrollingDirection = Enum.ScrollingDirection.Y
@@ -80,12 +82,12 @@ end
 local function stack(parent: Instance): Frame
 	local content = Kit.frame(parent, {
 		LayoutOrder = #parent:GetChildren(),
-		Size = UDim2.new(1, -5, 0, 0),
+		Size = UDim2.new(1, -6, 0, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
 	})
 	local list = Instance.new("UIListLayout")
 	list.SortOrder = Enum.SortOrder.LayoutOrder
-	list.Padding = UDim.new(0, 4)
+	list.Padding = UDim.new(0, 8)
 	list.Parent = content
 	return content
 end
@@ -100,21 +102,26 @@ function ProfileView.new(overlay: Frame, player: Player)
 		SelectionBehaviorDown = Enum.SelectionBehavior.Stop,
 		SelectionBehaviorLeft = Enum.SelectionBehavior.Stop,
 		SelectionBehaviorRight = Enum.SelectionBehavior.Stop,
+		SliceScale = 1,
 	})
-	local identity = Kit.panel(window, "EI_PanelDark", { Name = "Identity", Position = UDim2.fromOffset(15, 57) })
+	local identity = Kit.panel(window, "EI_PanelDark", { Name = "Identity", LayoutOrder = -1 })
 	local portrait = Kit.frame(
 		identity,
 		{ Name = "Portrait", BackgroundColor3 = Color3.fromHex("354239"), BackgroundTransparency = 0 }
 	)
 	local portraitStroke = Instance.new("UIStroke")
 	portraitStroke.Color = C.brass
-	portraitStroke.Thickness = 1
+	portraitStroke.Thickness = 3
 	portraitStroke.Parent = portrait
+	local portraitCorner = Instance.new("UICorner")
+	portraitCorner.CornerRadius = UDim.new(0, 10)
+	portraitCorner.Parent = portrait
 	local avatar = Instance.new("ImageLabel")
 	avatar.Name = "Avatar"
 	avatar.BackgroundTransparency = 1
 	avatar.Size = UDim2.fromScale(1, 1)
 	avatar.Parent = portrait
+	portraitCorner:Clone().Parent = avatar
 	local avatarMark = Kit.image(portrait, "EI_Emblem", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
@@ -133,23 +140,47 @@ function ProfileView.new(overlay: Frame, player: Player)
 			avatarMark.Visible = false
 		end
 	end)
-	local windowTitle = Kit.text(window, "EMPLOYEE PROFILE", 28, {
-		Position = UDim2.fromOffset(20, 10),
-		Size = UDim2.new(1, -78, 0, 40),
+	local masthead = Kit.frame(window, { Name = "Masthead", Size = UDim2.new(1, 0, 0, 138) })
+	local logo = Kit.image(masthead, "EI_Logo", {
+		Name = "Logo",
+		Position = UDim2.fromOffset(37, 17),
+		Size = UDim2.fromOffset(221, 111),
+	})
+	local mastStripes = Kit.stripes(masthead, { C.stripeOrange, C.stripeRed, C.stripeOrange }, {
+		Position = UDim2.fromOffset(269, 19),
+		Size = UDim2.fromOffset(90, 104),
+	})
+	local crt = Kit.image(masthead, "EI_CRT", {
+		Name = "CRT",
+		Position = UDim2.new(1, -294, 0, 17),
+		Size = UDim2.fromOffset(197, 111),
+	})
+	local windowTitle = Kit.text(masthead, "EMPLOYEE PROFILE", 75, {
+		Position = UDim2.new(0.51, 0, 0, 4),
+		AnchorPoint = Vector2.new(0.5, 0),
+		Size = UDim2.fromOffset(526, 100),
 		FontFace = Kit.titleFont(),
+		TextXAlignment = Enum.TextXAlignment.Center,
+	})
+	local subtitle = Kit.text(masthead, "•  PLAYER STATISTICS  •", 24, {
+		Position = UDim2.new(0.51, 0, 0, 96),
+		AnchorPoint = Vector2.new(0.5, 0),
+		Size = UDim2.fromOffset(388, 30),
+		TextXAlignment = Enum.TextXAlignment.Center,
+		TextColor3 = C.brass,
 	})
 	local close = Kit.button(window, {
 		name = "Close",
 		text = "X",
-		textSize = 21,
+		textSize = 32,
 		color = C.red,
 		sound = "silent",
-		position = UDim2.new(1, -55, 0, 10),
-		size = UDim2.fromOffset(40, 40),
+		position = UDim2.new(1, -80, 0, 24),
+		size = UDim2.fromOffset(56, 58),
 	})
 	local stripes = Kit.stripes(identity, { C.brass, C.stripeOrange, C.stripeRed }, {
-		Position = UDim2.new(1, -119, 0, 2),
-		Size = UDim2.fromOffset(88, 35),
+		Position = UDim2.new(1, -115, 0, 14),
+		Size = UDim2.fromOffset(91, 62),
 	})
 	local details = Kit.frame(identity, { Name = "Details" })
 	local displayName = Kit.text(details, player.DisplayName, 28, {
@@ -161,44 +192,97 @@ function ProfileView.new(overlay: Frame, player: Player)
 		Kit.text(details, "@" .. player.Name, 15, { TextColor3 = C.creamDim, TextTruncate = Enum.TextTruncate.AtEnd })
 	local job =
 		Kit.text(details, "", 17, { Name = "JobTitle", TextTruncate = Enum.TextTruncate.AtEnd, TextColor3 = MINT })
-	local rankLabel = Kit.text(details, "", 17, { Name = "Rank", TextColor3 = C.amber })
-	local xpLabel = Kit.text(details, "", 15, { Name = "XP", TextXAlignment = RIGHT })
-	local track = Kit.frame(details, { BackgroundColor3 = C.track, BackgroundTransparency = 0 })
-	local fill = Kit.frame(track, { BackgroundColor3 = MINT, BackgroundTransparency = 0 })
+	local badge = Kit.panel(details, "EI_PanelWood", { Name = "RankBadge", ImageColor3 = Color3.fromHex("D5A777") })
+	local rankLabel = Kit.text(badge, "", 30, {
+		Name = "Rank",
+		TextColor3 = Color3.fromHex("FFC675"),
+		FontFace = Kit.titleFont(),
+		Size = UDim2.fromScale(1, 1),
+		TextXAlignment = Enum.TextXAlignment.Center,
+	})
+	local rewardStar = Kit.text(badge, "★", 27, {
+		Name = "Star",
+		TextColor3 = C.amber,
+		Position = UDim2.new(0.5, -25, 1, -23),
+		Size = UDim2.fromOffset(50, 31),
+		TextXAlignment = Enum.TextXAlignment.Center,
+	})
+	local laurels = Kit.frame(badge, { Name = "Laurels", Size = UDim2.fromScale(1, 1) })
+	for _, side in { -1, 1 } do
+		for index = 0, 5 do
+			local leaf = Kit.frame(laurels, {
+				Name = "Leaf",
+				Position = UDim2.new(0.5 + side * 0.37, side * (index - 2) ^ 2, 0, 14 + index * 7),
+				Size = UDim2.fromOffset(7, 12),
+				Rotation = side * (48 - index * 17),
+				BackgroundTransparency = 0,
+				BackgroundColor3 = Color3.fromHex("E5B159"),
+			})
+			local corner = Instance.new("UICorner")
+			corner.CornerRadius = UDim.new(1, 0)
+			corner.Parent = leaf
+		end
+	end
+	local xpRail = ProfileOverview.surface(details, { Name = "Experience" }, Color3.fromHex("748077"))
+	local xpCaption = Kit.text(xpRail, "XP", 17, { Position = UDim2.fromOffset(10, 0), Size = UDim2.new(0, 32, 1, 0) })
+	local xpLabel = Kit.text(xpRail, "", 17, { Name = "XP", TextXAlignment = RIGHT })
+	local track, fill = ProfileOverview.progress(xpRail, { Name = "Progress" }, true)
+	local sidebar = Kit.panel(window, "EI_PanelWood", { Name = "Sidebar", ImageColor3 = Color3.fromHex("D7B8A0") })
+	local emblem = Kit.image(sidebar, "EI_Emblem", {
+		Name = "Emblem",
+		Position = UDim2.new(0.5, 0, 1, -24),
+		AnchorPoint = Vector2.new(0.5, 1),
+		Size = UDim2.new(0.76, 0, 0, 137),
+		ImageColor3 = Color3.fromHex("B5844E"),
+		ImageTransparency = 0.32,
+	})
 	local tabs = Kit.frame(window, { Name = "Tabs" })
-	local body = Kit.panel(window, "EI_PanelDark", { Name = "Pages" })
+	local navLayout = Instance.new("UIGridLayout")
+	navLayout.SortOrder = Enum.SortOrder.LayoutOrder
+	navLayout.CellPadding = UDim2.fromOffset(6, 7)
+	navLayout.Parent = tabs
+	local body = Kit.frame(window, { Name = "Pages" })
 
 	local pages: { ScrollingFrame } = {}
+	local contents: { Frame } = {}
 	local tabButtons: { ImageButton } = {}
 	local tabSkins: { ImageLabel } = {}
 	local tabLabels: { TextLabel } = {}
+	local tabMarkers: { Frame } = {}
+	local tabIcons: { TextLabel } = {}
 	local selected = 1
-	local tabStart = 0
-	local tabWidths = { 0.18, 0.17, 0.29, 0.18, 0.18 }
-	for i, name in { "Career", "Titles", "Achievements", "Ladder", "Retire" } do
-		local width = tabWidths[i]
+	local mobile, compact = false, false
+	for i, name in TABS do
 		local button, skin, label = Kit.button(tabs, {
-			name = name,
+			name = TAB_NAMES[i],
 			text = name,
+			icon = TAB_ICONS[i],
 			color = C.tabIdle,
-			tab = true,
-			size = UDim2.new(width, -4, 1, 0),
-			position = UDim2.fromScale(tabStart, 0),
+			size = UDim2.new(1, 0, 0, 60),
 		})
-		tabStart += width
 		assert(label)
+		label.FontFace = Kit.titleFont()
+		button.LayoutOrder = i
 		tabButtons[i], tabSkins[i], tabLabels[i] = button, skin, label
-		pages[i] = scrollPage(body, name)
-		button.NextSelectionUp = close
-		button.NextSelectionDown = pages[i]
+		tabIcons[i] = skin:FindFirstChild("Icon") :: TextLabel
+		tabMarkers[i] = Kit.frame(button, {
+			Name = "ActiveMarker",
+			Position = UDim2.new(0, -4, 0.15, 0),
+			Size = UDim2.new(0, 5, 0.7, 0),
+			BackgroundColor3 = C.amber,
+			BackgroundTransparency = 0,
+		})
+		pages[i] = scrollPage(body, TAB_NAMES[i])
+		contents[i] = stack(pages[i])
 		pages[i].NextSelectionUp = button
-		if i > 1 then
-			tabButtons[i - 1].NextSelectionRight = button
-			button.NextSelectionLeft = tabButtons[i - 1]
-		end
 	end
 
-	local career = stack(pages[1])
+	local memberSince = if player.AccountAge > 0
+		then "≈ " .. DateTime.fromUnixTimestamp(DateTime.now().UnixTimestamp - player.AccountAge * 86400)
+			:FormatUniversalTime("ll", "en-us")
+		else "—"
+	local dashboard = ProfileOverview.new(contents[1], memberSince)
+	local career = contents[2]
 	local scopeBar = Kit.frame(career, { Size = UDim2.new(1, -6, 0, 44), LayoutOrder = 1 })
 	local scopeSkins: { ImageLabel } = {}
 	local scopes = { stack(career), stack(career) }
@@ -213,13 +297,13 @@ function ProfileView.new(overlay: Frame, player: Player)
 			size = UDim2.new(0.5, -4, 1, 0),
 		})
 		scopeSkins[i] = skin
-		button.NextSelectionUp = tabButtons[1]
+		button.NextSelectionUp = tabButtons[2]
 		button.Activated:Connect(function()
 			for index, scope in scopes do
 				scope.Visible = index == i
 				scopeSkins[index].ImageColor3 = if index == i then C.green else C.tabIdle
 			end
-			pages[1].CanvasPosition = Vector2.zero
+			pages[2].CanvasPosition = Vector2.zero
 		end)
 	end
 	scopes[2].Visible = false
@@ -253,7 +337,7 @@ function ProfileView.new(overlay: Frame, player: Player)
 	heading(branch, "DEPARTMENT")
 	local branchDepartment = row(branch, "On duty now", "—", MINT)
 
-	local titles = stack(pages[2])
+	local titles = contents[4]
 	row(titles, "Equipped title", "—")
 	heading(titles, "RETIREMENT")
 	for _, title in { "Mentor", "Board Member", "Trustee", "Vice Chair" } do
@@ -265,16 +349,14 @@ function ProfileView.new(overlay: Frame, player: Player)
 	row(titles, "Workaholic", "Coming soon")
 	row(titles, "MVP", "Coming soon")
 
-	local achievements = stack(pages[3])
+	local achievements = contents[3]
 	local earned = row(achievements, "Milestones earned", "—", C.amber)
 	local cards: { TextLabel } = {}
 	for i, item in DailyMissions.milestones do
-		local card = Kit.frame(achievements, {
+		local card = ProfileOverview.surface(achievements, {
 			LayoutOrder = #achievements:GetChildren(),
 			Size = UDim2.new(1, -6, 0, 65),
-			BackgroundTransparency = 0.22,
-			BackgroundColor3 = C.track,
-		})
+		}, Color3.fromHex("657D64"))
 		Kit.image(
 			card,
 			"EI_Emblem",
@@ -300,7 +382,7 @@ function ProfileView.new(overlay: Frame, player: Player)
 	heading(achievements, "MORE ACHIEVEMENTS")
 	note(achievements, "Additional achievements will appear here when available.")
 
-	local ladder = stack(pages[4])
+	local ladder = contents[5]
 	local ladderRank = row(ladder, "Your rank", "—", MINT)
 	local workByRank: { [number]: { string } } = {}
 	for _, work in TaskCatalog.all() do
@@ -312,7 +394,7 @@ function ProfileView.new(overlay: Frame, player: Player)
 		table.insert(group, `{work.name} ({money(work.reward)})`)
 	end
 	local rankRows: { [number]: TextLabel } = {}
-	-- Les entrées de l'échelle sont construites à sa première ouverture.
+	-- Build ladder rows on first use.
 	local function buildLadder()
 		if next(rankRows) then
 			return
@@ -332,7 +414,10 @@ function ProfileView.new(overlay: Frame, player: Player)
 		end
 	end
 
-	local retire = stack(pages[5])
+	local retire = contents[6]
+	heading(retire, "CAREER")
+	local careerAssignment = row(retire, "Current department", "—", MINT)
+	local careerLevel = row(retire, "Current rank", "—", C.amber)
 	heading(retire, "RETIREMENT REQUIREMENTS")
 	local retireRank = row(retire, "Career rank", "—")
 	row(retire, "Paydays since last retirement", "—")
@@ -375,15 +460,19 @@ function ProfileView.new(overlay: Frame, player: Player)
 			then "— XP"
 			elseif target == math.huge then "MAX RANK"
 			else `{progress} / {target} XP`
-		fill.Size = UDim2.fromScale(if target == math.huge then 1 else math.clamp(progress / target, 0, 1), 1)
+		local xpRatio = if target == math.huge then 1 else math.clamp(progress / target, 0, 1)
+		fill.Size = UDim2.fromScale(xpRatio, 1)
+		fill.Visible = xpRatio > 0
 		currentDepartment.Text = if department then department.name else "—"
 		branchDepartment.Text = currentDepartment.Text
+		careerAssignment.Text = currentDepartment.Text
 		departmentsOpen.Text = if rank
 			then `{math.ceil(rank / Ranks.RANKS_PER_DEPARTMENT)} / {#Ranks.departments()}`
 			else "—"
 		wallet.Text = if typeof(cash) == "number" then money(cash) else "—"
 		jobs.Text = if snapshot then tostring(snapshot.jobs) else "—"
 		retireRank.Text = if rank then tostring(rank) else "—"
+		careerLevel.Text = retireRank.Text
 		ladderRank.Text = if rank then tostring(rank) else "—"
 		for level, label in rankRows do
 			label.Text = if not rank
@@ -394,6 +483,8 @@ function ProfileView.new(overlay: Frame, player: Player)
 			label.TextColor3 = if rank == level then C.amber elseif rank and rank > level then MINT else C.creamDim
 		end
 		local completed = 0
+		local highlightTitle: string? = nil
+		local highlightHint: string? = nil
 		for i, milestone in DailyMissions.milestones do
 			local value = DailyMissions.milestoneProgress(milestone, if snapshot then snapshot.jobs else nil, rank)
 			local passed = value == milestone.target
@@ -401,21 +492,39 @@ function ProfileView.new(overlay: Frame, player: Player)
 			cards[i].TextColor3 = if passed then MINT else C.creamDim
 			if passed then
 				completed += 1
+				highlightTitle, highlightHint = milestone.title, milestone.hint
 			end
 		end
 		earned.Text = if snapshot and rank then `{completed} / {#cards}` else "—"
 		achievementCount.Text = earned.Text
+		local careerRatio = if rank then (rank - Ranks.MIN_RANK + xpRatio) / (Ranks.MAX_RANK - Ranks.MIN_RANK) else nil
+		local completedCount = if snapshot and rank then completed else nil
+		dashboard.refresh(
+			if snapshot then snapshot.jobs else nil,
+			rank,
+			careerRatio,
+			completedCount,
+			#cards,
+			highlightTitle,
+			highlightHint
+		)
 	end
 
 	local function selectTab(index: number)
+		local changed = selected ~= index
 		selected = index
-		if index == 4 then
+		if index == 5 then
 			buildLadder()
+		end
+		identity.Parent = if mobile then contents[selected] else window
+		if changed then
+			pages[selected].CanvasPosition = Vector2.zero
 		end
 		for i, page in pages do
 			page.Visible = i == index
-			tabSkins[i].ImageColor3 = if i == index then C.green else C.tabIdle
-			tabLabels[i].TextColor3 = if i == index then C.amber else C.cream
+			tabSkins[i].ImageColor3 = if i == index then C.redBright else C.tabIdle
+			tabLabels[i].TextColor3 = if i == index then Color3.fromHex("FFF0D5") else C.cream
+			tabMarkers[i].Visible = i == index and not compact
 		end
 		close.NextSelectionDown = tabButtons[selected]
 		refresh()
@@ -434,43 +543,93 @@ function ProfileView.new(overlay: Frame, player: Player)
 	resize = function(uiScale: number)
 		lastScale = uiScale
 		local bounds = pageLayout.bounds()
-		local mobile = pageLayout.isMobile()
-		local width = if mobile then bounds.X else math.max(1, math.min(bounds.X - 28, 890 * uiScale))
-		local height = if mobile then bounds.Y else math.max(1, math.min(bounds.Y - 30, 710 * uiScale))
-		local short = height < 440
-		local wide = width >= 560
-		local cardHeight = if short then 79 elseif wide then 137 else 110
-		local photoSize = cardHeight - 20
-		local tabY = (if mobile then 15 else 65) + cardHeight
+		mobile = pageLayout.isMobile()
+		local width = if mobile then bounds.X else math.max(1, math.min(bounds.X - 28, 1370 * uiScale))
+		local height = if mobile then bounds.Y else math.max(1, math.min(bounds.Y - 30, 908 * uiScale))
+		compact = width < 520
+		local cardHeight = if mobile then 118 elseif height < 610 then 132 else 181
+		local shellTop = if mobile then 9 elseif height < 610 then 91 else 148
+		local photoSize = cardHeight - (if mobile then 24 else 36)
+		local sidebarWidth = if mobile then math.clamp(width * 0.19, 105, 176) else math.clamp(width * 0.195, 139, 267)
+		local panelX = if compact then 14 else sidebarWidth + (if mobile then 23 else 38)
+		local right = if mobile then 16 else 27
+		local pageY = shellTop + (if compact then 82 else 0)
+		local shortCard = mobile or cardHeight < 150
+		local showMastheadArt = not mobile and width >= 1130 and shellTop >= 148
 		window.Size = UDim2.fromOffset(width, height)
-		windowTitle.Visible, close.Visible = not mobile, not mobile
-		identity.Position = UDim2.fromOffset(15, if mobile then 7 else 57)
-		identity.Size = UDim2.new(1, -30, 0, cardHeight)
-		portrait.Position = UDim2.fromOffset(13, 10)
+		masthead.Visible, close.Visible = not mobile, not mobile
+		logo.Visible, mastStripes.Visible, crt.Visible = showMastheadArt, showMastheadArt, showMastheadArt
+		windowTitle.TextSize = if shellTop < 148 then 49 else 75
+		windowTitle.Size = UDim2.fromOffset(math.min(width - 80, 540), if shellTop < 148 then 61 else 96)
+		subtitle.Position = UDim2.new(0.51, 0, 0, if shellTop < 148 then 55 else 94)
+		windowTitle.TextTruncate = Enum.TextTruncate.AtEnd
+		subtitle.Visible = width >= 485
+		identity.Parent = if mobile then contents[selected] else window
+		identity.Position = UDim2.fromOffset(if mobile then 0 else panelX, if mobile then 0 else pageY)
+		identity.Size = UDim2.new(1, if mobile then -5 else -panelX - right, 0, cardHeight)
+		portrait.Position = UDim2.fromOffset(if mobile then 12 else 23, if mobile then 12 else 18)
 		portrait.Size = UDim2.fromOffset(photoSize, photoSize)
-		stripes.Visible = wide and not short
-		details.Position = UDim2.fromOffset(photoSize + 26, if short then 8 else 12)
-		details.Size = UDim2.new(1, -photoSize - 42, 1, -18)
-		displayName.TextSize = if short or not wide then 22 else 30
-		displayName.Size = UDim2.new(1, if wide and not short then -90 else 0, 0, if short then 22 else 32)
-		handle.Visible = not short
-		handle.Position = UDim2.fromOffset(0, if wide then 34 else 27)
-		handle.Size = UDim2.new(1, 0, 0, 18)
-		job.Position = UDim2.fromOffset(0, if short then 20 elseif wide then 54 else 44)
-		job.Size = UDim2.new(1, 0, 0, 19)
-		rankLabel.Position = UDim2.new(0, 0, 1, -22)
-		rankLabel.Size = UDim2.new(0.45, 0, 0, 16)
-		xpLabel.Position = UDim2.new(0.45, 0, 1, -22)
-		xpLabel.Size = UDim2.new(0.55, 0, 0, 16)
-		track.Position = UDim2.new(0, 0, 1, -3)
-		track.Size = UDim2.new(1, 0, 0, 6)
-		tabs.Position = UDim2.fromOffset(15, tabY)
-		tabs.Size = UDim2.new(1, -26, 0, 42)
-		for _, label in tabLabels do
-			label.TextSize = if wide then 19 elseif width < 410 then 13 else 16
+		local showStripes = not shortCard and width >= 1100
+		stripes.Visible = showStripes
+		local detailX = photoSize + (if mobile then 23 else 42)
+		details.Position = UDim2.fromOffset(detailX, if shortCard then 8 else 16)
+		details.Size = UDim2.new(1, -detailX - (if mobile then 13 else 24), 1, if mobile then -18 else -33)
+		local badgeWidth = if compact then 68 elseif shortCard then 104 else 231
+		local badgeOffset = if showStripes then 116 else 0
+		local identityText = -badgeWidth - badgeOffset - 6
+		displayName.TextSize = if shortCard then 29 else 51
+		displayName.Size = UDim2.new(1, identityText, 0, if shortCard then 29 else 52)
+		handle.Position = UDim2.fromOffset(0, if shortCard then 29 else 51)
+		handle.Size = UDim2.new(1, identityText, 0, if shortCard then 20 else 26)
+		handle.TextSize = if shortCard then 16 else 25
+		job.Position = UDim2.fromOffset(0, if shortCard then 50 else 81)
+		job.Size = UDim2.new(1, identityText, 0, if shortCard then 21 else 34)
+		job.TextSize = if shortCard then 19 else 30
+		badge.Position = UDim2.new(1, -badgeWidth - badgeOffset, 0, if shortCard then 8 else 16)
+		badge.Size = UDim2.fromOffset(badgeWidth, if shortCard then 41 else 77)
+		rankLabel.TextSize = if compact then 17 elseif shortCard then 23 else 41
+		rewardStar.Visible, laurels.Visible = not shortCard, not shortCard
+		xpRail.Position = UDim2.new(0, 0, 1, if shortCard then -24 else -34)
+		xpRail.Size = UDim2.new(1, 0, 0, if shortCard then 24 else 34)
+		xpCaption.TextSize = if shortCard then 14 else 20
+		xpLabel.TextSize = if shortCard then 14 else 19
+		xpLabel.Position = UDim2.new(1, -111, 0, 0)
+		xpLabel.Size = UDim2.new(0, 104, 1, 0)
+		track.Position = UDim2.new(0, 37, 0, if shortCard then 5 else 6)
+		track.Size = UDim2.new(1, -153, 1, if shortCard then -10 else -12)
+
+		sidebar.Visible = not compact
+		sidebar.Position = UDim2.fromOffset(if mobile then 8 else 24, shellTop)
+		sidebar.Size = UDim2.new(0, sidebarWidth, 1, -shellTop - 23)
+		emblem.Visible = not mobile and height - shellTop >= 625
+		local rowHeight = if compact then 32 else math.clamp(math.floor((height - shellTop - 68) / #TABS), 27, 74)
+		navLayout.FillDirectionMaxCells = if compact then 3 else 1
+		navLayout.CellSize =
+			UDim2.fromOffset(if compact then math.floor((width - 42) / 3) else sidebarWidth - 20, rowHeight)
+		tabs.Position =
+			UDim2.fromOffset(if compact then 14 elseif mobile then 18 else 34, shellTop + (if compact then 0 else 17))
+		tabs.Size = UDim2.fromOffset(
+			if compact then width - 28 else sidebarWidth - 18,
+			if compact then 74 else #TABS * (rowHeight + 7)
+		)
+		for i, label in tabLabels do
+			local showIcon = not mobile and not compact and sidebarWidth >= 175
+			tabIcons[i].Visible = showIcon
+			label.Position = UDim2.fromOffset(if showIcon then 62 else 0, 0)
+			label.Size = UDim2.new(1, if showIcon then -68 else 0, 1, 0)
+			label.TextXAlignment = if showIcon then Enum.TextXAlignment.Left else Enum.TextXAlignment.Center
+			label.TextSize = if compact then 17 elseif mobile then 19 else 30
+			tabMarkers[i].Visible = i == selected and not compact
+			local button = tabButtons[i]
+			button.NextSelectionUp = (if compact then tabButtons[i - 3] else tabButtons[i - 1]) or close
+			button.NextSelectionDown = (if compact then tabButtons[i + 3] else tabButtons[i + 1]) or pages[i]
+			button.NextSelectionRight = if compact then tabButtons[i + 1] or pages[i] else pages[i]
+			button.NextSelectionLeft = if compact then tabButtons[i - 1] or button else button
 		end
-		body.Position = UDim2.fromOffset(15, tabY + 49)
-		body.Size = UDim2.new(1, -30, 1, -tabY - 62)
+		local contentTop = if mobile then pageY + 5 else pageY + cardHeight + 13
+		body.Position = UDim2.fromOffset(panelX, contentTop)
+		body.Size = UDim2.new(1, -panelX - right, 1, -contentTop - (if mobile then 12 else 26))
+		dashboard.resize(width - panelX - right - 6)
 	end
 	selectTab(1)
 	return {

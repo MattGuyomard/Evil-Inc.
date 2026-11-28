@@ -4,6 +4,23 @@ type: journal
 
 # Devlog
 
+## 2026-11-28 — Menu latéral et Daily Rewards
+
+- Volet PC et grille tactile refaits au style Evil Inc. La poignée de la maquette passe de droite à gauche à l’ouverture. Skills reste désactivé. Lors d’une relance, les deux accès avaient disparu après le formatage du module des pictogrammes, restauré et revérifié en Play. Voir [[BUG-0002 - Menu latéral absent]].
+- Ouverture et fermeture du volet testées sur PC. Sur iPhone 17 Pro simulé en paysage, la grille s’ouvre à côté du bouton Menu, qui garde sa position. Daily Rewards affiche les sept cartes, le compteur et Claim ensemble. Aucune publication.
+
+## 2026-11-28 — Refonte du profil employé
+
+- Ajout du tableau de bord Overview et harmonisation des six rubriques. Statistics conserve All time et This branch. Career présente les règles de retraite et son bouton indisponible. Voir [[FEAT-0014 - Profil employé]].
+- Play solo sur PC avec profil temporaire. Les six rubriques s’ouvrent. Le rang 20, 154 XP, 192 tâches et 3 succès sur 3 ont été reproduits avec des attributs d’essai. Sur iPhone 17 Pro simulé en paysage, défilement vérifié jusqu’à Player Info, sélection de This branch, accès à Career et fermeture via Back. Appareil physique et manette non essayés. Retour dans Studio en édition, sans publication.
+- Build Rojo et formatage StyLua réussis. Selene ne charge pas le standard Roblox. Luau LSP remonte des erreurs dans les dépendances partagées `OfficeDay`, `WorkJournal` et `TaskCatalog`.
+
+## 2026-11-28 — Refonte du tableau de bord Branch
+
+- Le tableau de bord et les sous-menus reprennent le cadre bois et cuivre, l’en-tête CRT et les cartes vert sombre. Les données d’effectif, d’horaires et de quota sont répliquées. Les statistiques de la maquette encore indisponibles restent en attente. Voir [[FEAT-0015 - Menu Branch]] et [[Interface et paramètres]].
+- Play solo sur PC avec profil temporaire. Les sept rubriques, leurs sous-onglets et l’aide s’ouvrent. Sur iPhone 17 Pro simulé en paysage, Summary défile jusqu’au dernier bloc, le volet de navigation reste accessible, Back ferme Branch et un quota d’essai de 2 sur 5 affiche 40 %. Aucun essai sur appareil physique ou à la manette.
+- Build Rojo et contrôle StyLua réussis. Selene ne charge pas son standard Roblox. Luau LSP signale une erreur de type dans le module partagé `OfficeDay.luau` resté intact.
+
 ## 2026-11-28 — Menus Staff et Quota au style de la maquette
 
 - Couche d'affichage de `Controllers/OfficeHub.luau` réécrite d'après la maquette. La sélection des menus, Track/OfficeMail, l'interrogation périodique des affectations, la mise en page tactile et le décalage sous la fiche de guidage sont conservés. Les affectations ne passent plus par Mail mais restent dans Quota. Voir [[Interface et paramètres]].

@@ -4,12 +4,14 @@ local UserInputService = game:GetService("UserInputService")
 local Kit = require(script.Parent.Kit)
 local MobileMenu = require(script.Parent.MobileMenu)
 local ClientSettings = require(script.Parent.ClientSettings)
+local DailyRewardsView = require(script.Parent.DailyRewardsView)
 local Issues = require(script.Parent.PatchIssues)
 
 local C = Kit.Colors
 local GOLD = Color3.fromHex("FFD178")
 local MINT = Color3.fromHex("A1DBB7")
 type Page = "Shop" | "Customize" | "Rewards" | "Notes"
+local PAGES: { Page } = { "Shop", "Customize", "Rewards", "Notes" }
 
 local TopBarMenus = { shortcutRequested = Instance.new("BindableEvent") }
 
@@ -88,85 +90,28 @@ function TopBarMenus.mount(gui: ScreenGui, onRead: () -> ())
 		size = UDim2.fromOffset(40, 40),
 		position = UDim2.new(1, -53, 0, 9),
 	})
-	local panels: { [Page]: Frame } = {}
-	for _, name in { "Shop", "Customize", "Rewards", "Notes" } do
-		panels[name :: Page] = Kit.frame(window, {
+	local function makePanel(name: Page): Frame
+		return Kit.frame(window, {
 			Name = name,
 			Position = UDim2.fromOffset(15, 55),
 			Size = UDim2.new(1, -30, 1, -70),
 			Visible = false,
 		})
 	end
-	local titles: { [Page]: string } = {
+	local panels = {
+		Shop = makePanel("Shop"),
+		Customize = makePanel("Customize"),
+		Rewards = makePanel("Rewards"),
+		Notes = makePanel("Notes"),
+	}
+	local titles = {
 		Shop = "SHOP",
 		Customize = "CUSTOMIZE",
 		Rewards = "DAILY REWARDS",
 		Notes = "PATCH NOTES",
 	}
 
-	-- Calendrier de connexion : catalogue d'aperçu, en attente du cycle serveur.
-	local rewards = panels.Rewards
-	local banner = Kit.panel(rewards, "EI_PanelDark", { Size = UDim2.new(1, 0, 0, 38), ImageColor3 = MINT })
-	Kit.text(banner, "7-DAY REWARD PREVIEW", 18, {
-		Position = UDim2.fromOffset(12, 0),
-		Size = UDim2.new(1, -24, 1, 0),
-		TextColor3 = GOLD,
-	})
-	local rewardScroll = scroll(rewards, "Calendar")
-	rewardScroll.Position = UDim2.fromOffset(0, 46)
-	rewardScroll.Size = UDim2.new(1, 0, 1, -96)
-	local board = Kit.frame(rewardScroll, { Name = "Board" })
-	local prizes = {
-		{ "💵", "E$150", "Wallet credit" },
-		{ "☕", "Coffee Rush", "10-minute boost" },
-		{ "💵", "E$150", "Wallet credit" },
-		{ "⚡", "Second Wind", "10-minute boost" },
-		{ "💵", "E$250", "Wallet credit" },
-		{ "★", "Double XP", "10-minute boost" },
-		{ "💵", "E$750", "Weekly bonus" },
-	}
-	local tiles: { ImageLabel } = {}
-	for i, reward in prizes do
-		local featured = i == #prizes
-		local card = Kit.panel(board, "EI_PanelDark", { Name = "Day" .. i })
-		local trim = Instance.new("UIStroke")
-		trim.Color = if featured then GOLD else C.brass
-		trim.Thickness = if featured then 2 else 1
-		trim.Transparency = if featured then 0.15 else 0.65
-		trim.Parent = card
-		Kit.text(card, if featured then "DAY 7  ★" else `DAY {i}`, 16, {
-			Size = UDim2.new(1, 0, 0, 27),
-			Position = UDim2.fromOffset(0, 7),
-			TextXAlignment = Enum.TextXAlignment.Center,
-			TextColor3 = if featured then GOLD else C.cream,
-		})
-		local symbol = Kit.text(card, reward[1], 42, {
-			Name = "RewardIcon",
-			Size = UDim2.new(1, 0, 0, 60),
-			Position = UDim2.fromScale(0, 0.43),
-			AnchorPoint = Vector2.new(0, 0.5),
-			TextColor3 = GOLD,
-			TextXAlignment = Enum.TextXAlignment.Center,
-		})
-		Kit.text(card, reward[2], 20, {
-			Name = "Prize",
-			Size = UDim2.new(1, -8, 0, 28),
-			Position = UDim2.new(0, 4, 1, -56),
-			FontFace = Kit.titleFont(),
-			TextXAlignment = Enum.TextXAlignment.Center,
-		})
-		Kit.text(card, reward[3], 14, {
-			Name = "PrizeDetail",
-			Size = UDim2.new(1, -8, 0, 24),
-			Position = UDim2.new(0, 4, 1, -28),
-			TextXAlignment = Enum.TextXAlignment.Center,
-			TextColor3 = C.creamDim,
-		})
-		symbol.TextSize = if featured then 53 else 43
-		tiles[i] = card
-	end
-	local claim = button(rewards, "Claim", "Claim · Coming soon", UDim2.new(0, 0, 1, -41), UDim2.new(1, 0, 0, 41))
-	enabled(claim, false)
+	local rewards = DailyRewardsView.mount(panels.Rewards)
 
 	-- Éditions et archive du journal.
 	local notes = panels.Notes
@@ -301,8 +246,8 @@ function TopBarMenus.mount(gui: ScreenGui, onRead: () -> ())
 	article.NextSelectionUp, article.NextSelectionDown = archive, previous
 	previous.NextSelectionUp, nextIssue.NextSelectionUp, mark.NextSelectionUp = article, article, article
 
-	for _, category in { "Shop", "Customize" } do
-		local holder = panels[category :: Page]
+	for _, category in { "Shop", "Customize" } :: { "Shop" | "Customize" } do
+		local holder = panels[category]
 		local card = Kit.panel(holder, "EI_PanelDark", { Size = UDim2.new(1, 0, 0, 155) })
 		local isShop = category == "Shop"
 		Kit.text(card, if isShop then "BROOM FINISHES" else "WARDROBE & DESK DECOR", 21, {
@@ -348,6 +293,7 @@ function TopBarMenus.mount(gui: ScreenGui, onRead: () -> ())
 		Kit.menuClick()
 	end
 	exit.Activated:Connect(dismiss)
+	rewards.close.Activated:Connect(dismiss)
 	dim.Activated:Connect(dismiss)
 	UserInputService.InputBegan:Connect(function(input, processed)
 		if not processed and (input.KeyCode == Enum.KeyCode.Escape or input.KeyCode == Enum.KeyCode.ButtonB) then
@@ -355,7 +301,6 @@ function TopBarMenus.mount(gui: ScreenGui, onRead: () -> ())
 		end
 	end)
 
-	local rewardLayout = ""
 	local resize: () -> ()
 	local mobilePage = MobileMenu.mount(overlay, window, "", function()
 		resize()
@@ -366,58 +311,34 @@ function TopBarMenus.mount(gui: ScreenGui, onRead: () -> ())
 		local mobile = mobilePage.isMobile()
 		local scale = ClientSettings.get().UiScale
 		local brief = current == "Shop" or current == "Customize"
+		local isRewards = current == "Rewards"
 		local width = if mobile
 			then available.X
-			else math.max(1, math.min(available.X - 24, (if brief then 510 else 960) * scale))
+			else math.max(
+				1,
+				math.min(available.X - 24, (if isRewards then 1230 elseif brief then 510 else 960) * scale)
+			)
 		local height = if mobile
 			then available.Y
-			else math.max(1, math.min(available.Y - 20, (if brief then 228 else 650) * scale))
-		heading.Visible, exit.Visible = not mobile, not mobile
-		for _, panel in panels do
+			else math.max(
+				1,
+				math.min(available.Y - 20, (if isRewards then 820 elseif brief then 228 else 650) * scale)
+			)
+		heading.Visible, exit.Visible = not mobile and not isRewards, not mobile and not isRewards
+		window.ImageTransparency = if isRewards then 1 else 0
+		for _, name in PAGES do
+			local panel = panels[name]
+			if name == "Rewards" then
+				panel.Position = UDim2.fromOffset(0, 0)
+				panel.Size = UDim2.fromScale(1, 1)
+				continue
+			end
 			panel.Position = UDim2.fromOffset(15, if mobile then 8 else 55)
 			panel.Size = UDim2.new(1, -30, 1, if mobile then -16 else -70)
 		end
 		window.Size = UDim2.fromOffset(width, height)
-		local compact = width < 630
-		local shortWide = height < 420 and width >= 580
-		local nextLayout = if shortWide then "Short" elseif compact then "Compact" else "Wide"
-		if nextLayout ~= rewardLayout then
-			rewardScroll.CanvasPosition = Vector2.zero
-		end
-		rewardLayout = nextLayout
-		if shortWide then
-			local cardHeight = math.clamp(height - (if mobile then 116 else 170), 110, 168)
-			board.Size = UDim2.new(1, -7, 0, cardHeight)
-			for i, tile in tiles do
-				tile.Position = UDim2.fromScale((i - 1) / 7, 0)
-				tile.Size = UDim2.new(1 / 7, -5, 0, cardHeight)
-			end
-		end
-		for i, tile in tiles do
-			(tile.RewardIcon :: TextLabel).TextSize = if shortWide then 27 elseif i == 7 then 53 else 43
-			(tile.Prize :: TextLabel).TextSize = if shortWide then 15 else 20
-			(tile.PrizeDetail :: TextLabel).TextSize = if shortWide then 11 else 14
-		end
-		if shortWide then
-			return
-		end
-		local visibleHeight = math.max(138, height - 168)
-		local cellHeight = if compact then 137 else math.clamp((visibleHeight - 12) / 2, 137, 226)
-		local columns = if compact and width < 470 then 2 else 3
-		local regularRows = math.ceil(6 / columns)
-		local boardHeight = regularRows * (cellHeight + 8) - 8
-		board.Size = UDim2.new(1, -10, 0, if compact then boardHeight + cellHeight + 8 else boardHeight)
-		local split = if compact then 1 else 0.72
-		local cellWidth = split / columns
-		for i, tile in tiles do
-			if i < 7 then
-				tile.Position = UDim2.new((i - 1) % columns * cellWidth, 0, 0, ((i - 1) // columns) * (cellHeight + 8))
-				tile.Size = UDim2.new(cellWidth, -8, 0, cellHeight)
-			else
-				tile.Position = if compact then UDim2.fromOffset(0, boardHeight + 8) else UDim2.fromScale(split, 0)
-				tile.Size =
-					UDim2.new(if compact then 1 else 1 - split, -4, 0, if compact then cellHeight else boardHeight)
-			end
+		if isRewards then
+			rewards.resize(width, height, mobile)
 		end
 	end
 	ClientSettings.Changed:Connect(resize)
@@ -431,22 +352,21 @@ function TopBarMenus.mount(gui: ScreenGui, onRead: () -> ())
 			current, opener = page, from
 			heading.Text = titles[page]
 			mobilePage.title.Text = titles[page]
-			for name, panel in panels do
-				panel.Visible = name == page
+			for _, name in PAGES do
+				panels[name].Visible = name == page
 			end
 			overlay.Visible = true
-			exit.NextSelectionDown = if page == "Notes" then archive elseif page == "Rewards" then rewardScroll else nil
-			rewardScroll.NextSelectionUp = exit
+			exit.NextSelectionDown = if page == "Notes" then archive else exit
 			if page == "Notes" then
 				showIssue(#Issues)
-			end
-			if page == "Rewards" then
-				rewardScroll.CanvasPosition = Vector2.zero
 			end
 			resize()
 			local input = UserInputService.PreferredInput
 			if input == Enum.PreferredInput.Gamepad or input == Enum.PreferredInput.MicroGamepad then
-				GuiService.SelectedObject = if page == "Notes" then archive else exit
+				GuiService.SelectedObject = if page == "Notes"
+					then archive
+					elseif page == "Rewards" then rewards.close
+					else exit
 			end
 		end,
 	}
