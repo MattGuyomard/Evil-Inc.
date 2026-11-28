@@ -40,7 +40,15 @@ local Module = {}
 local devStarters: { [string]: (Player) -> () } = {}
 local devBypass: { [Player]: boolean } = {}
 
-local function part(parent: Instance, name: string, size: Vector3, cf: CFrame, color: Color3, material: Enum.Material, extra: { [string]: any }?): Part
+local function part(
+	parent: Instance,
+	name: string,
+	size: Vector3,
+	cf: CFrame,
+	color: Color3,
+	material: Enum.Material,
+	extra: { [string]: any }?
+): Part
 	local p = Instance.new("Part")
 	p.Name = name
 	p.Size = size
@@ -92,11 +100,11 @@ end
 -- Plantes
 ----------------------------------------------------------------------------
 local CAPACITY = 6
-local wateringCans: {[Player]: Tool} = {}
+local wateringCans: { [Player]: Tool } = {}
 -- Chemin guidé de l'arrosage : arrosoir → robinet → plante en attente.
 local waterPoint: { can: BasePart?, tap: BasePart? } = {}
-local pendingPlant: {[Player]: BasePart} = {}
-local soilStates: {[Model]: {Rules.Soil}} = {}
+local pendingPlant: { [Player]: BasePart } = {}
+local soilStates: { [Model]: { Rules.Soil } } = {}
 
 local function equippedCan(player: Player): Tool?
 	local can = wateringCans[player]
@@ -125,13 +133,29 @@ local function setupWaterStation()
 	local green = Color3.fromRGB(70, 118, 105)
 	local metal = Color3.fromRGB(133, 152, 145)
 	local body = Equipment.part(station, "Can", Vector3.new(1.34, 0.86, 0.79), CFrame.new(shelf), green)
-	Equipment.part(station, "Spout", Vector3.new(1.07, 0.22, 0.22),
-		CFrame.new(shelf + Vector3.new(0.94, 0.17, 0)) * CFrame.Angles(0, 0, math.rad(26)), green)
+	Equipment.part(
+		station,
+		"Spout",
+		Vector3.new(1.07, 0.22, 0.22),
+		CFrame.new(shelf + Vector3.new(0.94, 0.17, 0)) * CFrame.Angles(0, 0, math.rad(26)),
+		green
+	)
 	local tapAt = shelf + Vector3.new(5, 0.1, 0)
 	Equipment.part(station, "Basin", Vector3.new(2.4, 0.21, 1.55), CFrame.new(tapAt - Vector3.yAxis * 0.42), metal)
-	Equipment.part(station, "Faucet", Vector3.new(0.22, 0.86, 0.22), CFrame.new(tapAt + Vector3.new(0, 0.18, 0.46)), metal)
-	local spout = Equipment.part(station, "TapSpout", Vector3.new(0.22, 0.22, 0.76),
-		CFrame.new(tapAt + Vector3.new(0, 0.56, 0.14)), metal)
+	Equipment.part(
+		station,
+		"Faucet",
+		Vector3.new(0.22, 0.86, 0.22),
+		CFrame.new(tapAt + Vector3.new(0, 0.18, 0.46)),
+		metal
+	)
+	local spout = Equipment.part(
+		station,
+		"TapSpout",
+		Vector3.new(0.22, 0.22, 0.76),
+		CFrame.new(tapAt + Vector3.new(0, 0.56, 0.14)),
+		metal
+	)
 	waterPoint.can, waterPoint.tap = body, spout
 	local take = Equipment.prompt(body, "Take the watering can", "Maintenance")
 	local refill = Equipment.prompt(spout, "Fill the watering can", "Faucet")
@@ -139,33 +163,54 @@ local function setupWaterStation()
 	-- arrosoir à contenance infinie (27 novembre 2026) : le robinet ne sert plus
 	refill.Enabled = false
 	take.Triggered:Connect(function(player)
-		if not take.Enabled or not Equipment.near(player, body.Position, 9) then return end
+		if not take.Enabled or not Equipment.near(player, body.Position, 9) then
+			return
+		end
 		local backpack = player:FindFirstChildOfClass("Backpack")
 		local previous = wateringCans[player]
-		if not backpack or (previous and (previous.Parent == backpack or previous.Parent == player.Character)) then return end
-		if previous then previous:Destroy() end
+		if not backpack or (previous and (previous.Parent == backpack or previous.Parent == player.Character)) then
+			return
+		end
+		if previous then
+			previous:Destroy()
+		end
 		local tool, handle = Equipment.tool("Watering Can", Vector3.new(1.25, 0.78, 0.8), green)
-		Equipment.attach(tool, handle, "Spout", Vector3.new(0.9, 0.21, 0.21),
-			CFrame.new(0.92, 0.16, 0) * CFrame.Angles(0, 0, math.rad(26)), green)
+		Equipment.attach(
+			tool,
+			handle,
+			"Spout",
+			Vector3.new(0.9, 0.21, 0.21),
+			CFrame.new(0.92, 0.16, 0) * CFrame.Angles(0, 0, math.rad(26)),
+			green
+		)
 		Equipment.attach(tool, handle, "Loop", Vector3.new(0.62, 0.16, 0.32), CFrame.new(-0.33, 0.51, 0), green)
 		tool:SetAttribute("Water", CAPACITY)
 		tool.ToolTip = "Water the thirsty plants."
 		wateringCans[player] = tool
 		tool.Parent = backpack
 		local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
-		if humanoid then humanoid:EquipTool(tool) end
+		if humanoid then
+			humanoid:EquipTool(tool)
+		end
 		Assets.play("snap", body, 0.5)
 		local target = pendingPlant[player]
 		if target and target.Parent then
 			Notify.send(player, "info", "Watering can taken! Go water the plant.")
-			Guide.show(player, target, "Thirsty plant", {taskId = "facilities.water_plants", step = "Go water the thirsty plant"})
+			Guide.show(
+				player,
+				target,
+				"Thirsty plant",
+				{ taskId = "facilities.water_plants", step = "Go water the thirsty plant" }
+			)
 		else
 			Notify.send(player, "info", "Watering can taken.")
 			Guide.clear(player, body)
 		end
 	end)
 	refill.Triggered:Connect(function(player)
-		if not refill.Enabled or not Equipment.near(player, spout.Position, 9) then return end
+		if not refill.Enabled or not Equipment.near(player, spout.Position, 9) then
+			return
+		end
 		local can = equippedCan(player)
 		if not can then
 			Notify.send(player, "denied", "Equip the watering can to fill it.")
@@ -176,7 +221,12 @@ local function setupWaterStation()
 		local target = pendingPlant[player]
 		if target and target.Parent then
 			Notify.send(player, "info", "Watering can full! Go water the plant.")
-			Guide.show(player, target, "Thirsty plant", {taskId = "facilities.water_plants", step = "Go water the thirsty plant"})
+			Guide.show(
+				player,
+				target,
+				"Thirsty plant",
+				{ taskId = "facilities.water_plants", step = "Go water the thirsty plant" }
+			)
 		else
 			Notify.send(player, "info", "Watering can full.")
 			Guide.clear(player, spout)
@@ -213,15 +263,22 @@ end
 
 local plants: Kind = {
 	taskId = PLANTS,
-	ready = function(player) return equippedCan(player) ~= nil end,
+	ready = function(player)
+		return equippedCan(player) ~= nil
+	end,
 	step = function(model, payload, player)
 		local can = equippedCan(player)
 		local zones = soilStates[model]
-		if not can or not zones then return nil end
+		if not can or not zones then
+			return nil
+		end
 		payload.water = waterLeft(can)
 		payload.capacity = CAPACITY
-		return Rules.water(zones, function() return waterLeft(can) end,
-			function(value) can:SetAttribute("Water", value) end)
+		return Rules.water(zones, function()
+			return waterLeft(can)
+		end, function(value)
+			can:SetAttribute("Water", value)
+		end)
 	end,
 	tag = "OfficePlant",
 	action = "Water the plant",
@@ -255,14 +312,14 @@ local plants: Kind = {
 		if soil then
 			soil.Color = Color3.fromRGB(150, 118, 84)
 		end
-		local zones: {Rules.Soil} = {}
+		local zones: { Rules.Soil } = {}
 		local rotation = random:NextNumber(0, math.pi * 2)
 		for i = 1, 7 do
 			local angle = rotation + i * math.pi / 3
 			local point = if i == 7 then Vector2.zero else Vector2.new(math.cos(angle), math.sin(angle)) * 0.62
 			local target = random:NextNumber(0.42, 0.7)
 			local moisture = if random:NextNumber() < 0.22 then target + 0.04 else random:NextNumber(0.02, 0.26)
-			table.insert(zones, {point = point, moisture = moisture, target = target})
+			table.insert(zones, { point = point, moisture = moisture, target = target })
 		end
 		zones[7].moisture = 0.06
 		soilStates[model] = zones
@@ -271,8 +328,11 @@ local plants: Kind = {
 	end,
 	clean = function(model)
 		for _, s in healthy[model] or {} do
-			TweenService:Create(s.part, TweenInfo.new(0.75, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-				{CFrame = s.cf, Color = s.color}):Play()
+			TweenService:Create(
+				s.part,
+				TweenInfo.new(0.75, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+				{ CFrame = s.cf, Color = s.color }
+			):Play()
 		end
 		local soil = model:FindFirstChild("Soil") :: BasePart?
 		if soil then
@@ -290,21 +350,25 @@ local plants: Kind = {
 		local rimTop = if rim and rim:IsA("BasePart") then rim.Position.Y + rim.Size.X / 2 else center.Y
 		local soilTop = if soil and soil:IsA("BasePart") then soil.Position.Y + soil.Size.X / 2 else center.Y
 		local top = math.max(center.Y, rimTop, soilTop) + 0.048
-		return { leaves = leaves, zones = soilStates[model], compact = true,
+		return {
+			leaves = leaves,
+			zones = soilStates[model],
+			compact = true,
 			soilCenter = Vector3.new(center.X, top, center.Z),
-			soilRadius = if soil and soil:IsA("BasePart") then soil.Size.Z / 2 else 0.8 }
-
+			soilRadius = if soil and soil:IsA("BasePart") then soil.Size.Z / 2 else 0.8,
+		}
 	end,
 }
 
 ----------------------------------------------------------------------------
 -- Vitre du bassin
 ----------------------------------------------------------------------------
-local function glassLayout(size: {number}, marks: {{number}})
-	local cells: {Rules.GlassCell} = {}
+local function glassLayout(size: { number }, marks: { { number } })
+	local cells: { Rules.GlassCell } = {}
 	for column = 0, 13 do
 		for row = 0, 13 do
-			local point = Vector2.new((column + 0.5) * size[1] / 14 - size[1] / 2, (row + 0.5) * size[2] / 14 - size[2] / 2)
+			local point =
+				Vector2.new((column + 0.5) * size[1] / 14 - size[1] / 2, (row + 0.5) * size[2] / 14 - size[2] / 2)
 			local kind = if random:NextNumber() < 0.15 then 3 else 0
 			for index, mark in marks do
 				local distance = (point - Vector2.new(mark[1], mark[2])).Magnitude
@@ -313,19 +377,31 @@ local function glassLayout(size: {number}, marks: {{number}})
 					break
 				end
 			end
-			table.insert(cells, {point = point, dirt = if kind == 1 then 2 elseif kind > 0 then 1 else 0, wet = false, foam = false, kind = kind})
+			table.insert(
+				cells,
+				{
+					point = point,
+					dirt = if kind == 1 then 2 elseif kind > 0 then 1 else 0,
+					wet = false,
+					foam = false,
+					kind = kind,
+				}
+			)
 		end
 	end
 	return cells
 end
 
-local glassStates: {[Model]: { cells: {Rules.GlassCell}, event: {fired: boolean, threshold: number, point: Vector2} }} = {}
+local glassStates: { [Model]: { cells: { Rules.GlassCell }, event: { fired: boolean, threshold: number, point: Vector2 } } } =
+	{}
 
 local glass: Kind = {
 	taskId = GLASS,
 	step = function(model, payload)
 		local state = glassStates[model]
-		if not state then return nil end
+		if not state then
+			return nil
+		end
 		return Rules.glass(state.cells, state.event, payload.size[1], payload.size[2])
 	end,
 	tag = "TankPanel",
@@ -345,19 +421,49 @@ local glass: Kind = {
 		grime.Name = "Grime"
 		local face = surface.CFrame * CFrame.new(0, 0, -0.06)
 		local w, h = surface.Size.X, surface.Size.Y
-		part(grime, "Fog", Vector3.new(w - 0.2, h - 0.2, 0.03), face, Color3.fromRGB(196, 206, 184), Enum.Material.SmoothPlastic, { Transparency = 0.45 })
+		part(
+			grime,
+			"Fog",
+			Vector3.new(w - 0.2, h - 0.2, 0.03),
+			face,
+			Color3.fromRGB(196, 206, 184),
+			Enum.Material.SmoothPlastic,
+			{ Transparency = 0.45 }
+		)
 		local marks = {}
 		for _ = 1, random:NextInteger(6, 9) do
 			local x = random:NextNumber(-w / 2 + 1, w / 2 - 1)
 			local y = random:NextNumber(-h / 2 + 1.2, h / 2 - 1)
 			local r = random:NextNumber(0.45, 0.8)
 			table.insert(marks, { x, y, r })
-			local ring = part(grime, "SuckerMark", Vector3.new(0.04, r * 2, r * 2), face * CFrame.new(x, y, -0.03) * CFrame.Angles(0, math.rad(90), 0), Color3.fromRGB(150, 156, 140), Enum.Material.SmoothPlastic, { Shape = Enum.PartType.Cylinder, Transparency = 0.25 })
-			part(grime, "SuckerCore", Vector3.new(0.05, r * 1.3, r * 1.3), ring.CFrame, Color3.fromRGB(196, 206, 184), Enum.Material.SmoothPlastic, { Shape = Enum.PartType.Cylinder, Transparency = 0.4 })
+			local ring = part(
+				grime,
+				"SuckerMark",
+				Vector3.new(0.04, r * 2, r * 2),
+				face * CFrame.new(x, y, -0.03) * CFrame.Angles(0, math.rad(90), 0),
+				Color3.fromRGB(150, 156, 140),
+				Enum.Material.SmoothPlastic,
+				{ Shape = Enum.PartType.Cylinder, Transparency = 0.25 }
+			)
+			part(
+				grime,
+				"SuckerCore",
+				Vector3.new(0.05, r * 1.3, r * 1.3),
+				ring.CFrame,
+				Color3.fromRGB(196, 206, 184),
+				Enum.Material.SmoothPlastic,
+				{ Shape = Enum.PartType.Cylinder, Transparency = 0.4 }
+			)
 		end
-		local cells = glassLayout({w, h}, marks)
-		glassStates[model] = {cells = cells, event = {fired = false, threshold = 7,
-			point = Vector2.new(random:NextNumber(-w * 0.32, w * 0.32), random:NextNumber(-h * 0.32, h * 0.32))}}
+		local cells = glassLayout({ w, h }, marks)
+		glassStates[model] = {
+			cells = cells,
+			event = {
+				fired = false,
+				threshold = 7,
+				point = Vector2.new(random:NextNumber(-w * 0.32, w * 0.32), random:NextNumber(-h * 0.32, h * 0.32)),
+			},
+		}
 		grime.Parent = model
 	end,
 	clean = function(model)
@@ -372,10 +478,15 @@ local glass: Kind = {
 		local pivot = model:GetPivot()
 		local distance = model:GetAttribute("FocusDistance")
 		local eye = pivot.Position + pivot.LookVector * (if typeof(distance) == "number" then distance else 7)
-		return {cells = state and state.cells or {}, size = {surface.Size.X, surface.Size.Y}, compact = true, focusFov = 67,
+		return {
+			cells = state and state.cells or {},
+			size = { surface.Size.X, surface.Size.Y },
+			compact = true,
+			focusFov = 67,
 			camera = CFrame.lookAt(eye, pivot.Position + Vector3.yAxis * 0.68),
 			face = surface.CFrame * CFrame.new(0, 0, -surface.Size.Z / 2),
-			eventPoint = state and state.event.point}
+			eventPoint = state and state.event.point,
+		}
 	end,
 }
 
@@ -404,8 +515,24 @@ local dust: Kind = {
 				old:Destroy()
 			end
 		end
-		part(model, "Dust", Vector3.new(screen.Size.X + 0.06, screen.Size.Y + 0.06, 0.02), screen.CFrame * CFrame.new(0, 0, -0.04), DUST_COLOR, Enum.Material.Sand, { Transparency = 0.1 })
-		part(model, "KeyDust", Vector3.new(keyboard.Size.X, 0.03, keyboard.Size.Z), keyboard.CFrame * CFrame.new(0, keyboard.Size.Y / 2 + 0.07, 0), DUST_COLOR, Enum.Material.Sand, { Transparency = 0.15 })
+		part(
+			model,
+			"Dust",
+			Vector3.new(screen.Size.X + 0.06, screen.Size.Y + 0.06, 0.02),
+			screen.CFrame * CFrame.new(0, 0, -0.04),
+			DUST_COLOR,
+			Enum.Material.Sand,
+			{ Transparency = 0.1 }
+		)
+		part(
+			model,
+			"KeyDust",
+			Vector3.new(keyboard.Size.X, 0.03, keyboard.Size.Z),
+			keyboard.CFrame * CFrame.new(0, keyboard.Size.Y / 2 + 0.07, 0),
+			DUST_COLOR,
+			Enum.Material.Sand,
+			{ Transparency = 0.15 }
+		)
 		-- caméra : entre l'écran et le clavier, en légère plongée
 		local center = screen.Position:Lerp(keyboard.Position, 0.45)
 		model.WorldPivot = aimPivot(center, screen.CFrame.LookVector, 32)
@@ -459,7 +586,7 @@ local function setup(kind: Kind)
 				prompt.MaxActivationDistance = if kind.tag == "TankPanel" then 11 else 8
 				prompt.RequiresLineOfSight = false
 				prompt.Enabled = false
-				prompt:SetAttribute("TaskId", kind.taskId)
+				Tasks.markPrompt(prompt, kind.taskId)
 				prompt.Parent = holder
 				local entry: Entry = { model = model, prompt = prompt, id = i }
 				model:SetAttribute("Dirty", nil)
@@ -492,29 +619,42 @@ local function setup(kind: Kind)
 			-- Il manque l'arrosoir (ou de l'eau) : chemin vers le poste d'entretien.
 			local can = wateringCans[player]
 			local holder = kind.holder(entry.model)
-			if holder then pendingPlant[player] = holder end
+			if holder then
+				pendingPlant[player] = holder
+			end
 			if can and can.Parent == player:FindFirstChildOfClass("Backpack") then
 				Notify.send(player, "denied", "Take your watering can out of your inventory.")
 			elseif waterPoint.can then
 				Notify.send(player, "denied", "You need a watering can! Follow the path to Maintenance.")
-				Guide.show(player, waterPoint.can, "Watering Can", {taskId = "facilities.water_plants", step = "Grab a watering can at the Maintenance station",
-					onCancel = function() pendingPlant[player] = nil end})
+				Guide.show(player, waterPoint.can, "Watering Can", {
+					taskId = "facilities.water_plants",
+					step = "Grab a watering can at the Maintenance station",
+					onCancel = function()
+						pendingPlant[player] = nil
+					end,
+				})
 			end
 			return
 		end
 		local holderPart = kind.holder(entry.model)
-		if holderPart then Guide.clear(player, holderPart) end
+		if holderPart then
+			Guide.clear(player, holderPart)
+		end
 		local payload = kind.payload(entry.model)
 		payload.model = entry.model
 		local step = kind.step(entry.model, payload, player)
-		if not step then return end
+		if not step then
+			return
+		end
 		Tasks.openGesture(player, {
 			taskId = kind.taskId,
 			key = `{kind.taskId}:{entry.id}`,
 			payload = payload,
 			origin = origin,
 			maxDistance = 18,
-			isCurrent = function() return entry.model.Parent ~= nil and isDirty(entry) end,
+			isCurrent = function()
+				return entry.model.Parent ~= nil and isDirty(entry)
+			end,
 			canContinue = kind.ready,
 			step = step,
 			onSuccess = function()

@@ -4,7 +4,7 @@ type: inventaire
 
 # Assets
 
-## Observé dans Studio
+## Observé dans Studio (25 novembre 2026, avant la reconstruction)
 - `Workspace.Office` contient Accueil, Stockage, Laboratoire, Créatures, Technique, Réunion, Pause, Printing, Direction, RH, Base_OpenSpace, Hall et Murs.
 - Le place contient aussi un mannequin `Dummy`, une baseplate et un point d’apparition observés lors de l’inventaire Studio précédent.
 
@@ -23,7 +23,6 @@ Avant tout import autorisé, contrôler licence, scripts et dépendances, coût,
 
 ## Imports disponibles pour la construction
 
-Le dossier local `Assets` contient Furniture Kit, Modular Space Kit, Digital Audio, Sci-Fi Sounds et des packs d’interface, polices, images et particules. Studio contient 180 modèles importés à la racine de Workspace (hors Dummy). Dix sources clonées et redimensionnées pour [[Premier secteur du bureau]]. Aucun objet Sound de jeu repéré dans le DataModel lors de l’inspection. Les sons d’aperçu des plugins étaient visibles. Les identifiants audio éventuellement accessibles dans l’inventaire restent à confirmer.
-
+Le dossier local `Assets` est rangé par catégorie : `Models3D` (Furniture Kit, Modular Space Kit), `Sounds` (Digital Audio, Sci-Fi Sounds), `UI` (images `EI_*` du kit et UI Pack Space Expansion), `Sprites` (emotes, objets génériques, particules), `Fonts` (Kenney Fonts) et `References` (captures fournies par le créateur). Studio contient 180 modèles importés à la racine de Workspace (hors Dummy). Dix sources clonées et redimensionnées pour [[Premier secteur du bureau]]. Aucun objet Sound de jeu repéré dans le DataModel lors de l’inspection. Les sons d’aperçu des plugins étaient visibles. Les identifiants audio éventuellement accessibles dans l’inventaire restent à confirmer.
 
 Audit visuel des deux familles Kenney et relevé des proportions consignés dans [[Direction artistique - Bureau]].

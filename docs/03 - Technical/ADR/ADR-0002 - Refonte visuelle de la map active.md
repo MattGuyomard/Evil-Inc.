@@ -1,7 +1,7 @@
 ---
 type: decision
 id: "ADR-0002"
-statut: "acceptee"
+statut: "remplacee"
 ---
 
 # ADR-0002 - Refonte visuelle de la map active

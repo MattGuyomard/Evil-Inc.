@@ -117,27 +117,48 @@ end
 -- Écran du poste attribué au joueur.
 local function deskScreen(player: Player): BasePart?
 	local name = player:GetAttribute(WorkstationConfig.assignmentAttribute)
-	if typeof(name) ~= "string" then return nil end
+	if typeof(name) ~= "string" then
+		return nil
+	end
 	for _, computer in CollectionService:GetTagged(WorkstationConfig.computerTag) do
 		local model = computer.Parent
 		if model and model.Name == name then
 			local screen = computer:FindFirstChild("Screen")
-			if screen and screen:IsA("BasePart") then return screen end
+			if screen and screen:IsA("BasePart") then
+				return screen
+			end
 		end
 	end
 	return nil
 end
 
+function DeskJobs.mailTarget(player: Player): (string?, BasePart?)
+	return pending[player], deskScreen(player)
+end
+
 local function setPending(player: Player, taskId: string?)
-	if taskId then pending[player] = taskId else pending[player] = nil end
+	if taskId then
+		pending[player] = taskId
+	else
+		pending[player] = nil
+	end
 	player:SetAttribute(ATTRIBUTE, taskId)
 	local screen = deskScreen(player)
 	if taskId and screen then
 		local definition = assert(TaskCatalog.get(taskId))
 		local app = assert(definition.deskApp)
 		Notify.send(player, "info", `New task at your desk: {definition.name}.`)
-		Guide.show(player, screen, "Your desk", { taskId = taskId,
-			step = `Use your computer and open {if #app <= 2 then string.upper(app) else string.upper(string.sub(app, 1, 1)) .. string.sub(app, 2)}` })
+		Guide.show(
+			player,
+			screen,
+			"Your desk",
+			{
+				taskId = taskId,
+				step = `Use your computer and open {if #app <= 2
+					then string.upper(app)
+					else string.upper(string.sub(app, 1, 1)) .. string.sub(app, 2)}`,
+			}
+		)
 	elseif screen then
 		Guide.clear(player, screen)
 	end
@@ -160,9 +181,13 @@ local function eligible(player: Player): { string }
 end
 
 local function open(player: Player, app: unknown)
-	if typeof(app) ~= "string" then return end
+	if typeof(app) ~= "string" then
+		return
+	end
 	local now = os.clock()
-	if now - (lastOpen[player] or 0) < 0.5 then return end
+	if now - (lastOpen[player] or 0) < 0.5 then
+		return
+	end
 	lastOpen[player] = now
 	local taskId = pending[player]
 	if not taskId then
@@ -177,8 +202,12 @@ local function open(player: Player, app: unknown)
 	local screen = deskScreen(player)
 	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
-	if not screen or not root or not root:IsA("BasePart")
-		or (root.Position - screen.Position).Magnitude > WorkstationConfig.useDistance + 4 then
+	if
+		not screen
+		or not root
+		or not root:IsA("BasePart")
+		or (root.Position - screen.Position).Magnitude > WorkstationConfig.useDistance + 4
+	then
 		Notify.send(player, "denied", "Use the computer at your own desk.")
 		return
 	end
@@ -198,7 +227,9 @@ local function open(player: Player, app: unknown)
 		step = step,
 		origin = screen.Position,
 		maxDistance = WorkstationConfig.useDistance + 6,
-		isCurrent = function() return pending[player] == taskId end,
+		isCurrent = function()
+			return pending[player] == taskId
+		end,
 		onSuccess = function()
 			setPending(player, nil)
 			nextAt[player] = os.clock() + random:NextNumber(45, 90)
@@ -207,7 +238,9 @@ local function open(player: Player, app: unknown)
 end
 
 function DeskJobs.devStart(player: Player, taskId: string): boolean
-	if not jobs[taskId] or not deskScreen(player) then return false end
+	if not jobs[taskId] or not deskScreen(player) then
+		return false
+	end
 	setPending(player, taskId)
 	return true
 end

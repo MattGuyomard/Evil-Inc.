@@ -29,6 +29,8 @@ Bureau fermé, aucune tâche ne peut commencer (« The office is closed. It open
 
 ## Quotas du jour
 
-Chaque département a un objectif de tâches partagé par le serveur, fixé à l'ouverture : 5 (normal), 3 (court), 6 (long) ou 10 (24 h) tâches par joueur présent qui a accès au département (rang ≥ premier rang du département). Un département sans joueur éligible n'a pas de quota. Atteint, le quota paie 40 E$ à chaque joueur qui y a contribué ce jour-là. Le panneau « TODAY'S QUOTAS » (à droite) montre la progression. Un quota manqué n'a pas encore de conséquence : il retirera des points d'étoile (voir [[Idées]]).
+Chaque département a un objectif de tâches partagé par le serveur, fixé à l'ouverture : 5 (normal), 3 (court), 6 (long) ou 10 (24 h) tâches par joueur présent qui a accès au département (rang ≥ premier rang du département). Si aucun profil n’est prêt à l’ouverture, le premier profil chargé déclenche le calcul. Un département sans joueur éligible n'a pas de quota. Atteint, le quota paie 40 E$ à chaque joueur qui y a contribué ce jour-là. L’onglet Quota montre les travaux comptés et les affectations accessibles qui peuvent aider à le remplir. Staff → Activity affiche les dernières contributions et le déficit à la fermeture, avec l’heure du bureau. Une pénalité d’étoiles est envisagée dans [[Idées]].
 
-Code : `Shared/OfficeDay.luau` (horaires, horloge), `Features/DayCycle.luau` (journée, réunion, vote), `Features/DailyQuotas.luau`, `Controllers/OfficeDayHud.luau` (pop-up, vote, quotas), `Features/OfficeLife.luau` (clients). Voir [[ADR-0008 - Journée de bureau]], [[Système de tâches]], [[FEAT-0012 - Énergie]].
+Sur mobile, Quota, Staff et Event s’ouvrent dans un volet compact à côté des onglets de droite. Voir [[Interface et paramètres]].
+
+Code : `Shared/OfficeDay.luau` (horaires, horloge), `Features/DayCycle.luau` (journée, réunion, vote), `Features/DailyQuotas.luau`, `Controllers/OfficeDayHud.luau` (pop-up, vote), `Controllers/OfficeHub.luau` (quotas et activité), `Features/OfficeLife.luau` (clients). Voir [[ADR-0008 - Journée de bureau]], [[Système de tâches]], [[FEAT-0012 - Énergie]].

@@ -15,6 +15,7 @@ export type Info = {
 	taskId: string?,
 	step: string?,
 	onCancel: (() -> ())?,
+	position: Vector3?,
 }
 
 type Entry = { target: Instance, info: Info? }
@@ -26,7 +27,13 @@ local lastCancel: { [Player]: number } = {}
 
 function Guide.show(player: Player, target: Instance, label: string, info: Info?)
 	current[player] = { target = target, info = info }
-	Remotes.event("TaskGuide"):FireClient(player, target, label, info and info.taskId, info and info.step)
+	Remotes.event("TaskGuide")
+		:FireClient(player, target, label, info and info.taskId, info and info.step, info and info.position)
+end
+
+function Guide.canReplace(player: Player): boolean
+	local entry = current[player]
+	return not (entry and entry.info and entry.info.onCancel)
 end
 
 function Guide.clear(player: Player, target: Instance?)

@@ -78,4 +78,4 @@ Les rangs 1 à 70, ProfileStore et les EvilBucks sont en place. Voir [[ADR-0003 
 
 ## Historique
 
-Avant cette roadmap : validation du périmètre et de la boucle (TASK-0001), contrôle du diff Rojo (TASK-0002), stabilisation du blockout (TASK-0003). La refonte visuelle est documentée dans [[Direction artistique - Bureau]].
+Avant cette roadmap : validation du périmètre et de la boucle ([[TASK-0001 - Valider la boucle de jeu]]), contrôle du diff Rojo ([[TASK-0002 - Vérifier le premier diff Rojo]]), stabilisation du blockout ([[TASK-0003 - Stabiliser et valider le blockout]]). La refonte visuelle est documentée dans [[Direction artistique - Bureau]].

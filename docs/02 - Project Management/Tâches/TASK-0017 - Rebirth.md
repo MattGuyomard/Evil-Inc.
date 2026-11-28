@@ -19,3 +19,5 @@ Prestige après l'échelle complète : ce qui est réinitialisé, ce qui est con
 Migration du profil, bonus appliqués, aucune perte de données hors périmètre.
 
 ## Preuves et tests
+
+Aucune pour l’instant.

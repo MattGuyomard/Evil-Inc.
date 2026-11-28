@@ -6,7 +6,7 @@ priorite: "haute"
 systeme: "[[Intégration Rojo]]"
 ---
 
-# Tâches/TASK-0002 - Vérifier le premier diff Rojo
+# TASK-0002 - Vérifier le premier diff Rojo
 
 Étape proposée. Sur une copie du place, vérifier les changements proposés par Rojo et la préservation de `Workspace.Office` avant toute synchronisation du place principal. Voir [[Architecture technique]].
 

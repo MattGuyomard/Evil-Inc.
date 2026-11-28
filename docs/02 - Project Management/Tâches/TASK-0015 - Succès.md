@@ -20,4 +20,4 @@ Déblocage unique, affichage et notification.
 
 ## Preuves et tests
 
-Les trois premiers jalons visibles figurent dans l’onglet Career du [[FEAT-0009 - Registre des missions]]. Le volet succès secrets, la notification et les récompenses de carrière restent à implémenter.
+Les trois premiers jalons sont partagés par Achievements dans le [[FEAT-0009 - Registre des missions]] et le [[FEAT-0014 - Profil employé]]. Les succès secrets, la notification et les récompenses de carrière restent à implémenter.

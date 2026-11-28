@@ -11,13 +11,31 @@ etat: "en_cours"
 
 ## Barre du haut
 
-Les boutons natifs (logo, menu, chat, micro) font partie de la CoreGui et ne peuvent pas être restylés par un jeu. `TopBar.luau` ajoute le bouton Paramètres au gabarit des boutons natifs (rond sombre de 44 px, engrenage blanc du client Roblox, aligné sur leur centre) et masque la liste des joueurs, les émotes et la barre de vie (le sac à dos reste pour le balai).
+Les commandes natives (logo, menu, chat, micro et sac à dos selon le client) restent dans la CoreGui. `TopBar.luau` place Shop puis la flèche et le groupe Customize, Invite a friend et Daily Rewards, puis Patch Notes et Settings sur la droite. Selon l’espace disponible, la flèche ouvre un volet compact. Le dialogue d’invitation appartient à Roblox. Settings ouvre le menu existant.
 
-`CareerHud.luau` affiche le jour, le numéro de jour, l’heure, les étoiles avec une jauge jaune de progression et le statut d’ouverture au-dessus de la progression personnelle. L’en-tête utilise des valeurs fixes de maquette. Le rang, le titre du département et l’XP utilisent les attributs existants du joueur. Depuis le 26 novembre 2026, le bandeau (770 × 133) reproduit la maquette validée : cadre cuivre octogonal, case calendrier verte à rayures, case horaire dorée avec horloge, étoiles et jauge jaune, case OPEN vert lumineux, pastille dorée du rang, barre d’XP menthe. La même mise en page est réduite par `UIScale` sur les écrans étroits (au moins 0,35) ; le bouton Missions se place sous le bandeau s’il manque de place. Les primitives communes aux deux HUD (octogones, cases cerclées, rayures, textes) sont dans `Client/UI/CopperKit.luau`.
+`UI/TopBarMenus.luau` contient le calendrier Daily Rewards, les notes et les accès Shop et Customize. Daily Rewards montre les sept jours en aperçu, avec le dernier jour mis en avant. La série, le délai de 48 h, les boosts et le crédit de récompenses restent à implémenter. Shop indique l’établi des finitions de balai, et Customize présente l’emplacement de garde-robe et de décoration de poste.
+
+Le journal liste les éditions fournies par `UI/PatchIssues.luau`. On peut passer à l’édition précédente ou suivante, ou ouvrir l’archive. « Mark as read » retire le signalement de la dernière édition le temps de la session.
+
+Shop, Customize, Daily Rewards et Patch Notes utilisent le même voile noir semi-transparent plein écran que Settings et Branch. Le voile couvre la zone de la barre du haut et ferme le menu au clic extérieur. Le volet compact reste sous la barre dans son propre `ScreenGui`.
+
+`CareerHud.luau` affiche le jour, le numéro de jour, l’heure, les étoiles avec une jauge jaune de progression et le statut d’ouverture au-dessus de la progression personnelle. Le rang, le titre du département et l’XP utilisent les attributs existants du joueur. Depuis le 26 novembre 2026, le bandeau (770 × 133) suit la maquette validée avec un cadre cuivre octogonal, une case calendrier verte, une case horaire dorée et une barre d’XP menthe. La mise en page sur ordinateur est réduite par `UIScale` sur les écrans étroits. Les primitives communes aux deux HUD sont dans `Client/UI/CopperKit.luau`.
+
+## HUD Quota et Staff
+
+Le volet `OfficeHub` en haut à droite utilise le kit bois, cuivre et vert sombre. Quota montre les objectifs d’équipe. Staff regroupe les joueurs connectés selon leur affectation et donne accès à Activity, Mail et aux trois missions Daily du [[FEAT-0009 - Registre des missions]]. Le bouton de groupe est en attente. Le bouton Event apparaît lorsqu’un événement fournit un `Workspace.OfficeEventTitle` non vide et affiche `OfficeEventDescription` si elle existe. Voir [[FEAT-0013 - Journée de bureau et quotas]].
+
+Sur ordinateur, le volet démarre replié. Tab ouvre Staff ou replie le volet. Sur mobile, Quota et Staff sont empilés en haut à droite. Un appui ouvre le volet défilant à gauche des boutons et laisse le bureau visible. La croix ou un nouvel appui sur l’onglet actif ferme le volet. Event utilise la même disposition lorsqu’une annonce existe.
+
+## Menus en paysage sur mobile
+
+`StarterGui.ScreenOrientation` est réglé sur `LandscapeSensor` dans le projet Rojo et dans le place Studio. Les deux sens du paysage sont autorisés. Sous le portefeuille, Menu garde sa position lorsqu’il devient Close. `UI/MobileLauncher.luau` place à côté une grille de trois colonnes donnant accès à Branch, Missions, Profile, Departments, Invite, Daily Rewards et Patch Notes. La case Skills signale la fonctionnalité à venir.
+
+`UI/MobileMenu.luau` présente Shop, Customize, Daily Rewards, Patch Notes, Settings, Branch, Missions, Profile et Departments en pages opaques avec un en-tête commun. Back ferme la page et rétablit la vue du bureau. Le bouton laisse de la place aux commandes natives. Les onglets de Branch et Settings restent à gauche, et le contenu long défile à droite. Sur ordinateur, ces menus utilisent des fenêtres avec un voile.
 
 ## Paramètres
 
-`SettingsMenu.luau`, reproduction de la maquette : onglets Gameplay (repères de tâches, titres des joueurs), Audio (musique, effets sonores, ambiance, muet), Interface (taille 80–120 %, masquer le HUD), Commandes (rappel des touches). Aperçu immédiat ; « Appliquer » sauvegarde dans le profil (`Settings`, schéma v2, voir [[DataStore]]) ; « Fermer » annule ; « Réinitialiser » remet les défauts. Les volumes pilotent les SoundGroups `Music`, `SFX` et `Ambience` créés par le serveur ; `Shared.Assets.play` range chaque son dans son groupe.
+`SettingsMenu.luau`, reproduction de la maquette : onglets Gameplay (repères de tâches, titres des joueurs), Audio (musique, effets sonores, ambiance, muet), Interface (taille 80–120 %, masquer le HUD), Controls (rappel des touches). Aperçu immédiat ; « Apply » sauvegarde dans le profil (`Settings`, schéma v2, voir [[DataStore]]) ; « Close » annule ; « Reset » remet les défauts. Les volumes pilotent les SoundGroups `Music`, `SFX` et `Ambience` créés par le serveur ; `Shared.Assets.play` range chaque son dans son groupe.
 
 Musique : `ReplicatedStorage.Music_Folder`, trois morceaux libres de la Creator Store (Noir Ghost Lounge, Lounge Elevator Jazz, Sneak Up), lus en boucle par `Music.luau`.
 
@@ -29,9 +47,25 @@ Les boutons et cases de menus utilisent un clic fixe dans le groupe `SFX`. Le so
 
 Le registre réutilise les panneaux et boutons `EI_*` du kit. Il respecte l’échelle d’interface et le masquage du HUD. La composition large juxtapose les tâches et le classement, et la composition portrait les empile sous une barre défilante. Le rang requis vient de `Shared.Ranks`, les lignes de tâches de `Shared.TaskCatalog`. Voir [[FEAT-0002 - Departments]].
 
+## Profile
+
+Le volet latéral de `Controllers/Departments.luau` partage la flèche entre Profile et Departments. `UI/ProfileView.luau` réutilise le voile, le kit en bois et métal, les réglages d’interface et le clic sonore. L’identité reste visible au-dessus de la page défilante. Les cinq onglets sont documentés dans [[FEAT-0014 - Profil employé]].
+
+Le portrait vient du service de miniature de Roblox. Le rang, l’affectation, l’XP, le portefeuille et le total de tâches utilisent les attributs répliqués existants. Ladder lit `Shared.Ranks` et `Shared.TaskCatalog`. Le profil reste en lecture seule côté client, avec des emplacements pour les données futures.
+
+## Branch
+
+`UI/BranchView.luau` utilise le volet et le cycle de fermeture de Departments et Profile. Les sections Overview, Plan, Growth, Money et Upgrades s’adaptent à la largeur disponible. Le bouton d’aide affiche le répertoire dans la fenêtre. Le lien « What tiers give » ouvre Growth → Next Tier.
+
+Le menu lit `Shared.OfficeDay`, les compteurs de `ReplicatedStorage.DailyQuotas`, les attributs d’annonce de l’Office Hub, la liste des joueurs et l’attribut EvilBucks du joueur. La vue se rafraîchit pendant l’ouverture. Les systèmes de gestion à venir n’ont pas de connexion serveur. Voir [[FEAT-0015 - Menu Branch]].
+
+## Missions
+
+`UI/MissionRegister.luau` s’ouvre depuis la flèche du volet latéral sur PC et la grille Menu sur mobile. Daily et Weekly affichent la progression fournie par `Shared.WorkJournal` et le temps jusqu’à la réinitialisation UTC. Achievements utilise les mêmes jalons que Profile via `UI/DailyMissions.luau`. Track réutilise la liste des affectations disponibles et la validation de trajet du RemoteFunction `OfficeMail`. Voir [[FEAT-0009 - Registre des missions]].
+
 ## Portefeuille
 
-`WalletHud.luau` affiche les EvilBucks du joueur à partir de son attribut répliqué. Depuis le 26 novembre 2026, le panneau (300 × 152) est dessiné en Frames d'après la maquette validée : cadre cuivre octogonal sur fond bois, ligne Wallet verte avec badge doré « $ », rayures et pastille dorée octogonale du solde, lignes Company funds et Energy cerclées de cuivre, jauge à 10 segments. Il se place en bas à gauche sur bureau, sous Missions en portrait et à côté du bouton en paysage tactile compact. Il suit les réglages de taille et de masquage du HUD.
+`WalletHud.luau` affiche les EvilBucks du joueur à partir de son attribut répliqué. Depuis le 26 novembre 2026, le panneau (300 × 152) est dessiné en Frames d'après la maquette validée : cadre cuivre octogonal sur fond bois, ligne Wallet verte avec badge doré « $ », rayures et pastille dorée octogonale du solde, lignes Company funds et Energy cerclées de cuivre, jauge à 10 segments. Il se place en bas à gauche sur ordinateur et en haut à gauche, au-dessus de Menu, sur mobile. Il suit les réglages de taille et de masquage du HUD.
 
 La jauge « Energy » lit `Player.Energy` et affiche des segments verts, ambre ou rouges selon la réserve. Les boissons affichent le gain réel ou le délai restant via les notifications. « Company funds » reste marqué « Soon ». Voir [[FEAT-0012 - Énergie]].
 
@@ -55,14 +89,14 @@ Voir [[Système de tâches]] et [[FEAT-0003 - Incidents Facilities]].
 ### Disposition PC et mobile des HUD (26 novembre 2026)
 
 - PC : le bandeau du haut remonte au niveau des boutons Roblox (Paramètres) quand il reste au moins 290 px de chaque côté (`GuiService:GetGuiInset`), sinon il reste sous la barre Roblox. Portefeuille en bas à gauche.
-- Tactile (`PreferredInput == Touch`) : portefeuille en haut à gauche réduit (`CopperKit.TouchWalletScale` = 0,55), bouton Missions dessous ; bandeau compact (507 × 129 : heure, étoiles, OPEN, puis rang et XP, sans calendrier ni titre) en bas au centre, entre le stick et le saut ; onglet Departments placé sous le bouton Missions réel (au moins à 60 % de la hauteur), recalé quand l'écran change.
+- Tactile : portefeuille réduit en haut à gauche (`CopperKit.TouchWalletScale` = 0,55) avec Menu dessous. Le bandeau compact (507 × 129, avec heure, étoiles, ouverture, rang et XP) se place en bas au centre, entre le stick et le saut.
 - Taille tactile : facteur `CopperKit.touchFactor` = plus petit côté de l'écran / 400, borné entre 1 et 1,8 (téléphone 1, iPad jusqu'à 1,8). En portrait, le bandeau compact passe au-dessus du stick et du saut, sur toute la largeur.
 
 ### Mise à l'échelle tactile et bulles (26 novembre 2026)
 
-- Choix de la disposition : `CopperKit.touchLayout(viewport)` = appareil tactile ET (entrée tactile active OU petit côté de l'écran < 1050 px), manette exclue. Utilisé par `WalletHud`, `CareerHud` et l'onglet Departments. Avant, la disposition suivait `PreferredInput` seul et basculait en PC dès qu'une touche clavier était utilisée (émulateur).
+- Choix de la disposition : `CopperKit.touchLayout(viewport)` = appareil tactile ET (entrée tactile active OU petit côté de l'écran < 1050 px), manette exclue. Utilisé par `WalletHud`, `CareerHud`, `OfficeHub` et la navigation des menus.
 - `Controllers/BillboardScale.luau` : tous les `BillboardGui` du PlayerGui et du Workspace (bulles de tâches, repère de guidage, « Your desk », visiteurs…) sont réduits selon le petit côté de l'écran / 720, entre 0,55 et 1 (taille d'origine dans l'attribut `BaseSize`, `UIScale` « AutoScale » pour le contenu ; exclusion par l'attribut `NoAutoScale`). La taille du texte du bubble chat suit le même facteur. PC et tablettes inchangés.
-- Échelle PC : `CopperKit.desktopScale` = min(largeur / 1920, hauteur / 1080) de l'écran entier (caméra), borné entre 0,45 et 1,5, multiplié par le réglage de taille d'interface. Référence validée : en 1920 × 1080, le bandeau fait 770 px (40 % de la largeur). Appliquée au bandeau, au portefeuille, au bouton Missions (UIScale) et à l'onglet Departments (UIScale, position fermée ajustée).
+- Échelle PC : `CopperKit.desktopScale` = min(largeur / 1920, hauteur / 1080) de l'écran entier (caméra), borné entre 0,45 et 1,5, multiplié par le réglage de taille d'interface. Référence validée : en 1920 × 1080, le bandeau fait 770 px (40 % de la largeur). Appliquée au bandeau, au portefeuille et au volet de navigation (UIScale, position fermée ajustée).
 
 ### Déplacement et sprint (26 novembre 2026)
 

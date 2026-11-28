@@ -20,6 +20,8 @@ Après le crédit d’une occurrence par `Tasks.complete`, le service `Energy` p
 
 ## Gestes
 
+État du 26 novembre 2026, remplacé par le mode focus puis par [[ADR-0009 - Tâches sur l'objet 3D ou en panneau]] (voir plus bas).
+
 | Geste | Interaction | Exemple |
 | --- | --- | --- |
 | `scrub` | Vue rapprochée, frottement à la souris ou au doigt | Clean the Floor |
@@ -39,18 +41,18 @@ Voir [[FEAT-0003 - Incidents Facilities]], [[Progression]] et [[Économie]]. Les
 
 Les gestes « rotate », « sequence » et « hold » sont remplacés par des manipulations d'objets 3D en mode focus (`Client/Controllers/Focus`, `Client/Minigames`) : `clock` (aiguille à tirer), `frame` (niveau à bulle), `wires` (fils et levier du réacteur), `gauge` (manomètre). Le prompt est porté directement par la plus grande pièce de l'objet. La caméra reste verrouillée sur l'objet pendant le focus. Lancement direct depuis le Dev Tool : voir [[Interface et paramètres]].
 
-Barre de tâche (26 novembre 2026) : module commun `Client/UI/TaskBar.luau`, centré en bas de l'écran (icône, titre, consigne, progression ambre, bouton « Quitter (Q) »). Le mode focus l’utilise pour les gestes, y compris Clean the Floor, dont la progression suit la couverture acceptée par le serveur.
+Barre de tâche (26 novembre 2026) : module commun `Client/UI/TaskBar.luau`, centré en bas de l'écran (icône, titre, consigne, progression ambre, bouton « Quit (Q) »). Le mode focus l’utilise pour les gestes, y compris Clean the Floor, dont la progression suit la couverture acceptée par le serveur.
 
 ## Validation et crédit des tâches (26 novembre 2026)
 
 | Geste | Condition calculée côté serveur |
 | --- | --- |
 | Chaudière | Pression dans la zone cible assez longtemps, avec chute de pression et remise à zéro en cas de soupape |
-| Arrosage | Toutes les zones du pot dans leur intervalle d’humidité, réservoir débité au versement |
-| Vitre | Au moins 95 % des cellules propres et sèches après pulvérisation, éponge et raclette |
+| Arrosage | Toutes les zones du pot dans leur intervalle d’humidité (arrosoir illimité depuis le 27 novembre 2026) |
+| Vitre | Au moins 95 % des cellules propres et sèches après savon et raclette |
 | Poussière | Couverture suffisante des cellules de l’écran et du clavier par le souffle |
 | Corbeille | Préparation, transport, puis quatre bords du nouveau sac attachés à la bonne corbeille |
-| Clean the Floor | 95 % des cellules sales balayées avec le balai équipé, rinçage quand il sature |
+| Clean the Floor | 95 % des cellules sales balayées avec le balai équipé (sans rinçage depuis le 27 novembre 2026) |
 
 Le portrait et l’horloge vérifient leur tolérance de placement, et le réacteur vérifie l’affectation des fils aux bornes. Voir [[ADR-0005 - Validation et crédit des tâches]].
 
@@ -70,12 +72,13 @@ Les détections de segments, les cellules et les étapes vivent dans `CustodialR
 
 Lancement direct dans le Dev Tool et valeurs du catalogue dans [[FEAT-0004 - Tableau et terrarium]] et [[FEAT-0005 - Premières tâches Supplies]].
 
-
 ## Panneaux 2D et chemin guidé (26 novembre 2026)
 
 Style des tâches revu façon Among Us : un mini-jeu peut déclarer `Module.mode = "panel"` ; le mode focus ne déplace alors pas la caméra et le mini-jeu affiche un panneau 2D (`Client/UI/TaskPanel.luau` : fond assombri, cadre métal vissé, écran à reflets, bouton « X », légende du lieu, tampon « DONE! »). Les étapes intermédiaires (« stageDone ») affichent aussi leur tampon avant de fermer. La validation reste côté serveur (`CustodialRules`) : le panneau envoie ses points dans le repère attendu par le serveur.
 
 Chemin guidé : le serveur appelle `Services/Guide.show(joueur, cible, nom)` (remote `TaskGuide`) ; `Client/Controllers/Guide.luau` trace des points jaunes au sol (PathfindingService, contournement des murs), animés vers la cible, avec un repère flottant (nom, distance). `Guide.clear` l'efface.
+
+Le volet Mail demande les affectations disponibles à `OfficeMail`. Le serveur sélectionne la cible d’entrée active la plus proche par type, y compris la tâche de bureau déjà attribuée au joueur. Il vérifie à nouveau le rang, l’ouverture et la disponibilité au clic. Les étapes réservées à un transport en cours sont exclues. Le guidage reçoit les coordonnées même si la cible est hors streaming, puis se libère quand l’affectation disparaît.
 
 Fiche de guidage (26 novembre 2026) : `Guide.show(joueur, cible, nom, info)` accepte `info = { taskId, step, onCancel }`. Tant qu'un chemin est actif, le client affiche en haut à droite une fiche « CURRENT TASK » (icône et nom du `TaskCatalog`, consigne de l'étape) avec une croix rouge. La croix envoie `TaskGuideCancel` (cadence limitée à 2 par seconde) : le serveur appelle le `onCancel` de l'étape puis efface le chemin. L'abandon ne valide rien et la tâche reste à faire dans le monde :
 
@@ -92,9 +95,11 @@ Premier exemple : Empty the Trash (corbeille → chariot de collecte → rouleau
 
 ### Toutes les tâches en panneaux (26 novembre 2026)
 
+Depuis le 27 novembre 2026, dix tâches Facilities sont revenues sur l’objet 3D ([[ADR-0009 - Tâches sur l'objet 3D ou en panneau]]) ; les autres restent en panneau.
+
 Chaque mini-jeu déclare `Module.mode = "panel"`. Panneaux : Clean the Floor (vue de dessus, balai, seau de rinçage), Water the Plants (sept zones de terre, arrosoir/éponge, jauge d'eau), Clean the Tank Glass (spray, éponge, raclette, crachat de la créature), Dust a Computer (CRT et clavier, bombe d'air, rallumage), Straighten a Crooked Frame (tableau et niveau à bulle), Set the Wall Clocks (cadran, petite et grande aiguilles déplaçables, heure du bureau), Restore Power (fils de couleur + levier), Reboot the Espresso Machine (manomètre et vanne), Erase the Plan (brosse effaceuse), Feed the Specimens / Sort the Pneumatic Mail (console à boutons). La règle serveur du dépoussiérage passe en coordonnées 2D (`GestureRules.DustLayout`).
 
-Chemins guidés : balai (Clean the Floor), arrosoir puis robinet puis plante (Water the Plants), distributeur (Restock Evil Cola), chariot puis rouleau puis corbeille (Empty the Trash).
+Chemins guidés : balai (Clean the Floor), arrosoir puis plante (Water the Plants ; le robinet a été retiré le 27 novembre 2026), distributeur (Restock Evil Cola), chariot puis rouleau puis corbeille (Empty the Trash).
 
 ## Langue du jeu (26 novembre 2026)
 

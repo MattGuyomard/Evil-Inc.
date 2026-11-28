@@ -8,37 +8,62 @@
 -- et « <Département>Target » (cible 0 = pas de quota aujourd'hui).
 
 local Players = game:GetService("Players")
+local HttpService = game:GetService("HttpService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
 local GameConfig = require(ReplicatedStorage.Shared.GameConfig)
 local OfficeDay = require(ReplicatedStorage.Shared.OfficeDay)
 local Ranks = require(ReplicatedStorage.Shared.Ranks)
+local TaskCatalog = require(ReplicatedStorage.Shared.TaskCatalog)
 local Economy = require(ServerScriptService.Server.Services.Economy)
 local GameEvents = require(ServerScriptService.Server.Services.GameEvents)
 local Notify = require(ServerScriptService.Server.Services.Notify)
+local PlayerData = require(ServerScriptService.Server.Services.PlayerData)
 
 -- Tâches demandées par joueur ayant accès au département, selon l'horaire.
 local PER_PLAYER: { [OfficeDay.ScheduleId]: number } = { normal = 5, short = 3, long = 6, ["24h"] = 10 }
 local REWARD = 40
 
-type Quota = { done: number, target: number, met: boolean, contributors: { [Player]: true } }
+type Quota =
+	{ done: number, target: number, met: boolean, contributors: { [Player]: true }, tasks: { [string]: number } }
+type Activity = { text: string, time: string, positive: boolean }
 
 local folder: Folder? = nil
 local quotas: { [string]: Quota } = {}
 local active = false
+local activity: { Activity } = {}
 
 local DailyQuotas = {}
 
 local function publish(id: string)
-	if not folder then return end
+	if not folder then
+		return
+	end
 	local quota = quotas[id]
 	folder:SetAttribute(id .. "Done", if quota then quota.done else 0)
 	folder:SetAttribute(id .. "Target", if quota then quota.target else 0)
+	folder:SetAttribute(id .. "Tasks", HttpService:JSONEncode(if quota then quota.tasks else {}))
+end
+
+local function log(text: string, positive: boolean)
+	table.insert(activity, 1, { text = text, time = OfficeDay.formatHour(OfficeDay.minutes()), positive = positive })
+	if #activity > 40 then
+		table.remove(activity)
+	end
+	if folder then
+		folder:SetAttribute("Activity", HttpService:JSONEncode(activity))
+	end
 end
 
 function DailyQuotas.begin(schedule: OfficeDay.Schedule)
 	quotas = {}
+	activity = {}
+	if folder then
+		folder:SetAttribute("Activity", "[]")
+		folder:SetAttribute("Reward", REWARD)
+		folder:SetAttribute("Day", OfficeDay.day())
+	end
 	active = true
 	local perPlayer = PER_PLAYER[schedule.id] or PER_PLAYER.normal
 	for _, department in Ranks.departments() do
@@ -50,7 +75,8 @@ function DailyQuotas.begin(schedule: OfficeDay.Schedule)
 			end
 		end
 		if eligible > 0 then
-			quotas[department.id] = { done = 0, target = perPlayer * eligible, met = false, contributors = {} }
+			quotas[department.id] =
+				{ done = 0, target = perPlayer * eligible, met = false, contributors = {}, tasks = {} }
 		end
 		publish(department.id)
 	end
@@ -58,12 +84,18 @@ end
 
 -- Fermeture : bilan, puis les quotas restent affichés jusqu'au lendemain.
 function DailyQuotas.finish()
-	if not active then return end
+	if not active then
+		return
+	end
 	active = false
 	local met, total = 0, 0
-	for _, quota in quotas do
+	for id, quota in quotas do
 		total += 1
-		if quota.met then met += 1 end
+		if quota.met then
+			met += 1
+		else
+			log(`{id} missed the quota by {quota.target - quota.done} jobs.`, false)
+		end
 	end
 	if total > 0 then
 		for _, player in Players:GetPlayers() do
@@ -74,8 +106,14 @@ end
 
 local function onTask(player: Player, info: GameEvents.TaskInfo)
 	local quota = active and quotas[info.department]
-	if not quota or quota.met then return end
+	if not quota or quota.met then
+		return
+	end
 	quota.done += 1
+	quota.tasks[info.taskId] = (quota.tasks[info.taskId] or 0) + 1
+	local definition = TaskCatalog.get(info.taskId)
+	local label = if definition then definition.name else "Job completed"
+	log(`+1 {info.department} · @{player.Name} · {label}`, true)
 	quota.contributors[player] = true
 	if quota.done >= quota.target then
 		quota.met = true
@@ -102,6 +140,12 @@ function DailyQuotas.start()
 		publish(department.id)
 	end
 	GameEvents.TaskCompleted:Connect(onTask)
+	PlayerData.Loaded:Connect(function()
+		-- Un nouveau serveur peut ouvrir avant le chargement du premier profil.
+		if active and next(quotas) == nil then
+			DailyQuotas.begin(OfficeDay.schedule())
+		end
+	end)
 	Players.PlayerRemoving:Connect(function(player)
 		for _, quota in quotas do
 			quota.contributors[player] = nil

@@ -19,3 +19,5 @@ Phase 5 de la [[Roadmap]].
 Déclenchement, participation multijoueur et récompenses vérifiés.
 
 ## Preuves et tests
+
+Aucune pour l’instant.

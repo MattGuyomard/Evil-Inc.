@@ -47,8 +47,16 @@ local function buildCard(onClose: () -> ()): Card
 	slot.Name = "Slot"
 	slot.BackgroundTransparency = 1
 	slot.AnchorPoint = Vector2.new(1, 0)
-	slot.Position = UDim2.new(1, -14, 0, 12)
-	slot.Size = UDim2.fromOffset(CARD_WIDTH, 0)
+	local function position()
+		local y = player:GetAttribute("OfficeGuideTop")
+		slot.Position = UDim2.new(1, -14, 0, if typeof(y) == "number" then y else 58)
+	end
+	player:GetAttributeChangedSignal("OfficeGuideTop"):Connect(position)
+	position()
+	slot.Size = UDim2.new(1, -28, 0, 0)
+	local maxWidth = Instance.new("UISizeConstraint")
+	maxWidth.MaxSize = Vector2.new(CARD_WIDTH, math.huge)
+	maxWidth.Parent = slot
 	slot.AutomaticSize = Enum.AutomaticSize.Y
 	slot.Parent = gui
 
@@ -81,7 +89,10 @@ local function buildCard(onClose: () -> ()): Card
 	header.Size = UDim2.new(1, 0, 0, 46)
 	header.LayoutOrder = 1
 	header.Parent = card
-	local badge = TaskPanel.box(header, { pos = Vector2.new(23, 23), size = Vector2.new(46, 46), color = YELLOW, stroke = 3, radius = 12, z = 2 })
+	local badge = TaskPanel.box(
+		header,
+		{ pos = Vector2.new(23, 23), size = Vector2.new(46, 46), color = YELLOW, stroke = 3, radius = 12, z = 2 }
+	)
 	local icon = Instance.new("ImageLabel")
 	icon.BackgroundTransparency = 1
 	icon.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -158,13 +169,27 @@ local function buildCard(onClose: () -> ()): Card
 	closeCorner.Parent = close
 	TaskPanel.stroke(close, 3)
 	for _, angle in { 45, -45 } do
-		local bar = TaskPanel.box(close, { pos = Vector2.new(20, 20), size = Vector2.new(22, 6), color = Color3.new(1, 1, 1), radius = -1, rotation = angle, z = 6 })
+		local bar = TaskPanel.box(
+			close,
+			{
+				pos = Vector2.new(20, 20),
+				size = Vector2.new(22, 6),
+				color = Color3.new(1, 1, 1),
+				radius = -1,
+				rotation = angle,
+				z = 6,
+			}
+		)
 		bar.Active = false
 	end
 	local closeScale = Instance.new("UIScale")
 	closeScale.Parent = close
-	close.MouseEnter:Connect(function() TweenService:Create(closeScale, TweenInfo.new(0.08), { Scale = 1.12 }):Play() end)
-	close.MouseLeave:Connect(function() TweenService:Create(closeScale, TweenInfo.new(0.08), { Scale = 1 }):Play() end)
+	close.MouseEnter:Connect(function()
+		TweenService:Create(closeScale, TweenInfo.new(0.08), { Scale = 1.12 }):Play()
+	end)
+	close.MouseLeave:Connect(function()
+		TweenService:Create(closeScale, TweenInfo.new(0.08), { Scale = 1 }):Play()
+	end)
 
 	local visible = false
 	local function hide()
@@ -173,7 +198,11 @@ local function buildCard(onClose: () -> ()): Card
 		end
 		visible = false
 		close.Visible = false
-		local tween = TweenService:Create(card, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Position = UDim2.fromOffset(CARD_WIDTH + 40, 0) })
+		local tween = TweenService:Create(
+			card,
+			TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
+			{ Position = UDim2.fromOffset(CARD_WIDTH + 40, 0) }
+		)
 		tween:Play()
 		tween.Completed:Once(function()
 			if not visible then
@@ -209,14 +238,20 @@ local function buildCard(onClose: () -> ()): Card
 		close.Visible = true
 		-- ouverture : glisse depuis la droite ; nouvelle étape : petit rebond
 		card.Position = if wasVisible then UDim2.fromOffset(-12, 0) else UDim2.fromOffset(CARD_WIDTH + 40, 0)
-		TweenService:Create(card, TweenInfo.new(if wasVisible then 0.25 else 0.3, Enum.EasingStyle.Back), { Position = UDim2.fromOffset(0, 0) }):Play()
+		TweenService:Create(
+			card,
+			TweenInfo.new(if wasVisible then 0.25 else 0.3, Enum.EasingStyle.Back),
+			{ Position = UDim2.fromOffset(0, 0) }
+		):Play()
 	end
 
 	return { show = show, hide = hide }
 end
 
-local function targetPosition(target: Instance): Vector3?
-	if target:IsA("BasePart") then
+local function targetPosition(target: Instance | Vector3): Vector3?
+	if typeof(target) == "Vector3" then
+		return target
+	elseif target:IsA("BasePart") then
 		return target.Position
 	elseif target:IsA("Model") then
 		return target:GetPivot().Position
@@ -324,7 +359,7 @@ function Module.start()
 		stroke.Parent = bar
 	end
 
-	local target: Instance? = nil
+	local target: (Instance | Vector3)? = nil
 	local points: { Vector3 } = {}
 	local lengths: { number } = {}
 	local totalLength = 0
@@ -399,7 +434,7 @@ function Module.start()
 	end
 
 	local card: Card
-	local function setTarget(newTarget: Instance?, text: string?, taskId: string?, step: string?)
+	local function setTarget(newTarget: (Instance | Vector3)?, text: string?, taskId: string?, step: string?)
 		generation += 1
 		target = newTarget
 		setPolyline({})
@@ -433,15 +468,20 @@ function Module.start()
 	end)
 
 	local lastTaskId: string?, lastStep: string? = nil, nil
-	Remotes.event("TaskGuide").OnClientEvent:Connect(function(newTarget: unknown, text: unknown, taskId: unknown, step: unknown)
-		if typeof(newTarget) == "Instance" then
-			lastTaskId = if typeof(taskId) == "string" then taskId else nil
-			lastStep = if typeof(step) == "string" then step else nil
-			setTarget(newTarget, if typeof(text) == "string" then text else nil, lastTaskId, lastStep)
-		else
-			setTarget(nil)
-		end
-	end)
+	Remotes.event("TaskGuide").OnClientEvent
+		:Connect(function(newTarget: unknown, text: unknown, taskId: unknown, step: unknown, position: unknown)
+			local nextTarget = if typeof(position) == "Vector3"
+				then position
+				elseif typeof(newTarget) == "Instance" then newTarget
+				else nil
+			if nextTarget then
+				lastTaskId = if typeof(taskId) == "string" then taskId else nil
+				lastStep = if typeof(step) == "string" then step else nil
+				setTarget(nextTarget, if typeof(text) == "string" then text else nil, lastTaskId, lastStep)
+			else
+				setTarget(nil)
+			end
+		end)
 
 	local clock = 0
 	RunService.RenderStepped:Connect(function(dt)
@@ -450,7 +490,7 @@ function Module.start()
 		if not current then
 			return
 		end
-		if not current.Parent then
+		if typeof(current) == "Instance" and not current.Parent then
 			setTarget(nil)
 			return
 		end
@@ -463,7 +503,11 @@ function Module.start()
 		local floor = floorBelow(goalPosition)
 		anchor.Position = goalPosition
 		billboard.StudsOffset = Vector3.new(0, 3 + math.abs(math.sin(clock * 4)) * 0.6, 0)
-		local distance = (Vector3.new(root.Position.X, 0, root.Position.Z) - Vector3.new(goalPosition.X, 0, goalPosition.Z)).Magnitude
+		local distance = (Vector3.new(root.Position.X, 0, root.Position.Z) - Vector3.new(
+			goalPosition.X,
+			0,
+			goalPosition.Z
+		)).Magnitude
 		distanceLabel.Text = string.format("%d m", math.floor(distance + 0.5))
 		ring.CFrame = CFrame.new(floor + Vector3.new(0, 0.06, 0)) * CFrame.Angles(0, 0, math.rad(90))
 		local pulse = 3.2 + math.sin(clock * 3) * 0.5
@@ -485,7 +529,11 @@ function Module.start()
 				local position = a:Lerp(b, t)
 				count += 1
 				local dot = dots[count]
-				local fromPlayer = (Vector3.new(position.X, 0, position.Z) - Vector3.new(root.Position.X, 0, root.Position.Z)).Magnitude
+				local fromPlayer = (Vector3.new(position.X, 0, position.Z) - Vector3.new(
+					root.Position.X,
+					0,
+					root.Position.Z
+				)).Magnitude
 				local wave = (math.sin((along - clock * 7) * 0.9) + 1) / 2
 				dot.CFrame = CFrame.new(position + Vector3.new(0, 0.08, 0)) * CFrame.Angles(0, 0, math.rad(90))
 				local size = 0.38 + wave * 0.2

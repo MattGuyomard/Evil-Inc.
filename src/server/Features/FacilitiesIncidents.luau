@@ -69,7 +69,7 @@ local function makePrompt(model: Model, taskId: string, action: string, distance
 	prompt.MaxActivationDistance = distance or 8
 	prompt.RequiresLineOfSight = false
 	prompt.Enabled = false
-	prompt:SetAttribute("TaskId", taskId)
+	Tasks.markPrompt(prompt, taskId)
 	prompt.Parent = holder
 	return prompt
 end
@@ -160,7 +160,9 @@ local function setupFrames()
 				payload = { model = state.model, angle = state.tilt },
 				origin = state.straight.Position,
 				maxDistance = 16,
-				isCurrent = function() return state.tilt ~= 0 end,
+				isCurrent = function()
+					return state.tilt ~= 0
+				end,
 				validate = function(_, result, elapsed)
 					return typeof(result) == "number" and math.abs(result) <= 1.5 and elapsed >= 0.8
 				end,
@@ -250,8 +252,16 @@ local function setupPower()
 	for _, descendant in workspace.Office:GetDescendants() do
 		if descendant:IsA("Light") then
 			lights[descendant] = descendant.Enabled
-		elseif descendant:IsA("BasePart") and descendant.Material == Enum.Material.Neon
-			and (descendant.Name == "Diffuser" or descendant.Name == "Sconce" or descendant.Name == "Shade" or descendant.Name == "Seg") then
+		elseif
+			descendant:IsA("BasePart")
+			and descendant.Material == Enum.Material.Neon
+			and (
+				descendant.Name == "Diffuser"
+				or descendant.Name == "Sconce"
+				or descendant.Name == "Shade"
+				or descendant.Name == "Seg"
+			)
+		then
 			glows[descendant] = descendant.Material
 		end
 	end
@@ -283,7 +293,11 @@ local function setupPower()
 			statusLamp.Color = if on then Color3.fromRGB(59, 165, 82) else Color3.fromRGB(217, 52, 43)
 		end
 		if hum then
-			if on then hum:Play() else hum:Stop() end
+			if on then
+				hum:Play()
+			else
+				hum:Stop()
+			end
 		end
 		Assets.play(if on then "powerUp" else "powerDown", nil, 0.6)
 	end
@@ -349,9 +363,16 @@ local function setupPower()
 			payload = { model = cabinet, sockets = socketColors },
 			origin = cabinet:GetPivot().Position,
 			maxDistance = 16,
-			isCurrent = function() return outage end,
+			isCurrent = function()
+				return outage
+			end,
 			validate = function(_, result, elapsed)
-				if typeof(result) ~= "table" or result.lever ~= true or typeof(result.connections) ~= "table" or elapsed < 3 then
+				if
+					typeof(result) ~= "table"
+					or result.lever ~= true
+					or typeof(result.connections) ~= "table"
+					or elapsed < 3
+				then
 					return false
 				end
 				-- Chaque fil (couleur WIRE_COLORS[i]) doit aller sur la borne de même couleur.
@@ -390,7 +411,10 @@ local function setupPower()
 	local function openClock(player: Player, clock: ClockState)
 		local key = `clock:{clock.model:GetFullName()}`
 		do
-			if clock.model:GetAttribute("Stopped") == nil or not allowed(player, CLOCKS, clock.model:GetPivot().Position) then
+			if
+				clock.model:GetAttribute("Stopped") == nil
+				or not allowed(player, CLOCKS, clock.model:GetPivot().Position)
+			then
 				return
 			end
 			Tasks.openGesture(player, {
@@ -399,9 +423,14 @@ local function setupPower()
 				payload = { model = clock.model, stopped = clock.model:GetAttribute("Stopped") },
 				origin = clock.model:GetPivot().Position,
 				maxDistance = 16,
-				isCurrent = function() return clock.model:GetAttribute("Stopped") ~= nil end,
+				isCurrent = function()
+					return clock.model:GetAttribute("Stopped") ~= nil
+				end,
 				validate = function(_, result, elapsed)
-					return typeof(result) == "number" and result >= 0 and result <= 720 and elapsed >= 1
+					return typeof(result) == "number"
+						and result >= 0
+						and result <= 720
+						and elapsed >= 1
 						and OfficeTime.dialDifference(result, OfficeTime.minutes()) <= 3
 				end,
 				onSuccess = function()
@@ -428,7 +457,9 @@ local function setupPower()
 			payload = { model = boiler, zone = { low, low + 0.16 } },
 			origin = boiler:GetPivot().Position,
 			maxDistance = 14,
-			isCurrent = function() return espressoBroken end,
+			isCurrent = function()
+				return espressoBroken
+			end,
 			step = GestureRules.gauge(low, low + 0.16),
 			onSuccess = function()
 				espressoBroken = false

@@ -12,7 +12,7 @@ Phase 1 de la [[Roadmap]].
 
 ## Résultat attendu
 
-Gain d'XP par tâche, règle de promotion et modèle de rang appliqués aux 71 intitulés.
+Gain d'XP par tâche, règle de promotion et modèle de rang appliqués aux 70 intitulés.
 
 ## Critères de validation
 

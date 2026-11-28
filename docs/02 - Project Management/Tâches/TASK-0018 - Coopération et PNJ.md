@@ -16,7 +16,7 @@ Finances communes, quotas d'équipe et PNJ du GDD.
 
 ## Critères de validation
 
-Deux collègues peuvent contribuer au même dossier avec leurs propres tâches. Une occurrence disputée rapporte un seul crédit. Le HUD de chaque joueur et le tableau doivent afficher le même état après ouverture puis épuisement de la prime. Les finances communes restent à concevoir.
+Deux collègues peuvent contribuer au même dossier avec leurs propres tâches. Une occurrence disputée rapporte un seul crédit. Le HUD de chaque joueur affiche le même état du quota du jour ([[FEAT-0013 - Journée de bureau et quotas]]). Les finances communes restent à concevoir.
 
 [[FEAT-0011 - Employés et visiteurs]] livre la première simulation d’ambiance. L’accueil des visiteurs par les joueurs reste à intégrer.
 

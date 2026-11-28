@@ -45,7 +45,7 @@ local function row(parent: Instance, name: string, y: number, height: number, fi
 	return CopperKit.cell(parent, name, Vector2.new(14, y), Vector2.new(WIDTH - 28, height), fill, 9)
 end
 
-function WalletHud.mount(gui: ScreenGui, missions: GuiObject)
+function WalletHud.mount(gui: ScreenGui)
 	local player = Players.LocalPlayer
 	local currencyAttribute = GameConfig.Attributes.currency
 	local root = Kit.frame(gui, { Name = "WalletHud", Visible = false })
@@ -63,19 +63,32 @@ function WalletHud.mount(gui: ScreenGui, missions: GuiObject)
 	walletGradient.Rotation = 90
 	walletGradient.Color = ColorSequence.new(ROW_WALLET_TOP, ROW_WALLET_BOTTOM)
 	walletGradient.Parent = wallet
-	local glint = plain(wallet, "Glint", Vector2.new(6, 1), Vector2.new(WIDTH - 46, 1), Color3.fromRGB(110, 210, 150), 5)
+	local glint =
+		plain(wallet, "Glint", Vector2.new(6, 1), Vector2.new(WIDTH - 46, 1), Color3.fromRGB(110, 210, 150), 5)
 	glint.BackgroundTransparency = 0.35
 	CopperKit.stripes(wallet, Vector2.new(150, 0), 39, 5)
 	-- badge doré « $ » (pancarte avec pointe)
-	local badge = octagon(wallet, "Badge", Vector2.new(9, 6), Vector2.new(28, 24), 4, GOLD_LIGHT, 6, { GOLD_RIM, GOLD_LIGHT })
+	local badge =
+		octagon(wallet, "Badge", Vector2.new(9, 6), Vector2.new(28, 24), 4, GOLD_LIGHT, 6, { GOLD_RIM, GOLD_LIGHT })
 	local tip = plain(badge, "Tip", Vector2.new(14, 24), Vector2.new(7, 7), GOLD_LIGHT, 6)
 	tip.AnchorPoint = Vector2.new(0.5, 0.5)
 	tip.Rotation = 45
-	local dollar = label(badge, "$", 22, Vector2.new(0, -1), 28, 26, Font.new(Kit.labelFont().Family, Enum.FontWeight.Heavy), 7,
-		Enum.TextXAlignment.Center)
+	local dollar = label(
+		badge,
+		"$",
+		22,
+		Vector2.new(0, -1),
+		28,
+		26,
+		Font.new(Kit.labelFont().Family, Enum.FontWeight.Heavy),
+		7,
+		Enum.TextXAlignment.Center
+	)
 	dollar.TextColor3 = ORANGE
 	local dollarStroke = dollar:FindFirstChildOfClass("UIStroke")
-	if dollarStroke then dollarStroke:Destroy() end
+	if dollarStroke then
+		dollarStroke:Destroy()
+	end
 	label(wallet, "Wallet", 29, Vector2.new(44, 0), 100, 39, titleFont, 6)
 	-- pastille dorée octogonale du solde
 	local pill = octagon(wallet, "Amount", Vector2.new(WIDTH - 34 - 76, 5), Vector2.new(70, 29), 6, GOLD_RIM, 6)
@@ -105,12 +118,19 @@ function WalletHud.mount(gui: ScreenGui, missions: GuiObject)
 	local energy = row(root, "Energy", 102, 30, ROW)
 	label(energy, "Energy", 21, Vector2.new(10, 0), 70, 24, labelFont, 6)
 	local trackRim = round(energy, "TrackRim", Vector2.new(82, 4), Vector2.new(WIDTH - 34 - 90, 16), COPPER_DARK, 5, 6)
-	local track = round(trackRim, "Track", Vector2.new(1, 1), Vector2.new(WIDTH - 34 - 92, 14), Color3.fromRGB(20, 26, 20), 4, 7)
+	local track =
+		round(trackRim, "Track", Vector2.new(1, 1), Vector2.new(WIDTH - 34 - 92, 14), Color3.fromRGB(20, 26, 20), 4, 7)
 	local segments: { Frame } = {}
 	local segmentWidth = (track.Size.X.Offset - 4 - 9 * 2) / 10
 	for index = 0, 9 do
-		local slot = plain(track, "Slot", Vector2.new(2 + index * (segmentWidth + 2), 2), Vector2.new(segmentWidth, 10),
-			Color3.fromRGB(50, 58, 50), 8)
+		local slot = plain(
+			track,
+			"Slot",
+			Vector2.new(2 + index * (segmentWidth + 2), 2),
+			Vector2.new(segmentWidth, 10),
+			Color3.fromRGB(50, 58, 50),
+			8
+		)
 		segments[index + 1] = plain(slot, "Fill", Vector2.zero, Vector2.new(segmentWidth, 10), MINT, 9)
 		local shine = Instance.new("UIGradient")
 		shine.Rotation = 90
@@ -119,15 +139,20 @@ function WalletHud.mount(gui: ScreenGui, missions: GuiObject)
 	end
 	local function layout()
 		local settings = ClientSettings.get()
-		-- En tactile, le stick et le saut occupent le bas : portefeuille en haut à
-		-- gauche, réduit ; le bouton Missions se place dessous (CareerHud).
+		-- En tactile, le stick et le saut occupent le bas.
 		local viewport = gui.AbsoluteSize
 		local touch = CopperKit.touchLayout(viewport)
-		scale.Scale = if touch then CopperKit.TouchWalletScale * CopperKit.touchFactor(viewport) * settings.UiScale
-			else math.min(CopperKit.desktopScale(viewport) * settings.UiScale, math.max(0.1, (viewport.X - 30) / WIDTH))
+		scale.Scale = if touch
+			then CopperKit.TouchWalletScale * CopperKit.touchFactor(viewport) * settings.UiScale
+			else math.min(
+				CopperKit.desktopScale(viewport) * settings.UiScale,
+				math.max(0.1, (viewport.X - 30) / WIDTH)
+			)
 		root.Size = UDim2.fromOffset(WIDTH, HEIGHT)
 		root.AnchorPoint = Vector2.new(0, if touch then 0 else 1)
-		root.Position = if touch then UDim2.fromOffset(12, 8) else UDim2.new(0, 18, 1, -20)
+		root.Position = if touch
+			then UDim2.fromOffset(CopperKit.TouchWalletOrigin.X, CopperKit.TouchWalletOrigin.Y)
+			else UDim2.new(0, 18, 1, -20)
 		root.Visible = not settings.HideHud and typeof(player:GetAttribute(currencyAttribute)) == "number"
 	end
 
@@ -151,7 +176,6 @@ function WalletHud.mount(gui: ScreenGui, missions: GuiObject)
 	player:GetAttributeChangedSignal(GameConfig.Attributes.energy):Connect(refreshEnergy)
 	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(layout)
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout)
-	local _ = missions
 	ClientSettings.Changed:Connect(layout)
 	refreshBalance()
 	refreshEnergy()

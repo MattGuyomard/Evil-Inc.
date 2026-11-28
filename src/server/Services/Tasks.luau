@@ -51,6 +51,13 @@ local lastAction: { [Player]: number } = {}
 
 local Tasks = {}
 
+function Tasks.markPrompt(prompt: ProximityPrompt, taskId: string, continuation: boolean?)
+	prompt:SetAttribute("TaskId", taskId)
+	if not continuation then
+		prompt:AddTag("OfficeTaskPrompt")
+	end
+end
+
 -- Droit de rang seul (une tâche commencée avant la fermeture peut se terminer).
 local function ranked(player: Player, taskId: string): boolean
 	local definition = TaskCatalog.get(taskId)
@@ -88,13 +95,15 @@ function Tasks.complete(player: Player, taskId: string, occurrence: {}, chain: b
 	-- paie selon l'horaire voté le matin (journée courte, longue ou 24 h)
 	local payout = math.max(1, math.floor(definition.reward * OfficeDay.schedule().pay + 0.5))
 	local now = os.time()
-	local journalRewards: {WorkJournal.Objective} = {}
+	local journalRewards: { WorkJournal.Objective } = {}
 	local journalPay = 0
 	local ok = PlayerData.update(player, function(profile)
 		Career.applyXP(profile, definition.xp)
 		Stats.record(profile, taskId, definition.department)
 		journalRewards = WorkJournal.record(profile.WorkJournal, taskId, now)
-		for _, objective in journalRewards do journalPay += objective.pay end
+		for _, objective in journalRewards do
+			journalPay += objective.pay
+		end
 		profile.EvilBucks += payout + journalPay
 		credited[occurrence] = true
 	end)
@@ -212,8 +221,11 @@ function Tasks.start()
 		end
 		lastAction[player] = now
 		local prompt = Remotes.event("TaskPrompt")
-		if not session.isCurrent() or not ranked(player, session.taskId)
-			or (session.canContinue and not session.canContinue(player)) then
+		if
+			not session.isCurrent()
+			or not ranked(player, session.taskId)
+			or (session.canContinue and not session.canContinue(player))
+		then
 			cancel(player)
 			prompt:FireClient(player, "close", key)
 			return
@@ -222,8 +234,13 @@ function Tasks.start()
 			local character = player.Character
 			local root = character and character:FindFirstChild("HumanoidRootPart")
 			local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-			if not humanoid or humanoid.Health <= 0 or not root or not root:IsA("BasePart")
-				or not ((root.Position - session.origin).Magnitude <= session.maxDistance) then
+			if
+				not humanoid
+				or humanoid.Health <= 0
+				or not root
+				or not root:IsA("BasePart")
+				or not ((root.Position - session.origin).Magnitude <= session.maxDistance)
+			then
 				cancel(player)
 				Remotes.event("TaskPrompt"):FireClient(player, "close", key)
 				return

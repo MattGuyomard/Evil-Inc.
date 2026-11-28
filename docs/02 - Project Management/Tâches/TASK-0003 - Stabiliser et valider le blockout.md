@@ -7,11 +7,18 @@ priorite: "haute"
 
 # TASK-0003 - Stabiliser et valider le blockout
 
-Proposition à valider avant modification. Sur une copie, contrôler les sols et le spawn, tester les seuils et rejouer le trajet hall–laboratoire en solo puis avec plusieurs joueurs. Voir [[Audit initial de la carte]] et [[BUG-0001 - Dalles du bureau non ancrées]].
+Étape préalable à la [[Roadmap]].
 
-Douze dalles stabilisées, spawn dans le hall et parcours hall → open space confirmé en solo. Poursuivre avec le trajet complet vers le laboratoire, le test mobile et la circulation multijoueur. Voir [[Premier secteur du bureau]].
+## Résultat attendu
 
-Révision testée en solo : hall → open space → impression et hall → salle de réunion. Trajet laboratoire, essais mobile et multijoueur restant à valider. Voir [[Premier secteur du bureau]].
+Sols et spawn stables, seuils contrôlés, trajet hall → laboratoire praticable en solo et à plusieurs. Voir [[Audit initial de la carte]] et [[BUG-0001 - Dalles du bureau non ancrées]].
 
+## Critères de validation
 
-La carte est prête pour les scripts de métiers. Trajet hall → open space → laboratoire validé en solo, dix accès contrôlés statiquement. Le suivi reste ouvert pour les vérifications mobile et multijoueur. Voir [[Premier secteur du bureau]].
+Trajets validés en solo, sur mobile et en multijoueur.
+
+## Preuves et tests
+
+- Douze dalles stabilisées, spawn dans le hall. Voir [[BUG-0001 - Dalles du bureau non ancrées]].
+- Testés en solo : hall → open space → impression, hall → salle de réunion, hall → open space → laboratoire ; dix accès contrôlés statiquement. La carte est prête pour les scripts de métiers. Voir [[Premier secteur du bureau]].
+- Restent ouverts : essais mobile et multijoueur. La carte a depuis été reconstruite ([[ADR-0004 - Reconstruction de la map (plan de référence)]]) : les trajets sont à revérifier sur la nouvelle map.

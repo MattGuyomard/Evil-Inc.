@@ -4,7 +4,7 @@ type: guide
 
 # Convention du Vault
 
-Une tâche, un bug, une fonctionnalité ou une décision possède sa fiche canonique. Les index utilisent Dataview et les notes liées utilisent des wikilinks.
+Une tâche, un bug, une fonctionnalité ou une décision possède sa fiche canonique. Les index utilisent Dataview et les notes liées utilisent des wikilinks. Décision : [[ADR-0001 - Source documentaire du projet]].
 
 | Fiche | Préfixe | Dossier | Propriétés |
 | --- | --- | --- | --- |

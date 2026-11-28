@@ -9,9 +9,10 @@ type: technique
 | `src/shared` | `ReplicatedStorage.Shared` |
 | `src/server` | `ServerScriptService.Server` |
 | `src/client` | `StarterPlayer.StarterPlayerScripts.Client` |
-| `ServerPackages` (Wally) | `ServerScriptService.ServerPackages` |
+| `ServerPackages` (Wally, serveur) | `ServerScriptService.ServerPackages` |
+| `Packages` (Wally, partagé) | `ReplicatedStorage.Packages` |
 
-Structure et règles : [[ADR-0003 - Fondations techniques]]. Après un clone du dépôt, lancer `wally install` avant `rojo serve`.
+Structure et règles : [[ADR-0003 - Fondations techniques]]. Après un clone du dépôt, lancer `rokit install` puis `lune run setup` (qui exécute `wally install`) avant `rojo serve`. Voir [[Outillage Luau]].
 
 `Workstations` réutilise les ordinateurs taggés `OfficeComputer` sous `Workspace.Office.Map.OpenSpace`. Le serveur tient la liste des postes libres pour la session et contrôle l’ouverture de `UseWorkstation` selon l’attribution, la distance et le côté du CRT. Voir [[FEAT-0010 - Bureau personnel]].
 

@@ -5,10 +5,18 @@ statut: "termine"
 priorite: "haute"
 ---
 
-# Tâches/TASK-0001 - Valider la boucle de jeu
+# TASK-0001 - Valider la boucle de jeu
 
-Étape proposée. Confirmer avec le créateur le rôle du joueur, l’action principale et son résultat. Reporter le choix dans le [[GDD]].
+Étape préalable à la [[Roadmap]].
 
-Le brief confirme le rôle de salarié. La première action récurrente, son résultat et ses critères restent à valider. Voir [[GDD]].
+## Résultat attendu
 
-Première boucle concrète livrée et testée en solo : récupérer un balai, l’équiper et nettoyer une tache. Voir [[FEAT-0001 - Clean the Floor]].
+Le rôle du joueur, l’action principale et son résultat sont confirmés avec le créateur et reportés dans le [[GDD]].
+
+## Critères de validation
+
+Une première boucle concrète est jouable de bout en bout.
+
+## Preuves et tests
+
+Le brief confirme le rôle de salarié. Première boucle livrée et testée en solo : récupérer un balai, l’équiper et nettoyer une tache. Voir [[FEAT-0001 - Clean the Floor]].

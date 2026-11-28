@@ -7,8 +7,21 @@ etat: "en_conception"
 
 Monnaie : **EvilBucks (E$)**, champ `EvilBucks` du profil, entier positif arbitré par le serveur (voir [[DataStore]]). Sources, dépenses et équilibrage : [[TASK-0009 - Monnaie et gains par tâche]] et [[TASK-0012 - Équilibrage économique]].
 
-Les tâches rapportent de 2 à 7 E$ de base selon `TaskCatalog`. `Tasks.complete` crédite le montant avec l’XP et les statistiques. Au rang 1, six tâches à 2 E$ rapportent 12 E$ de salaire de base. Les missions peuvent ajouter leurs propres récompenses. Voir [[Système de tâches]].
+## Sources
 
-Le comptoir de Maintenance propose les [[FEAT-0008 - Finitions de balai]] à 8 et 18 E$. En partant de zéro, avec ce rythme de quota et sans autre dépense, la première finition est accessible au quatrième travail (9 E$) et la seconde au huitième (19 E$). Le temps réel entre les tâches reste à mesurer. Les achats sont facultatifs et le rééquipement est gratuit.
+| Source | Montant | Référence |
+| --- | --- | --- |
+| Tâche validée | 2 à 67 E$ de base selon `TaskCatalog` (2 à 8 E$ dans Facilities), multipliés par l’horaire du jour : ×0,85 (court), ×1,25 (long), ×1,5 (24 h) | [[Système de tâches]] |
+| Réunion du matin | +25 E$ pour chaque participant, à partir du jour 2 | [[FEAT-0013 - Journée de bureau et quotas]] |
+| Quota du jour atteint | 40 E$ à chaque contributeur du département | [[FEAT-0013 - Journée de bureau et quotas]] |
+| Missions | jusqu’à 3 × 3 E$ par jour et 9 E$ par semaine | [[FEAT-0009 - Registre des missions]] |
 
-Le [[FEAT-0009 - Registre des missions]] verse jusqu’à 3 E$ par jour et 9 E$ par semaine. Avec la mission de variété et deux travaux de débutant distincts, le solde atteint 7 E$ avant prime de succursale. Les exemples précédents donnent le rythme hors missions.
+`Tasks.complete` crédite le montant avec l’XP et les statistiques en une seule mutation du profil.
+
+## Dépenses
+
+Le comptoir de Maintenance propose les [[FEAT-0008 - Finitions de balai]] à 8 et 18 E$. En partant de zéro, sans autre dépense ni bonus, la première finition est accessible au quatrième travail de débutant à 2 E$ et la seconde au neuvième. Les achats sont facultatifs et le rééquipement est gratuit.
+
+## À mesurer
+
+Le temps réel entre les tâches, la part de la réunion et des quotas dans le revenu d’une journée, et l’effet des multiplicateurs d’horaire. L’ancienne prime de succursale (+1 E$ par travail) a été retirée avec le [[FEAT-0007 - Dossier de succursale]].

@@ -10,15 +10,15 @@ Source : `src/server/Features/FacilitiesIncidents.luau`. Système : [[Système d
 
 ## Portrait du fondateur (aléatoire)
 
-Toutes les 45 à 120 secondes, le portrait de Dr. Malvora (galerie de l'accueil) se met de travers de 7 à 18°. Maintenance, rang 3 : prompt E, interface de rotation, tolérance 1,5°. Le premier qui valide est récompensé et ferme l'interface des autres.
+Toutes les 40 à 100 secondes, le portrait de Dr. Malvora (galerie de l'accueil) se met de travers de 7 à 18°. Maintenance, rang 3 (Straighten a Crooked Frame) : la caméra fait face au vrai cadre et le joueur le redresse avec le niveau à bulle, tolérance 1,5°. Le premier qui valide est récompensé et ferme l'interface des autres.
 
 ## Panne de courant (aléatoire, rare) → chaîne
 
-Toutes les 5 à 10 minutes : l'étage s'éteint (lumières, néons, ambiance rouge) et l'horloge se dérègle. Technique, rang 5 : au tableau de disjoncteurs de Facilities, actionner les 4 leviers dans l'ordre indiqué par la lampe ambre ; une erreur relance une nouvelle séquence. Le dernier levier rétablit le courant. Le joueur qui le baisse déclenche la chaîne ; les autres contributeurs sont récompensés sans redéclencher.
+Toutes les 15 à 25 minutes (en attendant le système d'événements) : l'étage s'éteint (lumières, néons, ambiance rouge) et l'horloge se dérègle. Technique, rang 5 (Restore Power) : à l'armoire du réacteur, relier les fils de couleur à leurs bornes dans le panneau, puis actionner le levier. Le levier rétablit le courant. Le joueur qui l'actionne déclenche la chaîne ; les autres contributeurs sont récompensés sans redéclencher.
 
 Conséquences déclenchées :
-- **Remettre l'horloge à l'heure** (Maintenance, rang 3) : geste de rotation sur l'horloge du mur sud, tolérance 4°.
-- **Relancer la machine à espresso** (Maintenance, rang 3) : appui long de 2,5 s sur la machine de la salle de pause.
+- **Set the Wall Clocks** (Maintenance, rang 3) : sur la vraie horloge, attraper l'aiguille la plus proche et la régler sur l'heure du bureau, tolérance 4°.
+- **Reboot the Espresso Machine** (Maintenance, rang 3) : panneau du manomètre et de la vanne sur la machine de la salle de pause ; tenir la pression dans la zone cible.
 
 Une nouvelle panne n'arrive pas tant que la chaîne précédente n'est pas résolue.
 

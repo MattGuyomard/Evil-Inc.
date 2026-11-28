@@ -6,12 +6,12 @@ statut: "livree"
 
 # FEAT-0005 - Premières tâches Supplies
 
-Deux tâches ouvertes au rang 11. Elles apparaissent sous Supplies dans [[FEAT-0002 - Departments]] et s’instancient à partir du décor Studio.
+Deux tâches ouvertes au rang 11. Les huit autres tâches Supplies (rangs 12 à 20) sont décrites dans [[Système de tâches]]. Elles apparaissent sous Supplies dans [[FEAT-0002 - Departments]] et s’instancient à partir du décor Studio.
 
 | Tâche | Parcours | Gain | Réapparition après succès |
 | --- | --- | --- | --- |
-| Trier la capsule pneumatique | Mailroom, du tube aux casiers RH, Laboratoire ou Direction | 16 XP et 3 E$ | 48 à 82 s |
-| Recharger Evil Cola | Stockage vers le distributeur de la salle de pause | 20 XP et 4 E$ | 65 à 105 s |
+| Sort the Pneumatic Mail | Mailroom, du tube aux casiers RH, Laboratoire ou Direction | 16 XP et 3 E$ | 48 à 82 s |
+| Restock Evil Cola | Stockage vers le distributeur de la salle de pause | 20 XP et 4 E$ | 65 à 105 s |
 
 La capsule indique un service. Un mauvais casier laisse la tâche disponible et affiche un retour. La réussite anime la capsule jusqu’au casier sélectionné.
 

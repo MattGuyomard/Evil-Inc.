@@ -1,6 +1,6 @@
 --!strict
 -- Retour visuel provisoire de la Phase 1 (le kit UI de la Phase 2 le remplacera) :
--- * progression de carrière et accès au registre des missions ;
+-- * progression de carrière ;
 -- * notifications courtes envoyées par le serveur ;
 -- * fenêtre de promotion quand un nouveau département est débloqué.
 
@@ -11,7 +11,6 @@ local TweenService = game:GetService("TweenService")
 local Ranks = require(ReplicatedStorage.Shared.Ranks)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local CareerHud = require(script.Parent.Parent.UI.CareerHud)
-local MissionRegister = require(script.Parent.Parent.UI.MissionRegister)
 local WalletHud = require(script.Parent.Parent.UI.WalletHud)
 
 local player = Players.LocalPlayer
@@ -94,12 +93,15 @@ local function buildToasts(gui: ScreenGui, career: GuiObject)
 			end
 		end
 		if #toasts > 4 then
-			table.sort(toasts, function(a, b) return a.LayoutOrder < b.LayoutOrder end)
+			table.sort(toasts, function(a, b)
+				return a.LayoutOrder < b.LayoutOrder
+			end)
 			toasts[1]:Destroy()
 		end
 		task.delay(3.2, function()
 			if toast.Parent then
-				local fade = TweenService:Create(toast, TweenInfo.new(0.4), { TextTransparency = 1, BackgroundTransparency = 1 })
+				local fade =
+					TweenService:Create(toast, TweenInfo.new(0.4), { TextTransparency = 1, BackgroundTransparency = 1 })
 				fade:Play()
 				fade.Completed:Wait()
 				toast:Destroy()
@@ -174,7 +176,8 @@ local function buildPromotion(gui: ScreenGui)
 		end
 		band.BackgroundColor3 = department.color
 		join.Text = `Join {department.name}`
-		body.Text = `You can now become {department.name} ({department.subtitle}).\nYou can also change your assignment later in the Departments menu.`
+		body.Text =
+			`You can now become {department.name} ({department.subtitle}).\nYou can also change your assignment later in the Departments menu.`
 		overlay.Visible = true
 	end
 	join.Activated:Connect(function()
@@ -202,9 +205,8 @@ function Module.start()
 	gui.DisplayOrder = 8
 	gui.IgnoreGuiInset = false
 	gui.Parent = player:WaitForChild("PlayerGui")
-	local career, missions = CareerHud.mount(gui)
-	MissionRegister.mount(missions)
-	WalletHud.mount(gui, missions)
+	local career = CareerHud.mount(gui)
+	WalletHud.mount(gui)
 	buildToasts(gui, career)
 	buildPromotion(gui)
 end

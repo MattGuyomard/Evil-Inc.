@@ -26,9 +26,10 @@ CopperKit.Colors = table.freeze({
 })
 local C = CopperKit.Colors
 
--- Portefeuille en tactile : coin haut gauche, réduit (Missions se place dessous)
+-- Portefeuille en tactile : coin haut gauche, réduit. Le menu se place dessous.
 CopperKit.WalletSize = Vector2.new(300, 152)
 CopperKit.TouchWalletScale = 0.55
+CopperKit.TouchWalletOrigin = Vector2.new(12, 8)
 
 -- Disposition tactile (portefeuille en haut, bandeau compact en bas) : appareil
 -- tactile ET (entrée tactile active OU écran dont le petit côté < 1050 px).
@@ -64,7 +65,14 @@ function CopperKit.touchFactor(viewport: Vector2): number
 	return math.clamp(math.min(viewport.X, viewport.Y) / 400, 1, 1.8)
 end
 
-function CopperKit.plain(parent: Instance, name: string, position: Vector2, size: Vector2, color: Color3, z: number): Frame
+function CopperKit.plain(
+	parent: Instance,
+	name: string,
+	position: Vector2,
+	size: Vector2,
+	color: Color3,
+	z: number
+): Frame
 	local frame = Instance.new("Frame")
 	frame.Name = name
 	frame.BorderSizePixel = 0
@@ -80,8 +88,16 @@ local plain = CopperKit.plain
 -- Octogone (coins coupés à 45°) : deux rectangles en croix + un carré tourné
 -- par coin, dont l'arête extérieure forme exactement le chanfrein.
 -- `gradient` = { haut, bas } : dégradé vertical continu entre les morceaux.
-function CopperKit.octagon(parent: Instance, name: string, position: Vector2, size: Vector2, chamfer: number,
-	color: Color3, z: number, gradient: { Color3 }?): Frame
+function CopperKit.octagon(
+	parent: Instance,
+	name: string,
+	position: Vector2,
+	size: Vector2,
+	chamfer: number,
+	color: Color3,
+	z: number,
+	gradient: { Color3 }?
+): Frame
 	local holder = Instance.new("Frame")
 	holder.Name = name
 	holder.BackgroundTransparency = 1
@@ -94,8 +110,14 @@ function CopperKit.octagon(parent: Instance, name: string, position: Vector2, si
 		plain(holder, "V", Vector2.new(chamfer, 0), Vector2.new(size.X - 2 * chamfer, size.Y), color, z),
 	}
 	local side = chamfer * math.sqrt(2)
-	for _, corner in { Vector2.new(chamfer, chamfer), Vector2.new(size.X - chamfer, chamfer),
-		Vector2.new(chamfer, size.Y - chamfer), Vector2.new(size.X - chamfer, size.Y - chamfer) } do
+	for _, corner in
+		{
+			Vector2.new(chamfer, chamfer),
+			Vector2.new(size.X - chamfer, chamfer),
+			Vector2.new(chamfer, size.Y - chamfer),
+			Vector2.new(size.X - chamfer, size.Y - chamfer),
+		}
+	do
 		local square = plain(holder, "Corner", corner, Vector2.new(side, side), color, z)
 		square.AnchorPoint = Vector2.new(0.5, 0.5)
 		square.Rotation = 45
@@ -121,7 +143,15 @@ function CopperKit.octagon(parent: Instance, name: string, position: Vector2, si
 end
 local octagon = CopperKit.octagon
 
-function CopperKit.round(parent: Instance, name: string, position: Vector2, size: Vector2, color: Color3, radius: number, z: number): Frame
+function CopperKit.round(
+	parent: Instance,
+	name: string,
+	position: Vector2,
+	size: Vector2,
+	color: Color3,
+	radius: number,
+	z: number
+): Frame
 	local frame = plain(parent, name, position, size, color, z)
 	local corner = Instance.new("UICorner")
 	corner.CornerRadius = UDim.new(0, radius)
@@ -148,8 +178,17 @@ function CopperKit.gradient(frame: GuiObject, top: Color3, bottom: Color3)
 	g.Parent = frame
 end
 
-function CopperKit.label(parent: Instance, text: string, size: number, position: Vector2, width: number, height: number,
-	font: Font, z: number, alignment: Enum.TextXAlignment?): TextLabel
+function CopperKit.label(
+	parent: Instance,
+	text: string,
+	size: number,
+	position: Vector2,
+	width: number,
+	height: number,
+	font: Font,
+	z: number,
+	alignment: Enum.TextXAlignment?
+): TextLabel
 	local t = Instance.new("TextLabel")
 	t.BackgroundTransparency = 1
 	t.Text = text
@@ -181,8 +220,15 @@ function CopperKit.board(root: Instance, size: Vector2, chamfer: number)
 end
 
 -- Case cerclée de cuivre (bord clair en haut, sombre en bas) ; renvoie l'intérieur.
-function CopperKit.cell(parent: Instance, name: string, position: Vector2, size: Vector2, fill: Color3, radius: number,
-	rim: { Color3 }?): Frame
+function CopperKit.cell(
+	parent: Instance,
+	name: string,
+	position: Vector2,
+	size: Vector2,
+	fill: Color3,
+	radius: number,
+	rim: { Color3 }?
+): Frame
 	local outer = round(parent, name, position, size, C.white, radius, 3)
 	local colors = rim or { C.copperLight, C.copperDark }
 	local g = Instance.new("UIGradient")
@@ -205,8 +251,14 @@ function CopperKit.stripes(parent: Instance, position: Vector2, height: number, 
 	holder.ZIndex = z
 	holder.Parent = parent
 	for i = 0, 2 do
-		local bar = plain(holder, "Stripe", Vector2.new(22 + i * 11, height / 2), Vector2.new(6, height * 1.8),
-			Color3.fromRGB(120, 170, 140), z)
+		local bar = plain(
+			holder,
+			"Stripe",
+			Vector2.new(22 + i * 11, height / 2),
+			Vector2.new(6, height * 1.8),
+			Color3.fromRGB(120, 170, 140),
+			z
+		)
 		bar.AnchorPoint = Vector2.new(0.5, 0.5)
 		bar.Rotation = 30
 		bar.BackgroundTransparency = 0.6

@@ -50,8 +50,13 @@ function Module.start()
 	for _, zone in office:GetChildren() do
 		if zone:IsA("Folder") then
 			local floor = zone:FindFirstChildWhichIsA("BasePart")
-			if floor and floor.Anchored and floor.CanCollide and floor.Size.X > 2 * FLOOR_MARGIN
-				and floor.Size.Z > 2 * FLOOR_MARGIN then
+			if
+				floor
+				and floor.Anchored
+				and floor.CanCollide
+				and floor.Size.X > 2 * FLOOR_MARGIN
+				and floor.Size.Z > 2 * FLOOR_MARGIN
+			then
 				table.insert(floors, floor)
 			end
 		end
@@ -161,7 +166,9 @@ function Module.start()
 		end
 		paint()
 		local connection = player:GetAttributeChangedSignal(Finishes.equippedAttribute):Connect(paint)
-		broom.Destroying:Once(function() connection:Disconnect() end)
+		broom.Destroying:Once(function()
+			connection:Disconnect()
+		end)
 		granted[player] = broom
 		return broom
 	end
@@ -183,8 +190,14 @@ function Module.start()
 		local character = player.Character
 		local rootPart = character and character:FindFirstChild("HumanoidRootPart")
 		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-		if not character or not rootPart or not rootPart:IsA("BasePart") or not humanoid or humanoid.Health <= 0
-			or (rootPart.Position - target).Magnitude > INTERACTION_RANGE + 0.5 then
+		if
+			not character
+			or not rootPart
+			or not rootPart:IsA("BasePart")
+			or not humanoid
+			or humanoid.Health <= 0
+			or (rootPart.Position - target).Magnitude > INTERACTION_RANGE + 0.5
+		then
 			return false
 		end
 		local params = RaycastParams.new()
@@ -213,15 +226,25 @@ function Module.start()
 		local broom = issueBroom(player)
 		broom.Parent = backpack
 		local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
-		if humanoid then humanoid:EquipTool(broom) end
+		if humanoid then
+			humanoid:EquipTool(broom)
+		end
 		local target = pendingStain[player]
 		pendingStain[player] = nil
 		if target and target.Parent then
 			Notify.send(player, "info", "Broom in hand! Head back to the stain.")
 			local isResidue = target.Parent ~= nil and target.Parent:GetAttribute("Residue") == true
-			Guide.show(player, target, if isResidue then "Suspicious residue" else "Coffee stain",
-				{taskId = if isResidue then RESIDUE_TASK else FLOOR_TASK,
-					step = if isResidue then "Go back to the green residue and scrub it" else "Go back to the coffee stain and scrub it"})
+			Guide.show(
+				player,
+				target,
+				if isResidue then "Suspicious residue" else "Coffee stain",
+				{
+					taskId = if isResidue then RESIDUE_TASK else FLOOR_TASK,
+					step = if isResidue
+						then "Go back to the green residue and scrub it"
+						else "Go back to the coffee stain and scrub it",
+				}
+			)
 		else
 			Guide.clear(player, pickupPart)
 		end
@@ -254,16 +277,24 @@ function Module.start()
 			end
 			local marginX = floor.Size.X / 2 - FLOOR_MARGIN
 			local marginZ = floor.Size.Z / 2 - FLOOR_MARGIN
-			local point = floor.CFrame:PointToWorldSpace(Vector3.new(
-				random:NextNumber(-marginX, marginX),
-				floor.Size.Y / 2,
-				random:NextNumber(-marginZ, marginZ)
-			))
+			local point = floor.CFrame:PointToWorldSpace(
+				Vector3.new(
+					random:NextNumber(-marginX, marginX),
+					floor.Size.Y / 2,
+					random:NextNumber(-marginZ, marginZ)
+				)
+			)
 			local hit = workspace:Raycast(point + Vector3.new(0, 5, 0), Vector3.new(0, -6, 0), floorRay)
 			if not hit or hit.Instance ~= floor then
 				continue
 			end
-			if #workspace:GetPartBoundsInBox(CFrame.new(point + Vector3.new(0, 2.55, 0)), Vector3.new(5, 4.8, 5), clearance) > 0 then
+			if
+				#workspace:GetPartBoundsInBox(
+					CFrame.new(point + Vector3.new(0, 2.55, 0)),
+					Vector3.new(5, 4.8, 5),
+					clearance
+				) > 0
+			then
 				continue
 			end
 			local separated = true
@@ -283,29 +314,42 @@ function Module.start()
 	local function residueCount(): number
 		local count = 0
 		for _, child in stains:GetChildren() do
-			if child:GetAttribute("Residue") then count += 1 end
+			if child:GetAttribute("Residue") then
+				count += 1
+			end
 		end
 		return count
 	end
 
 	local function spawnStain(residue: boolean?): Model?
-		if #stains:GetChildren() >= MAX_STAINS then return nil end
+		if #stains:GetChildren() >= MAX_STAINS then
+			return nil
+		end
 		residue = residue == true
-		if residue and residueCount() >= MAX_RESIDUES then return nil end
+		if residue and residueCount() >= MAX_RESIDUES then
+			return nil
+		end
 		local taskId = if residue then RESIDUE_TASK else FLOOR_TASK
 		local point = choosePosition(residue :: boolean)
-		if not point then return nil end
+		if not point then
+			return nil
+		end
 		local bucketPoint: Vector2? = nil
-		for _, offset in {Vector2.new(2.9, 0), Vector2.new(-2.9, 0), Vector2.new(0, 2.9), Vector2.new(0, -2.9)} do
+		for _, offset in { Vector2.new(2.9, 0), Vector2.new(-2.9, 0), Vector2.new(0, 2.9), Vector2.new(0, -2.9) } do
 			local world = point + Vector3.new(offset.X, 0.65, offset.Y)
 			local floor = workspace:Raycast(world, -Vector3.yAxis * 1.05, floorRay)
-			if floor and math.abs(floor.Position.Y - point.Y) < 0.1
-				and #workspace:GetPartBoundsInBox(CFrame.new(world), Vector3.new(1.25, 1.1, 1.25), clearance) == 0 then
+			if
+				floor
+				and math.abs(floor.Position.Y - point.Y) < 0.1
+				and #workspace:GetPartBoundsInBox(CFrame.new(world), Vector3.new(1.25, 1.1, 1.25), clearance) == 0
+			then
 				bucketPoint = offset
 				break
 			end
 		end
-		if not bucketPoint then return nil end
+		if not bucketPoint then
+			return nil
+		end
 		local rinseAt = bucketPoint
 		local stain = Instance.new("Model")
 		stain.Name = if residue then "SuspiciousResidue" else "CoffeeStain"
@@ -319,28 +363,43 @@ function Module.start()
 		local angle = random:NextNumber(0, math.pi * 2)
 		for i = 1, random:NextInteger(2, 5) do
 			local radius = if i == 1 then 0 else random:NextNumber(0.45, 1.42)
-			table.insert(patches, {center = Vector2.new(math.cos(angle + i) * radius, math.sin(angle + i) * radius),
-				width = if i == 1 then random:NextNumber(0.9, 1.55) else random:NextNumber(0.26, 0.8),
-				depth = if i == 1 then random:NextNumber(0.7, 1.35) else random:NextNumber(0.24, 0.67)})
+			table.insert(
+				patches,
+				{
+					center = Vector2.new(math.cos(angle + i) * radius, math.sin(angle + i) * radius),
+					width = if i == 1 then random:NextNumber(0.9, 1.55) else random:NextNumber(0.26, 0.8),
+					depth = if i == 1 then random:NextNumber(0.7, 1.35) else random:NextNumber(0.24, 0.67),
+				}
+			)
 		end
 		-- le résidu est toujours tenace (comme le café séché)
 		local dried = residue or random:NextNumber() < 0.4
-		local cells: {Rules.Dirt} = {}
-		local blots: {Part} = {}
+		local cells: { Rules.Dirt } = {}
+		local blots: { Part } = {}
 		for x = -6, 6 do
 			for z = -6, 6 do
 				local offset = Vector2.new(x, z) * 0.34
 				for _, patch in patches do
 					local delta = offset - patch.center
-					if (delta.X / patch.width)^2 + (delta.Y / patch.depth)^2 > 1 then continue end
+					if (delta.X / patch.width) ^ 2 + (delta.Y / patch.depth) ^ 2 > 1 then
+						continue
+					end
 					local strength = if dried then random:NextInteger(2, 3) else 1
-					table.insert(cells, {point = offset, strength = strength})
-					local dot = visualPart("Blot", Vector3.new(0.018, 0.43, 0.43),
-						if residue then Color3.fromRGB(110, 230, 70)
-						elseif dried then Color3.fromRGB(91, 60, 43) else Color3.fromRGB(69, 36, 23))
-					if residue then dot.Material = Enum.Material.Neon end
+					table.insert(cells, { point = offset, strength = strength })
+					local dot = visualPart(
+						"Blot",
+						Vector3.new(0.018, 0.43, 0.43),
+						if residue
+							then Color3.fromRGB(110, 230, 70)
+							elseif dried then Color3.fromRGB(91, 60, 43)
+							else Color3.fromRGB(69, 36, 23)
+					)
+					if residue then
+						dot.Material = Enum.Material.Neon
+					end
 					dot.Shape = Enum.PartType.Cylinder
-					dot.CFrame = CFrame.new(point + Vector3.new(offset.X, 0.026, offset.Y)) * CFrame.Angles(0, 0, math.pi / 2)
+					dot.CFrame = CFrame.new(point + Vector3.new(offset.X, 0.026, offset.Y))
+						* CFrame.Angles(0, 0, math.pi / 2)
 					dot.Anchored = true
 					dot.Parent = stain
 					table.insert(blots, dot)
@@ -355,7 +414,11 @@ function Module.start()
 			bubbles.Name = "Bubbles"
 			bubbles.Color = ColorSequence.new(Color3.fromRGB(150, 255, 110))
 			bubbles.LightEmission = 0.6
-			bubbles.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.12), NumberSequenceKeypoint.new(0.8, 0.3), NumberSequenceKeypoint.new(1, 0) })
+			bubbles.Size = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 0.12),
+				NumberSequenceKeypoint.new(0.8, 0.3),
+				NumberSequenceKeypoint.new(1, 0),
+			})
 			bubbles.Transparency = NumberSequence.new(0.25)
 			bubbles.Lifetime = NumberRange.new(0.6, 1.1)
 			bubbles.Rate = 9
@@ -371,52 +434,95 @@ function Module.start()
 			glow.Brightness = 1.4
 			glow.Parent = root
 		end
-		local prompt = makePrompt(root, "StartScrubbing", if residue then "Clean the residue" else "Clean the stain",
-			if residue then "Suspicious residue" elseif dried then "Dried coffee" else "Fresh coffee")
-		prompt:SetAttribute("TaskId", taskId)
+		local prompt = makePrompt(
+			root,
+			"StartScrubbing",
+			if residue then "Clean the residue" else "Clean the stain",
+			if residue then "Suspicious residue" elseif dried then "Dried coffee" else "Fresh coffee"
+		)
+		Tasks.markPrompt(prompt, taskId)
 		-- le repère est au ras du sol : la ligne de vue du prompt échouait souvent
 		-- (le serveur revérifie la visibilité dans canInteract)
 		prompt.RequiresLineOfSight = false
 		local key = game:GetService("HttpService"):GenerateGUID(false)
 		local function open(player: Player)
 			local broom = granted[player]
-			if not prompt.Enabled or stain.Parent ~= stains or Tasks.busy(key) or not canInteract(player, point + Vector3.yAxis * 0.35) then return end
+			if
+				not prompt.Enabled
+				or stain.Parent ~= stains
+				or Tasks.busy(key)
+				or not canInteract(player, point + Vector3.yAxis * 0.35)
+			then
+				return
+			end
 			if not broom or broom.Parent ~= player.Character then
 				if broom and broom.Parent == player:FindFirstChildOfClass("Backpack") then
 					Notify.send(player, "denied", "Take your broom out of your inventory to scrub.")
 				else
 					Notify.send(player, "denied", "You need a broom! Follow the path to Maintenance.")
 					pendingStain[player] = root
-					Guide.show(player, pickupPart, "Broom", {taskId = taskId, step = "Grab a broom from the Maintenance rack",
-						onCancel = function() if pendingStain[player] == root then pendingStain[player] = nil end end})
+					Guide.show(player, pickupPart, "Broom", {
+						taskId = taskId,
+						step = "Grab a broom from the Maintenance rack",
+						onCancel = function()
+							if pendingStain[player] == root then
+								pendingStain[player] = nil
+							end
+						end,
+					})
 				end
 				return
 			end
 			Guide.clear(player, root)
-			if not Tasks.canDo(player, taskId) then Tasks.deny(player, taskId) return end
+			if not Tasks.canDo(player, taskId) then
+				Tasks.deny(player, taskId)
+				return
+			end
 			local function wear(): number
 				local value = broom:GetAttribute("Dirt")
 				return if typeof(value) == "number" then value else 0
 			end
-			local step = Rules.floor(cells, rinseAt, wear, function(value) broom:SetAttribute("Dirt", value) end)
+			local step = Rules.floor(cells, rinseAt, wear, function(value)
+				broom:SetAttribute("Dirt", value)
+			end)
 			local center = point + Vector3.new(rinseAt.X, 0, rinseAt.Y) * 0.28
 			Tasks.openGesture(player, {
-				taskId = taskId, key = key, origin = point, maxDistance = 10,
-				payload = {model = stain, bucket = rinseAt, dried = dried, residue = residue, wear = wear(), compact = true, cells = cells,
+				taskId = taskId,
+				key = key,
+				origin = point,
+				maxDistance = 10,
+				payload = {
+					model = stain,
+					bucket = rinseAt,
+					dried = dried,
+					residue = residue,
+					wear = wear(),
+					compact = true,
+					cells = cells,
 					finishId = broom:GetAttribute("FinishId"),
-					camera = CFrame.lookAt(center + Vector3.yAxis * 11.5, center, -Vector3.zAxis)},
-				isCurrent = function() return stain.Parent == stains end,
-				canContinue = function(owner) return broom.Parent == owner.Character end,
+					camera = CFrame.lookAt(center + Vector3.yAxis * 11.5, center, -Vector3.zAxis),
+				},
+				isCurrent = function()
+					return stain.Parent == stains
+				end,
+				canContinue = function(owner)
+					return broom.Parent == owner.Character
+				end,
 				step = function(input, dt)
 					local done, snapshot = step(input, dt)
 					if snapshot then
 						for i, strength in snapshot.strength do
-							blots[i].Transparency = if strength == 0 then 1 elseif strength == 1 and dried then 0.5 else 0.08
+							blots[i].Transparency = if strength == 0
+								then 1
+								elseif strength == 1 and dried then 0.5
+								else 0.08
 						end
 					end
 					return done, snapshot
 				end,
-				onSuccess = function() stain:Destroy() end,
+				onSuccess = function()
+					stain:Destroy()
+				end,
 			})
 		end
 		prompt.Triggered:Connect(open)
@@ -438,7 +544,9 @@ function Module.start()
 	Module.devStart = function(player: Player, taskId: string): boolean
 		local character = player.Character
 		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-		if not character or not humanoid then return false end
+		if not character or not humanoid then
+			return false
+		end
 		local wantResidue = taskId == RESIDUE_TASK
 		local stain: Model? = nil
 		for _, child in stains:GetChildren() do
@@ -448,7 +556,9 @@ function Module.start()
 			end
 		end
 		stain = stain or spawnStain(wantResidue)
-		if not stain then return false end
+		if not stain then
+			return false
+		end
 		local broom = granted[player]
 		if not broom or not broom.Parent then
 			broom = issueBroom(player)

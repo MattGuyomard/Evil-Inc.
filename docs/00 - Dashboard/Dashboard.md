@@ -4,7 +4,7 @@ type: dashboard
 
 # Dashboard
 
-[[Contexte du projet]] · [[Roadmap]] · [[Backlog]] · [[Kanban]] · [[Bugs]] · [[Systèmes Roblox]] · [[Convention du Vault]]
+[[Contexte du projet]] · [[Roadmap]] · [[Backlog]] · [[Kanban]] · [[Bugs]] · [[Systèmes Roblox]] · [[Devlog]] · [[Changelog]] · [[Convention du Vault]]
 
 Installer Dataview et activer ses requêtes JavaScript pour afficher les indicateurs.
 

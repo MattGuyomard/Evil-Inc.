@@ -20,4 +20,4 @@ Courbe de progression documentée et testée sur une session type.
 
 ## Preuves et tests
 
-Premier point de comparaison dans [[Économie]]. Avec trois types de travaux accessibles au rang 1 et une prime de succursale, une séquence de quatre travaux à 2 E$ a produit 9 E$, de quoi acheter Archive Green et conserver 1 E$. La durée d’acquisition en jeu libre reste à relever.
+Premier point de comparaison dans [[Économie]] : quatre travaux de débutant à 2 E$ paient Archive Green (8 E$). Le premier essai, avec la prime de succursale retirée depuis ([[FEAT-0007 - Dossier de succursale]]), avait produit 9 E$. Les sources ajoutées depuis (réunion du matin, quotas du jour, multiplicateurs d’horaire) restent à intégrer à la courbe. La durée d’acquisition en jeu libre reste à relever.

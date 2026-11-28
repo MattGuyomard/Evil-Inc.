@@ -7,7 +7,7 @@ version: null
 
 Evil-Inc est un projet Roblox. Le place Studio « Evil Inc. » porte l’identifiant `128026798869651`.
 
-Le dépôt contient un mapping Rojo racine et trois scripts de démarrage. Studio expose un bureau dans `Workspace.Office`. Aucun tag Git de version n’a été trouvé le 25 novembre 2026. Renseigner la propriété `version` lorsqu’une version de jeu fait référence.
+Le dépôt contient un mapping Rojo racine et deux scripts de démarrage (`Server` et `Client`), qui lancent les modules. Outillage dans [[Outillage Luau]]. Studio expose un bureau dans `Workspace.Office`. Aucun tag Git de version n’a été trouvé le 25 novembre 2026. Renseigner la propriété `version` lorsqu’une version de jeu fait référence.
 
 Reprendre une session depuis le [[Dashboard]], le [[Devlog]] et la [[Roadmap]]. Sources techniques et périmètre dans [[Architecture technique]] et [[Systèmes Roblox]].
 

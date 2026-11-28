@@ -19,3 +19,5 @@ Game passes et produits, analytics, tests mobile et multijoueur, optimisation.
 Reçus d'achat idempotents, budget de performance tenu, checklist de lancement.
 
 ## Preuves et tests
+
+Aucune pour l’instant.
