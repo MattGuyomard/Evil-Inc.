@@ -25,3 +25,6 @@ Thumbs.db
 /docs/.obsidian/cache/
 /docs/.trash/
 /docs/Notes personnelles/
+
+# Cache local des définitions Luau LSP (scripts .lune)
+.luau-lsp/

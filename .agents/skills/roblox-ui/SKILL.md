@@ -15,6 +15,7 @@ Build Roblox interfaces that respect the experience's existing UI hierarchy and 
 - Prévoir les états de chargement, d’action indisponible, d’erreur et de succès selon l’état réel. Les confirmations métier reflètent l’état serveur.
 - Vérifier les textes longs, le focus visible, la fermeture des modales et la restauration du focus. Garder la navigation utilisable pendant les transitions.
 - Pour une interface existante, conserver sa source canonique et étendre ses conventions.
+- Fusion 0.3.0 (MIT) est disponible via Wally dans `ReplicatedStorage.Packages.Fusion` pour les nouvelles interfaces client. Les HUD existants (`CopperKit`, contrôleurs) restent en Instances impératives : aucune migration sans demande. Avec Fusion, crée un scope par écran (`Fusion.scoped(Fusion)`) et appelle `doCleanup` à sa fermeture ; vérifie l’API sur la [documentation 0.3](https://elttob.uk/Fusion/0.3/).
 
 ## Workflow
 

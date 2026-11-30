@@ -1,0 +1,17 @@
+-- Contrat réseau Blink d'Evil Inc. (préparation, voir docs ADR-0010).
+-- Aucun système n'est migré : les remotes existants restent dans src/shared/Remotes.luau.
+-- Les sorties ne sont pas générées dans src/ tant qu'une migration n'est pas décidée.
+-- Générer dans un dossier temporaire : lune run blink -- <dossier>
+
+option ClientOutput = "../src/shared/Net/Generated/Client.luau"
+option ServerOutput = "../src/shared/Net/Generated/Server.luau"
+option Typescript = false
+option ManualReplication = false
+
+-- Exemple de forme, à décommenter lors d'une future migration :
+-- event ExampleIntent {
+--     From: Client,
+--     Type: Reliable,
+--     Call: SingleSync,
+--     Data: struct { TaskId: string(1..64) },
+-- }

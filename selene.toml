@@ -1,0 +1,10 @@
+# Selene : lint des sources Evil Inc (src/). Version épinglée dans rokit.toml.
+# evil_inc.yml étend la bibliothèque standard roblox.
+std = "evil_inc"
+
+# Les paquets Wally et le code généré par Blink ne sont pas lintés.
+exclude = ["Packages/**", "ServerPackages/**", "src/shared/Net/Generated/**"]
+
+[lints]
+# Style établi du projet : instructions courtes sur une ligne (if x then return end).
+multiple_statements = "allow"

@@ -1,0 +1,21 @@
+# Bibliothèque standard Selene d'Evil Inc : roblox + assert dont le message est optionnel (Luau).
+base: roblox
+name: evil_inc
+globals:
+  assert:
+    args:
+      - type: any
+      - type: string
+        required: false
+  # Constantes Vector3 déclarées comme simples propriétés dans la std roblox de Selene :
+  # on autorise leurs méthodes (Cross, Dot...).
+  Vector3.xAxis:
+    any: true
+  Vector3.yAxis:
+    any: true
+  Vector3.zAxis:
+    any: true
+  Vector3.zero:
+    any: true
+  Vector3.one:
+    any: true
