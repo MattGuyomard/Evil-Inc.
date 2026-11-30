@@ -24,13 +24,15 @@ export type TaskDef = {
 	deskApp: string?,
 	-- Tâches déclenchées quand celle-ci est terminée (chaînes).
 	triggers: { string }?,
+	-- Temps de référence en secondes (sinon celui du geste, Shared.TaskPerformance).
+	par: number?,
 }
 
 local definitions: { TaskDef } = {
 	{
 		id = "facilities.clean_floor",
 		name = "Clean the Floor",
-		description = "Scrub the stain with the broom and rinse it in the bucket.",
+		description = "Sweep the stain away with the broom until the floor shines.",
 		department = "Facilities",
 		trade = "Custodial",
 		minRank = 1,

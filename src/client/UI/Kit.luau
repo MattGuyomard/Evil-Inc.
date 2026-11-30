@@ -166,6 +166,13 @@ local function pressFeedback(button: GuiButton, scaleTarget: GuiObject, sound: (
 	button.MouseButton1Up:Connect(function()
 		TweenService:Create(scale, tween, { Scale = 1.03 }):Play()
 	end)
+	-- manette : le bouton sélectionné grossit comme au survol
+	button.SelectionGained:Connect(function()
+		TweenService:Create(scale, tween, { Scale = 1.05 }):Play()
+	end)
+	button.SelectionLost:Connect(function()
+		TweenService:Create(scale, tween, { Scale = 1 }):Play()
+	end)
 	button.Activated:Connect(function()
 		if sound == "gameplay" then
 			Assets.play("click", nil, 0.35)

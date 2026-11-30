@@ -11,6 +11,7 @@ local RunService = game:GetService("RunService")
 local Finishes = require(game:GetService("ReplicatedStorage").Shared.BroomFinishes)
 
 local Pointer = require(script.Parent.Pointer)
+local Util = require(script.Parent.Util)
 
 local Module = {}
 
@@ -52,6 +53,10 @@ function Module.start(ctx: any)
 	local position = Vector2.new(0, 1.5) -- repère de la tache
 	local last = position
 	local lastSound = 0
+	local lastFoam = 0
+	-- mousse (café) ou bave verte (résidu) qui gicle sous les poils
+	local foamColor = if residue then Color3.fromRGB(150, 240, 90) elseif dried then Color3.fromRGB(200, 170, 140)
+		else Color3.fromRGB(240, 236, 226)
 
 	local function place()
 		local world = center + Vector3.new(position.X, 0, position.Y)
@@ -90,6 +95,10 @@ function Module.start(ctx: any)
 				lastSound = os.clock()
 				ctx.sound("wipe", 0.3, 0.9 + math.random() * 0.3, 0.45)
 			end
+			if pressed and (p - last).Magnitude > 0.03 and os.clock() - lastFoam > 0.12 then
+				lastFoam = os.clock()
+				Util.burst(center + Vector3.new(position.X, 0.15, position.Y), foamColor, 3, 1.6, 0.22)
+			end
 		end,
 		up = function()
 			pressed = false
@@ -106,17 +115,40 @@ function Module.start(ctx: any)
 		end
 	end)
 
-	local total = #(ctx.payload.cells or {})
+	local cells = ctx.payload.cells or {}
+	local total = #cells
+	local cleaned: { [number]: boolean } = {}
+	local lastShine = 0
 	return {
 		finishDelay = 0.9,
 		sync = function(state: any)
 			if typeof(state) ~= "table" then return end
 			if typeof(state.strength) == "table" and total > 0 then
 				local clean = 0
-				for _, value in state.strength do
-					if value <= 0 then clean += 1 end
+				local fresh: { Vector3 } = {}
+				for i, value in state.strength do
+					if value <= 0 then
+						clean += 1
+						if not cleaned[i] then
+							cleaned[i] = true
+							local cell = cells[i]
+							if typeof(cell) == "table" and typeof(cell.point) == "Vector2" then
+								table.insert(fresh, center + Vector3.new(cell.point.X, 0.1, cell.point.Y))
+							end
+						end
+					end
 				end
 				ctx.progress(clean / total)
+				-- des cellules viennent de briller : étincelles et note qui monte avec la propreté
+				if #fresh > 0 and os.clock() - lastShine > 0.12 then
+					lastShine = os.clock()
+					local sum = Vector3.zero
+					for _, at in fresh do
+						sum += at
+					end
+					Util.sparkle(sum / #fresh, Color3.fromRGB(255, 250, 220), math.min(4 + #fresh * 2, 18), 0.35)
+					ctx.sound("snap", 0.18, 1.1 + (clean / total) * 0.7)
+				end
 			end
 		end,
 		confirm = function()

@@ -1,5 +1,6 @@
 --!strict
 -- Les commandes Roblox sont conservées dans CoreGui. Nos boutons utilisent l'espace libre de la barre.
+local Layers = require(script.Parent.Parent.UI.Theme).Layers
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local SocialService = game:GetService("SocialService")
@@ -82,21 +83,21 @@ function Module.start()
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "TopBar"
 	gui.ResetOnSpawn = false
-	gui.DisplayOrder = 15
+	gui.DisplayOrder = Layers.topBar
 	gui.ScreenInsets = Enum.ScreenInsets.TopbarSafeInsets
 	gui.Parent = playerGui
 
 	local quickGui = Instance.new("ScreenGui")
 	quickGui.Name = "TopBarQuickMenu"
 	quickGui.ResetOnSpawn = false
-	quickGui.DisplayOrder = 21
+	quickGui.DisplayOrder = Layers.quickMenu
 	quickGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	quickGui.Parent = playerGui
 
 	local menusGui = Instance.new("ScreenGui")
 	menusGui.Name = "TopBarMenus"
 	menusGui.ResetOnSpawn = false
-	menusGui.DisplayOrder = 22
+	menusGui.DisplayOrder = Layers.topBarMenus
 	menusGui.IgnoreGuiInset = true
 	menusGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	menusGui.Parent = playerGui

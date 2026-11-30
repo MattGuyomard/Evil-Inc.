@@ -7,6 +7,7 @@
 -- Pendant le guidage, l'attribut local « Guiding » masque les autres repères
 -- de tâche (Controllers/Markers).
 
+local Layers = require(script.Parent.Parent.UI.Theme).Layers
 local PathfindingService = game:GetService("PathfindingService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -45,7 +46,7 @@ local function buildCard(onClose: () -> ()): Card
 	gui.Name = "GuideCard"
 	gui.ResetOnSpawn = false
 	gui.IgnoreGuiInset = false
-	gui.DisplayOrder = 6
+	gui.DisplayOrder = Layers.guide
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.Enabled = false
 	gui.Parent = player:WaitForChild("PlayerGui")

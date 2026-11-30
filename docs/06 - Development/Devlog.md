@@ -4,22 +4,74 @@ type: journal
 
 # Devlog
 
-## 2026-11-28 — Menu latéral et Daily Rewards
+## 2026-11-30 — Interface commune, promotion et accueil (brouillon hors Studio)
 
-- Volet PC et grille tactile refaits au style Evil Inc. La poignée de la maquette passe de droite à gauche à l’ouverture. Skills reste désactivé. Lors d’une relance, les deux accès avaient disparu après le formatage du module des pictogrammes, restauré et revérifié en Play. Voir [[BUG-0002 - Menu latéral absent]].
-- Ouverture et fermeture du volet testées sur PC. Sur iPhone 17 Pro simulé en paysage, la grille s’ouvre à côté du bouton Menu, qui garde sa position. Daily Rewards affiche les sept cartes, le compteur et Claim ensemble. Aucune publication.
+- **Contexte.** Même session hors Studio que la note précédente, sur l'export ZIP. Aucun outil Luau n'était disponible.
+- **Résultat.** Système d'interface commun ([[ADR-0012 - Système d'interface commun]]) :
+  - modules `UI/Theme`, `UI/Motion`, `UI/Confetti` et `UI/Feed` ;
+  - couches d'affichage uniques sur les 15 `ScreenGui` ;
+  - Feedback réécrit (toasts dans le fil, écran de promotion) ;
+  - carte de récompense ancrée sous le bandeau de carrière ;
+  - TaskBar et TaskPanel migrés sur le thème et le mouvement réduit ;
+  - symboles d'état en plus des couleurs ;
+  - option « Reduce motion » ;
+  - [[FEAT-0016 - Accueil des nouveaux employés]].
+- **Fichiers.**
+  - Nouveaux : `UI/Theme.luau`, `UI/Motion.luau`, `UI/Confetti.luau`, `UI/Feed.luau`, `Controllers/Onboarding.luau`.
+  - Réécrits : `Controllers/Feedback.luau`, `Controllers/TaskCelebration.luau`.
+  - Modifiés, interface : `UI/TaskBar.luau`, `UI/TaskPanel.luau`, `UI/WalletHud.luau`, `UI/ClientSettings.luau`, `UI/Kit.luau`.
+  - Modifiés, contrôleurs : `Controllers/Focus.luau`, `Controllers/OfficeHub.luau`, `Controllers/Departments.luau`, `Controllers/SettingsMenu.luau`.
+  - Modifiés, mini-jeux : `sales_case`, `inbox`, `catalog`.
+  - Partagé : `Shared/Settings.luau`.
+  - Ordre d'affichage seulement : Guide, OfficeDayHud, Sprint, TopBar, Workstation, DevPanel, MobileLauncher.
+- **Choix à confirmer.**
+  - La grille Menu tactile passe sous le volet latéral (18 contre 19), alors qu'ils étaient à égalité.
+  - Les menus du haut passent au-dessus du terminal (23 contre 22).
+  - La réunion passe au-dessus de la barre du haut (16 contre 15).
+- **Vérifications faites.**
+  - Relecture des fichiers modifiés.
+  - Équilibre des blocs, parenthèses et accolades sur les fichiers nouveaux ou réécrits : sans écart.
+  - Recherche des identifiants utilisés sans `require`.
+  - Remplacement de ✓ et ✕ par des emoji dans les mini-jeux. Les polices du kit ne les affichent pas d'après [[Interface et paramètres]].
+- **Non testé** (pas de Studio ni d'outils) :
+  - `lune run check` et build Rojo ;
+  - rendu des emoji dans Oswald, Roboto Condensed et Fredoka One ;
+  - position du fil sous le bandeau surélevé sur ordinateur ;
+  - écran de promotion et proposition de département ;
+  - accueil avec un profil vierge ;
+  - sauvegarde de `TutorialDone` ;
+  - mouvement réduit ;
+  - superpositions après le changement des couches ;
+  - mobile et manette.
 
-## 2026-11-28 — Refonte du profil employé
+## 2026-11-30 — Tâches notées, série de travail et carte de récompense (brouillon hors Studio)
 
-- Ajout du tableau de bord Overview et harmonisation des six rubriques. Statistics conserve All time et This branch. Career présente les règles de retraite et son bouton indisponible. Voir [[FEAT-0014 - Profil employé]].
-- Play solo sur PC avec profil temporaire. Les six rubriques s’ouvrent. Le rang 20, 154 XP, 192 tâches et 3 succès sur 3 ont été reproduits avec des attributs d’essai. Sur iPhone 17 Pro simulé en paysage, défilement vérifié jusqu’à Player Info, sélection de This branch, accès à Career et fermeture via Back. Appareil physique et manette non essayés. Retour dans Studio en édition, sans publication.
-- Build Rojo et formatage StyLua réussis. Selene ne charge pas le standard Roblox. Luau LSP remonte des erreurs dans les dépendances partagées `OfficeDay`, `WorkJournal` et `TaskCatalog`.
-
-## 2026-11-28 — Refonte du tableau de bord Branch
-
-- Le tableau de bord et les sous-menus reprennent le cadre bois et cuivre, l’en-tête CRT et les cartes vert sombre. Les données d’effectif, d’horaires et de quota sont répliquées. Les statistiques de la maquette encore indisponibles restent en attente. Voir [[FEAT-0015 - Menu Branch]] et [[Interface et paramètres]].
-- Play solo sur PC avec profil temporaire. Les sept rubriques, leurs sous-onglets et l’aide s’ouvrent. Sur iPhone 17 Pro simulé en paysage, Summary défile jusqu’au dernier bloc, le volet de navigation reste accessible, Back ferme Branch et un quota d’essai de 2 sur 5 affiche 40 %. Aucun essai sur appareil physique ou à la manette.
-- Build Rojo et contrôle StyLua réussis. Selene ne charge pas son standard Roblox. Luau LSP signale une erreur de type dans le module partagé `OfficeDay.luau` resté intact.
+- **Contexte.** Session sur un autre ordinateur, à partir d’un export ZIP du dépôt sans `.git`. Cette copie est plus ancienne que l’outillage du 28 novembre : `.lune/`, `selene.toml`, `stylua.toml`, `.luaurc` et Fusion sont absents. Aucun outil Luau n’était installé et Studio n’était pas accessible. Ces changements sont à fusionner à la main avec la version à jour.
+- **Résultat.** Mesure de performance commune aux 97 tâches : chrono serveur de l’occurrence, erreurs lues dans les instantanés des règles, note S/A/B/C, bonus d’XP, prime S, série de travail et record personnel (profil v5). Le bilan passe par `TaskResult` et une carte de récompense animée. Voir [[ADR-0011 - Performance des tâches et série de travail]] et [[Système de tâches]].
+- **Fichiers.**
+  - Partagé : `Shared/TaskPerformance.luau` (nouveau), `Remotes.luau`, `TaskCatalog.luau`.
+  - Serveur : `Services/Tasks.luau`, `Stats.luau`, `PlayerData.luau`, `GameEvents.luau`, `Features/OfficeJobs.luau`.
+  - Client, contrôleurs : `Focus.luau`, `TaskCelebration.luau` (nouveau).
+  - Client, interface : `TaskBar.luau` (réécrit), `TaskPanel.luau`, `WalletHud.luau`.
+  - Client, mini-jeux : `Util.luau`, `sales_case.luau` (réécrit), `inbox.luau`, `catalog.luau`, `count_inventory.luau`, `scrub.luau`, `water.luau`.
+- **Corrections.**
+  - Messages console de Focus en anglais.
+  - Consigne de Clean the Floor sans seau.
+  - Raccourcis 1 à 3 et pavé numérique des panneaux liés par `ContextActionService` en priorité haute, pour ne pas équiper un outil de la barre Roblox. À confirmer en jeu.
+- **Vérifications faites.**
+  - Relecture complète des fichiers modifiés.
+  - Contrôle rudimentaire de l’équilibre des blocs `function`/`do`/`if`/`end` sur les 20 fichiers touchés. Le seul écart, dans OfficeJobs, vient d’une expression `if` en argument, déjà présente.
+  - Vérification que les rôles sonores utilisés existent dans `Shared.Assets`.
+- **Non testé** (pas de Studio, pas d’outils) :
+  - `lune run check` (Selene, Luau LSP, StyLua) ;
+  - build Rojo ;
+  - Play solo d’une tâche 3D, d’un panneau, d’un dossier de bureau et d’un trajet de livraison ;
+  - migration v5 d’un profil existant ;
+  - mise en page de la carte, de la puce de chrono et de la jauge de série sur PC et mobile, et chevauchement avec le bandeau de carrière ;
+  - contour `Highlight` parenté au modèle ;
+  - raccourcis clavier face au sac à dos ;
+  - calibrage des temps de référence ;
+  - manette.
 
 ## 2026-11-28 — Menus Staff et Quota au style de la maquette
 

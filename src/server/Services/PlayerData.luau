@@ -20,12 +20,16 @@ local Journal = require(ReplicatedStorage.Shared.WorkJournal)
 
 -- Studio écrit dans un store séparé : aucun essai ne touche aux données publiées.
 local STORE_NAME = if RunService:IsStudio() then "PlayerData_Studio" else "PlayerData"
-local SCHEMA_VERSION = 4
+local SCHEMA_VERSION = 5
 
 export type Stats = {
 	TasksCompleted: number,
 	TasksByDepartment: { [string]: number },
 	TasksById: { [string]: number },
+	-- Meilleur temps (secondes, au dixième) par tâche notée (v5).
+	BestTimes: { [string]: number },
+	-- Plus longue série de travail (v5).
+	BestStreak: number,
 }
 
 export type Data = {
@@ -55,6 +59,8 @@ local TEMPLATE: Data = {
 		TasksCompleted = 0,
 		TasksByDepartment = {},
 		TasksById = {},
+		BestTimes = {},
+		BestStreak = 0,
 	},
 	Settings = table.clone(Settings.DEFAULTS),
 	WorkJournal = {},
@@ -75,6 +81,12 @@ local MIGRATIONS: { [number]: (data: any) -> () } = {
 	end,
 	[4] = function(data)
 		if typeof(data.WorkJournal) ~= "table" then data.WorkJournal = {} end
+	end,
+	-- v5 : records personnels des tâches notées et meilleure série.
+	[5] = function(data)
+		if typeof(data.Stats) ~= "table" then return end
+		if typeof(data.Stats.BestTimes) ~= "table" then data.Stats.BestTimes = {} end
+		if typeof(data.Stats.BestStreak) ~= "number" then data.Stats.BestStreak = 0 end
 	end,
 }
 

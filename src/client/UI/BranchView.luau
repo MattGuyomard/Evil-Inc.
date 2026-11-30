@@ -10,7 +10,6 @@ local Ranks = require(Shared.Ranks)
 local GameConfig = require(Shared.GameConfig)
 local Kit = require(script.Parent.Kit)
 local MobileMenu = require(script.Parent.MobileMenu)
-local BranchDashboard = require(script.Parent.BranchDashboard)
 local C = Kit.Colors
 local MINT = Color3.fromHex("9BD9B4")
 local SLOT = Color3.fromHex("23302A")
@@ -54,7 +53,7 @@ local function padding(parent: Instance, top: number, side: number)
 end
 
 local function section(parent: Instance, title: string): Frame
-	local panel = BranchDashboard.panel(parent, {
+	local panel = Kit.panel(parent, "EI_PanelDark", {
 		LayoutOrder = order(parent),
 		Size = UDim2.new(1, 0, 0, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
@@ -128,13 +127,16 @@ local function unavailable(parent: Instance, name: string, label: string, width:
 end
 
 local function meter(parent: Instance): Frame
-	local track = Kit.frame(parent, {
-		Name = "ProgressTrack",
-		LayoutOrder = order(parent),
-		Size = UDim2.new(1, 0, 0, 7),
-		BackgroundColor3 = C.track,
-		BackgroundTransparency = 0,
-	})
+	local track = Kit.frame(
+		parent,
+		{
+			Name = "ProgressTrack",
+			LayoutOrder = order(parent),
+			Size = UDim2.new(1, 0, 0, 7),
+			BackgroundColor3 = C.track,
+			BackgroundTransparency = 0,
+		}
+	)
 	return Kit.frame(
 		track,
 		{ Name = "Fill", Size = UDim2.fromScale(0, 1), BackgroundColor3 = MINT, BackgroundTransparency = 0 }
@@ -146,30 +148,13 @@ local function money(value: number): string
 	return "E$" .. digits
 end
 
-type Group = { label: string, icon: string, names: { string }, pages: { string } }
+type Group = { names: { string }, pages: { string } }
 local GROUPS: { Group } = {
-	{
-		label = "Overview",
-		icon = "▥",
-		names = { "Summary", "Reports", "Projections" },
-		pages = { "Summary", "Reports", "Projections" },
-	},
-	{ label = "Company", icon = "◇", names = { "Plan" }, pages = { "Plan" } },
-	{ label = "Workforce", icon = "♟", names = {}, pages = { "Workforce" } },
-	{
-		label = "Finances",
-		icon = "$",
-		names = { "Overview", "Bills & agreements" },
-		pages = { "MoneyOverview", "Bills" },
-	},
-	{
-		label = "Growth",
-		icon = "↗",
-		names = { "Next Tier", "Sites", "Builders Club" },
-		pages = { "NextTier", "Sites", "BuildersClub" },
-	},
-	{ label = "Rating", icon = "★", names = {}, pages = { "Rating" } },
-	{ label = "Upgrades", icon = "⚙", names = {}, pages = { "Upgrades" } },
+	{ names = { "Summary", "Today" }, pages = { "Summary", "Today" } },
+	{ names = {}, pages = { "Plan" } },
+	{ names = { "Next Tier", "Sites", "Builders Club" }, pages = { "NextTier", "Sites", "BuildersClub" } },
+	{ names = { "Overview", "Bills & agreements" }, pages = { "MoneyOverview", "Bills" } },
+	{ names = {}, pages = { "Upgrades" } },
 }
 
 type Columns = { list: UIListLayout, items: { GuiObject }, minimum: number }
@@ -184,71 +169,40 @@ function BranchView.new(overlay: Frame, player: Player)
 		SelectionBehaviorDown = Enum.SelectionBehavior.Stop,
 		SelectionBehaviorLeft = Enum.SelectionBehavior.Stop,
 		SelectionBehaviorRight = Enum.SelectionBehavior.Stop,
-		SliceScale = 1,
 	})
-	local masthead = Kit.frame(window, { Name = "Masthead", Size = UDim2.new(1, 0, 0, 133) })
-	local logo = Kit.image(masthead, "EI_Logo", {
-		Name = "Logo",
-		Position = UDim2.fromOffset(47, 15),
-		Size = UDim2.fromOffset(218, 104),
-	})
-	local stripes = Kit.stripes(masthead, { C.stripeOrange, C.stripeRed, C.stripeOrange }, {
-		Position = UDim2.fromOffset(286, 18),
-		Size = UDim2.fromOffset(90, 100),
-	})
-	local crt = Kit.image(masthead, "EI_CRT", {
-		Name = "CRT",
-		Position = UDim2.new(1, -361, 0, 15),
-		Size = UDim2.fromOffset(180, 103),
-	})
-	local heading = Kit.text(masthead, "BRANCH", 88, {
-		Position = UDim2.fromScale(0.5, 0),
-		AnchorPoint = Vector2.new(0.5, 0),
-		Size = UDim2.fromOffset(320, 86),
-		TextXAlignment = Enum.TextXAlignment.Center,
+	local heading = Kit.text(window, "BRANCH", 30, {
+		Position = UDim2.fromOffset(20, 8),
+		Size = UDim2.new(1, -139, 0, 36),
 		FontFace = Kit.titleFont(),
 	})
-	local branchName = Kit.text(masthead, "Evil Inc. Office  ·  Company Statistics", 27, {
-		Position = UDim2.new(0.5, 0, 0, 85),
-		AnchorPoint = Vector2.new(0.5, 0),
-		Size = UDim2.fromOffset(400, 34),
-		TextXAlignment = Enum.TextXAlignment.Center,
+	local branchName = Kit.text(window, "Evil Inc. Office", 17, {
+		Position = UDim2.fromOffset(20, 42),
+		Size = UDim2.new(1, -137, 0, 20),
 		TextColor3 = C.creamDim,
 	})
 	local close = Kit.button(window, {
 		name = "Close",
 		text = "X",
-		textSize = 29,
+		textSize = 20,
 		color = C.red,
 		sound = "silent",
-		position = UDim2.new(1, -79, 0, 26),
-		size = UDim2.fromOffset(55, 54),
+		position = UDim2.new(1, -55, 0, 16),
+		size = UDim2.fromOffset(40, 40),
 	})
 	local help = Kit.button(window, {
 		name = "Help",
 		text = "?",
-		textSize = 29,
+		textSize = 20,
 		color = C.tabIdle,
-		position = UDim2.new(1, -145, 0, 26),
-		size = UDim2.fromOffset(55, 54),
+		position = UDim2.new(1, -103, 0, 16),
+		size = UDim2.fromOffset(40, 40),
 	})
-	local sidebar = Kit.panel(window, "EI_PanelWood", { Name = "Sidebar", ImageColor3 = Color3.fromHex("D5B49C") })
-	local emblem = Kit.image(sidebar, "EI_Emblem", {
-		Name = "Emblem",
-		Position = UDim2.new(0.5, 0, 1, -20),
-		AnchorPoint = Vector2.new(0.5, 1),
-		Size = UDim2.new(0.72, 0, 0, 135),
-		ImageTransparency = 0.35,
-		ImageColor3 = Color3.fromHex("AF7954"),
-	})
-	local contentRim =
-		Kit.panel(window, "EI_PanelWood", { Name = "ContentFrame", ImageColor3 = Color3.fromHex("DBBBA2") })
 	local nav = Kit.frame(window, { Name = "Navigation" })
-	local navigation = Instance.new("UIGridLayout")
+	local navigation = Instance.new("UIListLayout")
 	navigation.SortOrder = Enum.SortOrder.LayoutOrder
-	navigation.CellPadding = UDim2.fromOffset(5, 5)
+	navigation.Padding = UDim.new(0, 5)
 	navigation.Parent = nav
-	local date = Kit.text(window, "", 17, { Name = "Date", TextColor3 = C.creamDim, FontFace = Kit.titleFont() })
+	local date = Kit.text(window, "", 15, { Name = "Date", TextColor3 = C.creamDim })
 	local sub = Kit.frame(window, { Name = "Subtabs" })
 	local pageHost = Kit.frame(window, { Name = "Pages" })
 	local pages: { [string]: ScrollingFrame } = {}
@@ -256,13 +210,8 @@ function BranchView.new(overlay: Frame, player: Player)
 	local navButtons: { ImageButton } = {}
 	local navSkins: { ImageLabel } = {}
 	local navCaptions: { TextLabel } = {}
-	local navIcons: { GuiObject } = {}
-	local navMarkers: { Frame } = {}
 	local subButtons: { { ImageButton } } = {}
 	local subSkins: { { ImageLabel } } = {}
-	local subRims: { { UIStroke } } = {}
-	local overviewIcons: { TextLabel } = {}
-	local overviewCaptions: { TextLabel } = {}
 	local subRows: { Frame } = {}
 	local selectedGroup, selectedSub = 1, 1
 	local showingHelp = false
@@ -284,8 +233,7 @@ function BranchView.new(overlay: Frame, player: Player)
 		scroll.Parent = pageHost
 		pages[name] = scroll
 		local content = stack(scroll)
-		content.Size = UDim2.new(1, -17, 0, 0)
-		padding(content, 5, 5)
+		content.Size = UDim2.new(1, -10, 0, 0)
 		return content
 	end
 
@@ -302,10 +250,21 @@ function BranchView.new(overlay: Frame, player: Player)
 		return content
 	end
 
-	local dashboard = BranchDashboard.mount(page("Summary"))
-	local tiersButton = dashboard.tierGuide
-	local reportPage = page("Reports")
-	local reports = columns(reportPage, 535, { "LAST REPORT", "TODAY" })
+	local summary = page("Summary")
+	local tier = section(summary, "COMPANY TIER")
+	local stars = Kit.frame(tier, { LayoutOrder = order(tier), Size = UDim2.fromOffset(190, 26) })
+	for i = 1, 5 do
+		Kit.text(stars, "★", 25, {
+			TextColor3 = C.creamDim,
+			TextTransparency = 0.45,
+			Position = UDim2.fromOffset((i - 1) * 34, 0),
+			Size = UDim2.fromOffset(32, 26),
+		})
+	end
+	meter(tier)
+	note(tier, "Branch rating and tier progress are coming soon.")
+	local tiersButton = button(tier, "TierGuide", "What tiers give", UDim2.fromOffset(168, 36))
+	local reports = columns(summary, 535, { "LAST REPORT", "TODAY" })
 	for _, name in { "Work done right", "Mistakes", "Events", "Rating change" } do
 		pair(reports[1], name, "—")
 	end
@@ -314,7 +273,13 @@ function BranchView.new(overlay: Frame, player: Player)
 		pair(reports[2], name, "—")
 	end
 	local todayQuota = pair(reports[2], "Quota progress", "—", MINT)
-	local todaySections = columns(reportPage, 585, { "TODAY'S SCHEDULE", "WARNINGS & CONDITIONS" })
+	local branch = section(summary, "BRANCH")
+	pair(branch, "Company funds", "Coming soon")
+	local workforce = pair(branch, "Workforce online", "—", MINT)
+	local officeStatus = pair(branch, "Office status", "—", MINT)
+
+	local today = page("Today")
+	local todaySections = columns(today, 585, { "TODAY'S SCHEDULE", "WARNINGS & CONDITIONS" })
 	local clock = pair(todaySections[1], "Office clock", "—", MINT)
 	local timeline = {}
 	for i, title in { "Morning meeting", "Opening hours vote", "Vote result", "Office opens", "Office closes" } do
@@ -323,30 +288,6 @@ function BranchView.new(overlay: Frame, player: Player)
 	local scheduleName = note(todaySections[1], "")
 	local conditions = text(todaySections[2], "", 16)
 	local eventText = note(todaySections[2], "")
-
-	local projections = page("Projections")
-	local forecast = columns(projections, 570, { "CURRENT SCHEDULE", "BRANCH FORECAST" })
-	local forecastSchedule = pair(forecast[1], "Schedule", "—", MINT)
-	local forecastHours = pair(forecast[1], "Opening hours", "—")
-	local forecastPay = pair(forecast[1], "Task pay multiplier", "—", MINT)
-	note(forecast[2], "Projections will be available when the branch records its results over time.")
-	pair(forecast[2], "Estimated profit", "—")
-	pair(forecast[2], "Expected customers", "—")
-
-	local staffPage = page("Workforce")
-	local staff = section(staffPage, "CURRENT WORKFORCE")
-	local workforce = pair(staff, "Players online", "—", MINT)
-	local staffCounts: { [string]: TextLabel } = {}
-	for _, department in Ranks.departments() do
-		staffCounts[department.id] = pair(staff, department.name, "0")
-	end
-
-	local ratingPage = page("Rating")
-	local ratingDetails = section(ratingPage, "COMPANY RATING")
-	pair(ratingDetails, "Company rating", "— / 100")
-	pair(ratingDetails, "Current tier", "— / 5")
-	pair(ratingDetails, "Rating change today", "—")
-	note(ratingDetails, "The rating and tier history will appear here when branch rating is available.")
 
 	local plan = page("Plan")
 	local planCards = columns(plan, 650, { "OBJECTIVE", "PRICING", "OFFICE POLICY" })
@@ -466,12 +407,9 @@ function BranchView.new(overlay: Frame, player: Player)
 
 	local helpPage = page("Help")
 	local guide = section(helpPage, "BRANCH DIRECTORY")
-	note(guide, "Overview contains the dashboard, today's reports and schedule projections.")
-	note(guide, "Company lists opening hours. Take part in the morning meeting to vote on today's schedule.")
-	note(
-		guide,
-		"Workforce shows the current players by department. Finances, Growth, Rating and Upgrades show branch management details."
-	)
+	note(guide, "Overview shows the office clock, the daily schedule and quota progress.")
+	note(guide, "Plan lists opening hours. Take part in the morning meeting to vote on today's schedule.")
+	note(guide, "Growth, Money and Upgrades show where company systems will appear as they become available.")
 
 	local function selectPage(group: number, index: number, showHelp: boolean?)
 		local key = if showHelp then "Help" else GROUPS[group].pages[index]
@@ -485,15 +423,13 @@ function BranchView.new(overlay: Frame, player: Player)
 		end
 		for i, skin in navSkins do
 			local active = i == group and not showingHelp
-			skin.ImageColor3 = if active then C.redBright else C.tabIdle
-			navCaptions[i].TextColor3 = if active then Color3.fromHex("FFF0D5") else C.cream
-			navMarkers[i].Visible = active and not compact
+			skin.ImageColor3 = if active then C.green else C.tabIdle
+			navCaptions[i].TextColor3 = if active then C.amber else C.cream
 			subRows[i].Visible = active
 		end
 		sub.Visible = not showingHelp and #GROUPS[group].names > 0
 		for i, skin in subSkins[group] do
 			skin.ImageColor3 = if i == index then C.green else C.tabIdle
-			subRims[group][i].Enabled = i == index
 		end
 		local firstSub = if sub.Visible then subButtons[group][index] else nil
 		local activeNav = navButtons[group]
@@ -501,12 +437,10 @@ function BranchView.new(overlay: Frame, player: Player)
 		window:SetAttribute("Page", key)
 		close.NextSelectionDown = activeNav
 		for i, b in navButtons do
-			b.NextSelectionLeft = if compact then navButtons[i - 1] or b else b
-			b.NextSelectionUp = (if compact then navButtons[i - 4] else navButtons[i - 1]) or close
-			b.NextSelectionRight = if compact then navButtons[i + 1] or b else firstSub or activePage
-			b.NextSelectionDown = if compact
-				then navButtons[i + 4] or firstSub or activePage
-				else navButtons[i + 1] or activePage
+			b.NextSelectionLeft = if compact then navButtons[i - 1] else nil
+			b.NextSelectionUp = (if compact then nil else navButtons[i - 1]) or close
+			b.NextSelectionRight = if compact then navButtons[i + 1] else firstSub or activePage
+			b.NextSelectionDown = if compact then firstSub or activePage else navButtons[i + 1]
 		end
 		for _, b in subButtons[group] do
 			b.NextSelectionUp = activeNav
@@ -515,76 +449,22 @@ function BranchView.new(overlay: Frame, player: Player)
 		activePage.NextSelectionUp = firstSub or activeNav
 	end
 
-	for i, group in GROUPS do
-		local b, skin, caption = Kit.button(nav, {
-			name = group.label,
-			text = group.label,
-			icon = group.icon,
-			textSize = 24,
-			color = C.tabIdle,
-			size = UDim2.new(1, 0, 0, 54),
-		})
+	for i, label in { "Overview", "Plan", "Growth", "Money", "Upgrades" } do
+		local b, skin, caption = button(nav, label, label, UDim2.new(1, 0, 0, 43))
 		assert(caption)
-		b.LayoutOrder = i
-		caption.FontFace = Kit.titleFont()
 		navButtons[i], navSkins[i], navCaptions[i] = b, skin, caption
-		local glyph = skin:FindFirstChild("Icon") :: TextLabel
-		local iconName: BranchDashboard.IconName? = if group.label == "Overview"
-			then "Bars"
-			elseif group.label == "Workforce" then "People"
-			elseif group.label == "Finances" then "Coins"
-			else nil
-		if iconName then
-			glyph.Visible = false
-			local icon = BranchDashboard.icon(b, iconName, UDim2.new(0, 21, 0.5, -16))
-			navIcons[i] = icon
-		else
-			navIcons[i] = glyph
-		end
-		navMarkers[i] = Kit.frame(b, {
-			Name = "ActiveMarker",
-			Position = UDim2.new(0, -4, 0.2, 0),
-			Size = UDim2.new(0, 5, 0.6, 0),
-			BackgroundColor3 = C.amber,
-			BackgroundTransparency = 0,
-		})
 		b.Activated:Connect(function()
 			selectPage(i, 1)
 		end)
-		local row = Kit.frame(sub, { Name = group.label, Size = UDim2.fromScale(1, 1), Visible = false })
-		subRows[i], subButtons[i], subSkins[i], subRims[i] = row, {}, {}, {}
-		local tabs = group.names
+		local row = Kit.frame(sub, { Name = label, Size = UDim2.fromScale(1, 1), Visible = false })
+		subRows[i], subButtons[i], subSkins[i] = row, {}, {}
+		local tabs = GROUPS[i].names
 		for j, tab in tabs do
 			local width = if #tabs == 2 and i == 4 then (if j == 1 then 0.36 else 0.64) else 1 / #tabs
 			local start = if #tabs == 2 and i == 4 then (if j == 1 then 0 else 0.36) else (j - 1) / #tabs
-			local item, backing, label = button(row, group.pages[j], tab, UDim2.new(width, -5, 1, 0))
-			if label then
-				label.FontFace = Kit.titleFont()
-				label.TextScaled = true
-				local constraint = Instance.new("UITextSizeConstraint")
-				constraint.MaxTextSize = 29
-				constraint.Parent = label
-				if i == 1 then
-					local icons = { "≡", "▤", "↗" }
-					overviewIcons[j] = Kit.text(backing, icons[j], 29, {
-						Name = "Icon",
-						Position = UDim2.new(0.5, -77, 0, 0),
-						Size = UDim2.new(0, 30, 1, 0),
-						TextXAlignment = Enum.TextXAlignment.Center,
-					})
-					overviewCaptions[j] = label
-				end
-			end
-			local corner = Instance.new("UICorner")
-			corner.CornerRadius = UDim.new(0, 13)
-			corner.Parent = item
-			local rim = Instance.new("UIStroke")
-			rim.Color = C.amber
-			rim.Thickness = 2
-			rim.Enabled = false
-			rim.Parent = item
+			local item, backing = button(row, GROUPS[i].pages[j], tab, UDim2.new(width, -5, 1, 0))
 			item.Position = UDim2.fromScale(start, 0)
-			subButtons[i][j], subSkins[i][j], subRims[i][j] = item, backing, rim
+			subButtons[i][j], subSkins[i][j] = item, backing
 			item.Activated:Connect(function()
 				selectPage(i, j)
 			end)
@@ -594,39 +474,21 @@ function BranchView.new(overlay: Frame, player: Player)
 		selectPage(selectedGroup, selectedSub, not showingHelp)
 	end)
 	tiersButton.Activated:Connect(function()
-		selectPage(5, 1)
+		selectPage(3, 1)
 		if GuiService.SelectedObject == tiersButton then
-			GuiService.SelectedObject = subButtons[5][1]
+			GuiService.SelectedObject = subButtons[3][1]
 		end
 	end)
 
 	local mobile = false
-	local windowWidth, windowHeight = 1, 1
-	local sidebarWidth, shellTop = 1, 1
 	local function placeContent()
-		local x = if compact then 14 else sidebarWidth + (if mobile then 27 else 43)
-		local top = shellTop + (if compact then 87 else 0) + 10
-		local right = if mobile then 14 else 25
-		local bottom = if mobile then 46 else 62
-		local tabHeight = if mobile then 37 else 53
-		local tabSpace = if sub.Visible then tabHeight + 11 else 0
-		sub.Position = UDim2.fromOffset(x + 9, top)
-		sub.Size = UDim2.new(1, -x - right - 18, 0, tabHeight)
-		pageHost.Position = UDim2.fromOffset(x + 5, top + tabSpace)
-		pageHost.Size = UDim2.new(1, -x - right - 10, 1, -top - tabSpace - bottom)
-		contentRim.Position = UDim2.fromOffset(x, top - 10)
-		contentRim.Size = UDim2.new(1, -x - right, 1, -top - bottom + 18)
-		local contentWidth = math.max(1, windowWidth - x - right - 37)
-		dashboard.resize(contentWidth, mobile)
-		for _, group in layouts do
-			local inline = contentWidth >= group.minimum
-			group.list.FillDirection = if inline then Enum.FillDirection.Horizontal else Enum.FillDirection.Vertical
-			local count = #group.items
-			for _, item in group.items do
-				item.Size =
-					UDim2.new(if inline then 1 / count else 1, if inline then -GAP * (count - 1) / count else 0, 0, 0)
-			end
-		end
+		local x = if compact then 13 elseif mobile then 152 else 178
+		local y = (if mobile then (if compact then 54 else 8) elseif compact then 113 else 72)
+			+ (if sub.Visible then 46 else 0)
+		sub.Position = UDim2.fromOffset(x, y - 46)
+		sub.Size = UDim2.new(1, -x - 12, 0, 39)
+		pageHost.Position = UDim2.fromOffset(x, y)
+		pageHost.Size = UDim2.new(1, -x - 12, 1, -y - 31)
 	end
 	sub:GetPropertyChangedSignal("Visible"):Connect(placeContent)
 
@@ -639,51 +501,33 @@ function BranchView.new(overlay: Frame, player: Player)
 		lastScale = scale
 		local bounds = pageLayout.bounds()
 		mobile = pageLayout.isMobile()
-		windowWidth = if mobile then bounds.X else math.max(1, math.min(bounds.X - 24, 1370 * scale))
-		windowHeight = if mobile then bounds.Y else math.max(1, math.min(bounds.Y - 24, 905 * scale))
-		compact = windowWidth < 510
-		sidebarWidth = if mobile
-			then math.clamp(windowWidth * 0.2, 107, 194)
-			else math.clamp(windowWidth * 0.2, 141, 275)
-		shellTop = if mobile then 8 elseif windowHeight < 590 then 90 else 138
-		window.Size = UDim2.fromOffset(windowWidth, windowHeight)
-		masthead.Visible, close.Visible = not mobile, not mobile
-		logo.Visible, stripes.Visible, crt.Visible = windowWidth >= 1130, windowWidth >= 1130, windowWidth >= 1130
-		heading.TextSize = if shellTop == 90 then 52 else 88
-		heading.Size = UDim2.fromOffset(320, if shellTop == 90 then 54 else 86)
-		branchName.Position = UDim2.new(0.5, 0, 0, if shellTop == 90 then 48 else 85)
-		help.Position = if mobile then UDim2.new(1, -46, 1, -38) else UDim2.new(1, -145, 0, 26)
-		help.Size = if mobile then UDim2.fromOffset(33, 29) else UDim2.fromOffset(55, 54)
-		sidebar.Visible = not compact
-		sidebar.Position = UDim2.fromOffset(if mobile then 10 else 23, shellTop)
-		sidebar.Size = UDim2.new(0, sidebarWidth, 1, -shellTop - (if mobile then 43 else 60))
-		local buttonHeight = if compact then 35 else math.clamp(math.floor((windowHeight - shellTop - 96) / 7), 24, 63)
-		emblem.Visible = not mobile and windowHeight - shellTop - 7 * (buttonHeight + 5) >= 173
-		navigation.FillDirectionMaxCells = if compact then 4 else 1
-		navigation.CellSize =
-			UDim2.fromOffset(if compact then math.floor((windowWidth - 43) / 4) else sidebarWidth - 18, buttonHeight)
-		nav.Position =
-			UDim2.fromOffset(if compact then 14 elseif mobile then 19 else 32, shellTop + (if compact then 0 else 14))
-		nav.Size = UDim2.fromOffset(
-			if compact then windowWidth - 28 else sidebarWidth - 16,
-			if compact then 80 else 7 * (buttonHeight + 5)
-		)
-		for i, caption in navCaptions do
-			local showIcon = not compact and not mobile and sidebarWidth >= 170
-			navIcons[i].Visible = showIcon
-			caption.Position = if showIcon then UDim2.fromOffset(66, 0) else UDim2.fromOffset(1, 0)
-			caption.Size = UDim2.new(1, if showIcon then -72 else -2, 1, 0)
-			caption.TextXAlignment = if showIcon then Enum.TextXAlignment.Left else Enum.TextXAlignment.Center
-			caption.TextSize = if compact then 16 elseif mobile then 19 else 31
+		local width = if mobile then bounds.X else math.max(1, math.min(bounds.X - 24, 1150 * scale))
+		local height = if mobile then bounds.Y else math.max(1, math.min(bounds.Y - 24, 770 * scale))
+		compact = if mobile then width < 540 else width < 660 or height < 480
+		window.Size = UDim2.fromOffset(width, height)
+		heading.Visible, close.Visible = not mobile, not mobile
+		branchName.Visible = not mobile and height >= 410
+		help.Position = if mobile then UDim2.new(1, -43, 1, -31) else UDim2.new(1, -103, 0, 16)
+		help.Size = if mobile then UDim2.fromOffset(33, 29) else UDim2.fromOffset(40, 40)
+		navigation.FillDirection = if compact then Enum.FillDirection.Horizontal else Enum.FillDirection.Vertical
+		nav.Position = UDim2.fromOffset(13, if mobile then 8 elseif compact then 65 else 72)
+		nav.Size = if compact then UDim2.new(1, -26, 0, 43) else UDim2.fromOffset(if mobile then 128 else 153, 250)
+		for i, b in navButtons do
+			b.Size = if compact then UDim2.new(0.2, -4, 0, 41) else UDim2.new(1, 0, 0, 43)
+			navCaptions[i].TextSize = if width < 440 then 13 else 17
 		end
-		for index, icon in overviewIcons do
-			local showIcon = not mobile and windowWidth >= 1120
-			icon.Visible = showIcon
-			overviewCaptions[index].Position = UDim2.fromOffset(if showIcon then 26 else 0, 0)
-			overviewCaptions[index].Size = UDim2.new(1, if showIcon then -26 else 0, 1, 0)
+		date.Position = UDim2.new(0, 17, 1, -27)
+		date.Size = UDim2.new(1, -34, 0, 18)
+		for _, group in layouts do
+			local x = width - (if compact then 35 elseif mobile then 175 else 201)
+			local inline = x >= group.minimum
+			group.list.FillDirection = if inline then Enum.FillDirection.Horizontal else Enum.FillDirection.Vertical
+			local count = #group.items
+			for _, item in group.items do
+				item.Size =
+					UDim2.new(if inline then 1 / count else 1, if inline then -GAP * (count - 1) / count else 0, 0, 0)
+			end
 		end
-		date.Position = UDim2.new(0, if mobile then 25 else 42, 1, -42)
-		date.Size = UDim2.new(1, -77, 0, 23)
 		placeContent()
 		selectPage(selectedGroup, selectedSub, showingHelp)
 	end
@@ -692,7 +536,7 @@ function BranchView.new(overlay: Frame, player: Player)
 		local day, minutes = OfficeDay.day(), OfficeDay.minutes()
 		local schedule = OfficeDay.schedule()
 		local phase, running = OfficeDay.phase(), OfficeDay.running()
-		date.Text = `▦   DAY {day}   ·   {OfficeDay.weekday(day)}   ·   WEEK {math.ceil(day / 7)}`
+		date.Text = `DAY {day}   ·   {OfficeDay.weekday(day)}   ·   WEEK {math.ceil(day / 7)}`
 		clock.Text = if running then OfficeDay.formatHour(minutes) else "Loading…"
 		local meeting = day >= OfficeDay.FIRST_VOTE_DAY
 		for i, deadline in { OfficeDay.CALL, OfficeDay.VOTE, OfficeDay.RESULT, OfficeDay.OPEN, schedule.closeAt } do
@@ -705,25 +549,12 @@ function BranchView.new(overlay: Frame, player: Player)
 		end
 		scheduleName.Text = schedule.name .. "  ·  " .. OfficeDay.hours(schedule)
 		policy.Text, policyHours.Text = schedule.name, OfficeDay.hours(schedule)
-		forecastSchedule.Text, forecastHours.Text = schedule.name, OfficeDay.hours(schedule)
-		forecastPay.Text = string.format("×%.2f", schedule.pay)
-		local officeStatus = if not running
+		officeStatus.Text = if not running
 			then "Loading…"
 			elseif phase == "open" then "Open"
 			elseif phase == "closed" then "Closed"
 			else "Morning meeting"
-		local players = Players:GetPlayers()
-		workforce.Text = tostring(#players)
-		local staffByDepartment: { [string]: number } = {}
-		for _, member in players do
-			local department = member:GetAttribute("Department")
-			if typeof(department) == "string" then
-				staffByDepartment[department] = (staffByDepartment[department] or 0) + 1
-			end
-		end
-		for department, count in staffCounts do
-			count.Text = tostring(staffByDepartment[department] or 0)
-		end
+		workforce.Text = tostring(#Players:GetPlayers())
 		local cash = player:GetAttribute(GameConfig.Attributes.currency)
 		wallet.Text = if typeof(cash) == "number" then money(cash) else "—"
 
@@ -744,12 +575,6 @@ function BranchView.new(overlay: Frame, player: Player)
 			then "Not set"
 			elseif target == 0 then "No active quotas"
 			else `{done} / {target} jobs`
-		dashboard.refresh(
-			#players,
-			officeStatus,
-			if quotaDay == day then done else nil,
-			if quotaDay == day then target else nil
-		)
 		lastQuota.Text = if typeof(quotaDay) == "number"
 				and target > 0
 				and (quotaDay < day or phase == "closed")

@@ -10,6 +10,10 @@ export type Settings = {
 	ShowPlayerTitles: boolean,
 	UiScale: number,
 	HideHud: boolean,
+	-- Animations réduites (s'ajoute au réglage système de Roblox).
+	ReduceMotion: boolean,
+	-- Accueil des nouveaux employés terminé ou passé.
+	TutorialDone: boolean,
 }
 
 local Settings = {}
@@ -23,6 +27,8 @@ Settings.DEFAULTS = table.freeze({
 	ShowPlayerTitles = true,
 	UiScale = 1,
 	HideHud = false,
+	ReduceMotion = false,
+	TutorialDone = false,
 } :: Settings)
 
 local RANGES: { [string]: NumberRange } = {

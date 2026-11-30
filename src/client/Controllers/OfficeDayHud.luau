@@ -5,6 +5,7 @@
 -- Tout est arbitré par le serveur (Features.DayCycle, Features.DailyQuotas) ;
 -- ce contrôleur n'envoie que MeetingJoin et MeetingVote.
 
+local Layers = require(script.Parent.Parent.UI.Theme).Layers
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -32,7 +33,7 @@ function Module.start()
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "OfficeDayHud"
 	gui.ResetOnSpawn = false
-	gui.DisplayOrder = 15
+	gui.DisplayOrder = Layers.officeDay
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.Parent = player:WaitForChild("PlayerGui")
 

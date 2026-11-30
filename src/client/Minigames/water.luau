@@ -38,8 +38,15 @@ function Module.start(ctx: any)
 			Color3.fromRGB(96, 214, 120), Enum.Material.Neon, { Transparency = 1 })
 		zones[i] = { disc = disc, check = check, moisture = zone.moisture, target = zone.target, good = false }
 	end
+	local wasWet: { [number]: boolean } = {}
 	local function paint()
+		local goodCount = 0
 		for _, zone in zones do
+			if zone.moisture >= zone.target and zone.moisture <= zone.target + 0.18 then
+				goodCount += 1
+			end
+		end
+		for i, zone in zones do
 			local m, t = zone.moisture, zone.target
 			zone.disc.Color = if m < t then DRY:Lerp(GOOD, math.clamp(m / t, 0, 1) * 0.75)
 				elseif m <= t + 0.18 then GOOD else GOOD:Lerp(WET, math.clamp((m - t - 0.18) / 0.25, 0, 1))
@@ -47,8 +54,16 @@ function Module.start(ctx: any)
 			local good = m >= t and m <= t + 0.18
 			zone.check.Transparency = if good then 0.1 else 1
 			if good and not zone.good then
-				ctx.sound("snap", 0.4, 1.2)
+				-- zone réussie : la note monte à chaque zone, petite pousse d'étincelles vertes
+				ctx.sound("snap", 0.4, 1 + goodCount * 0.08)
+				Util.sparkle(zone.disc.Position + Vector3.yAxis * 0.15, Color3.fromRGB(140, 240, 150), 10, 0.35)
 			end
+			local wet = m > t + 0.18
+			if wet and not wasWet[i] then
+				-- trop d'eau : éclaboussure et rappel de l'éponge
+				ctx.sound("splash", 0.3, 1.2)
+			end
+			wasWet[i] = wet
 			zone.good = good
 		end
 	end
@@ -90,7 +105,16 @@ function Module.start(ctx: any)
 	local capacity = if typeof(ctx.payload.capacity) == "number" then ctx.payload.capacity else 6
 	local remaining = if typeof(ctx.payload.water) == "number" then ctx.payload.water else capacity
 	local function hint()
-		if tool == "pour" then
+		local anyWet = false
+		for _, wet in wasWet do
+			if wet then
+				anyWet = true
+				break
+			end
+		end
+		if tool == "pour" and anyWet then
+			ctx.hint("Too much water! Switch to the sponge (2) and soak it up")
+		elseif tool == "pour" then
 			ctx.hint("Hold to water each patch until it turns dark")
 		else
 			ctx.hint("Hold the sponge over soaked (blue) patches")
@@ -186,6 +210,7 @@ function Module.start(ctx: any)
 					if zones[i] then zones[i].moisture = value end
 				end
 				paint()
+				hint()
 			end
 			if typeof(state.remaining) == "number" then
 				remaining = state.remaining

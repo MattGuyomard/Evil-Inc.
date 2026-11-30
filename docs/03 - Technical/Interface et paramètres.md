@@ -5,6 +5,44 @@ etat: "en_cours"
 
 # Interface et paramètres
 
+## Système commun (30 novembre 2026)
+
+Non testé en Studio. Décision : [[ADR-0012 - Système d'interface commun]].
+
+- **`UI/Theme.luau`** regroupe la palette cuivre et bois, les polices (Oswald, Roboto Condensed, et Fredoka One pour les panneaux de tâches), les symboles d'état en emoji, les statuts, les couches d'affichage, les durées et les espacements.
+- **`UI/Motion.luau`** fournit `tween`, `pop`, `countUp`, `shake` et `reduced()`. Le mouvement réduit suit le réglage système de Roblox et la case « Reduce motion » (Settings → Interface).
+- **`UI/Confetti.luau`** lance des confettis, supprimés en mouvement réduit.
+- **`UI/Feed.luau`** gère le fil de notifications en haut au centre, sous le bandeau de carrière sur ordinateur et en haut en tactile. Toasts, cartes de récompense et astuces d'accueil s'y empilent, à six éléments au plus, et le plus ancien toast part en premier.
+- **Couches d'affichage** (`Theme.Layers`), une valeur par écran :
+
+| Couche | Ordre |
+| --- | --- |
+| Sprint, fiche de tâche, HUD | 5, 6, 8 |
+| Orientation, Quota/Staff | 10, 12 |
+| Barre du haut, réunion | 15, 16 |
+| Grille Menu, volet latéral | 18, 19 |
+| Settings, volet compact | 20, 21 |
+| Terminal, menus du haut, Dev Tool | 22, 23, 24 |
+| Panneau de tâche, barre de tâche | 40, 41 |
+| Fil de notifications, promotion, bienvenue | 44, 46, 48 |
+
+- **Toasts** : carte bois avec un liseré cuivre, un bandeau et une pastille à symbole selon le type (gain, info, refus). Ils restent 3,2 s, et 4 s pour un refus.
+- **Écran de promotion.** Il s'ouvre à chaque montée de rang (attribut `CareerRank`), après la fin de la tâche en cours.
+  - Contenu : médaillon du rang qui défile de l'ancien au nouveau, titre affiché, département, et jusqu'à trois tâches qui s'ouvrent (sinon le prochain rang à nouvelles tâches).
+  - Récompense visuelle : rayons et confettis.
+  - Quand un département se débloque (`PromotionOffer`), l'écran propose « Join <département> » ou « Later », et le serveur valide l'affectation. Sinon, un bouton « Continue ».
+  - À la manette, le bouton principal est sélectionné. Le toast « Promotion! » du serveur n'est plus affiché.
+- **Symboles en plus des couleurs** :
+  - chrono de la barre de tâche : ⏱️, puis ⚠️ au-delà du temps de référence ;
+  - erreurs : ❌ ;
+  - énergie basse : « Low ⚠️ » ;
+  - série : 🔥 ;
+  - journal Activity : 👋 arrivée, 🚪 départ, 📉 perte, ✅ gain ;
+  - lignes de bonus de la carte de récompense.
+- **Barre de tâche** : couleurs du thème et police Oswald pour le titre. Le reflet animé en boucle est supprimé. En mode panneau, la puce du chrono se place en bas sur ordinateur et en haut en tactile, pour ne pas couvrir le bandeau de carrière.
+- **Manette** : les boutons du kit grossissent quand ils sont sélectionnés, comme au survol.
+- **Accueil** : [[FEAT-0016 - Accueil des nouveaux employés]].
+
 ## Kit UI Evil Inc.
 
 `src/client/UI/Kit.luau` : panneaux bois et sombre, boutons et onglets teintables, curseurs, cases à cocher, tuiles d'icône, bandes diagonales, mise à l'échelle de l'écran. Les images sont dans `ReplicatedStorage.UI_Folder` (préfixe `EI_`, sources dans `Assets/UI`). Roblox réduit les images à 1024 px de côté : `src/shared/UIImages.luau` recadre la zone utile et calcule les marges 9-slice à partir de la taille d'origine. `EI_Btn` et `EI_Tab` sont gris et se teintent par `ImageColor3`. Polices : Oswald (titres), Roboto Condensed (libellés). Les glyphes ✕, ↻ et ⚙ ne s'affichent pas dans ces polices : utiliser « X » ou un emoji (⚙️).
@@ -13,7 +51,7 @@ etat: "en_cours"
 
 Les commandes natives (logo, menu, chat, micro et sac à dos selon le client) restent dans la CoreGui. `TopBar.luau` place Shop puis la flèche et le groupe Customize, Invite a friend et Daily Rewards, puis Patch Notes et Settings sur la droite. Selon l’espace disponible, la flèche ouvre un volet compact. Le dialogue d’invitation appartient à Roblox. Settings ouvre le menu existant.
 
-`UI/TopBarMenus.luau` opens Daily Rewards, Patch Notes, Shop and Customize. `UI/DailyRewardsView.luau` renders the seven-day preview with the sample streak and countdown from the artwork. Days 1–6 form a grid and Day 7 occupies the bonus column. On mobile, the complete board fits below the fixed Back header without scrolling. The streak, the 48-hour reset, boosts and reward claims still need server support. Shop points to the broom-finish workbench. Customize presents wardrobe and desk decoration.
+`UI/TopBarMenus.luau` contient le calendrier Daily Rewards, les notes et les accès Shop et Customize. Daily Rewards montre les sept jours en aperçu, avec le dernier jour mis en avant. La série, le délai de 48 h, les boosts et le crédit de récompenses restent à implémenter. Shop indique l’établi des finitions de balai, et Customize présente l’emplacement de garde-robe et de décoration de poste.
 
 Le journal liste les éditions fournies par `UI/PatchIssues.luau`. On peut passer à l’édition précédente ou suivante, ou ouvrir l’archive. « Mark as read » retire le signalement de la dernière édition le temps de la session.
 
@@ -45,13 +83,11 @@ Depuis le 2026-11-28, la fenêtre suit la maquette cuivre et bois.
 
 `StarterGui.ScreenOrientation` est réglé sur `LandscapeSensor` dans le projet Rojo et dans le place Studio. Les deux sens du paysage sont autorisés. Sous le portefeuille, Menu garde sa position lorsqu’il devient Close. `UI/MobileLauncher.luau` place à côté une grille de trois colonnes donnant accès à Branch, Missions, Profile, Departments, Invite, Daily Rewards et Patch Notes. La case Skills signale la fonctionnalité à venir.
 
-The desktop drawer uses a wood frame, cream icons and a red selection that follows the last opened destination. Its copper-edged handle shows a right-facing chevron when closed and a left-facing chevron when open. The mobile grid uses the Evil Inc. wood and copper frame with dark green tiles. Both use icons from `UI/LauncherIcons.luau` and display an inactive Skills entry. See [[BUG-0002 - Menu latéral absent]] for the recovery.
-
 `UI/MobileMenu.luau` présente Shop, Customize, Daily Rewards, Patch Notes, Settings, Branch, Missions, Profile et Departments en pages opaques avec un en-tête commun. Back ferme la page et rétablit la vue du bureau. Le bouton laisse de la place aux commandes natives. Les onglets de Branch et Settings restent à gauche, et le contenu long défile à droite. Sur ordinateur, ces menus utilisent des fenêtres avec un voile.
 
 ## Paramètres
 
-`SettingsMenu.luau`, reproduction de la maquette : onglets Gameplay (repères de tâches, titres des joueurs), Audio (musique, effets sonores, ambiance, muet), Interface (taille 80–120 %, masquer le HUD), Controls (rappel des touches). Aperçu immédiat ; « Apply » sauvegarde dans le profil (`Settings`, schéma v2, voir [[DataStore]]) ; « Close » annule ; « Reset » remet les défauts. Les volumes pilotent les SoundGroups `Music`, `SFX` et `Ambience` créés par le serveur ; `Shared.Assets.play` range chaque son dans son groupe.
+`SettingsMenu.luau`, reproduction de la maquette : onglets Gameplay (repères de tâches, titres des joueurs), Audio (musique, effets sonores, ambiance, muet), Interface (taille 80–120 %, masquer le HUD, réduire les animations), Controls (rappel des touches). Aperçu immédiat ; « Apply » sauvegarde dans le profil (`Settings`, schéma v2, voir [[DataStore]]) ; « Close » annule ; « Reset » remet les défauts. Les volumes pilotent les SoundGroups `Music`, `SFX` et `Ambience` créés par le serveur ; `Shared.Assets.play` range chaque son dans son groupe.
 
 Musique : `ReplicatedStorage.Music_Folder`, trois morceaux libres de la Creator Store (Noir Ghost Lounge, Lounge Elevator Jazz, Sneak Up), lus en boucle par `Music.luau`.
 
@@ -65,15 +101,15 @@ Le registre réutilise les panneaux et boutons `EI_*` du kit. Il respecte l’é
 
 ## Profile
 
-`UI/ProfileView.luau` shares the Departments menu lifecycle for the six Profile tabs. `UI/ProfileOverview.luau` renders the key stats, progress bars, achievement highlight and player info. On desktop the identity card remains visible above the selected page. On landscape phones the card scrolls with that page beside the fixed navigation, under the Back header. See [[FEAT-0014 - Profil employé]].
+Le volet latéral de `Controllers/Departments.luau` partage la flèche entre Profile et Departments. `UI/ProfileView.luau` réutilise le voile, le kit en bois et métal, les réglages d’interface et le clic sonore. L’identité reste visible au-dessus de la page défilante. Les cinq onglets sont documentés dans [[FEAT-0014 - Profil employé]].
 
-The profile uses the Roblox avatar thumbnail and existing replicated rank, department, XP, wallet and completed-task data. Ladder & Rank reads `Shared.Ranks` and `Shared.TaskCatalog`. The achievement highlight uses catalogue order because milestones have no unlock dates. The Roblox membership date is estimated from `Player.AccountAge` in days. [Creator Hub](https://create.roblox.com/docs/reference/engine/classes/Player#AccountAge)
+Le portrait vient du service de miniature de Roblox. Le rang, l’affectation, l’XP, le portefeuille et le total de tâches utilisent les attributs répliqués existants. Ladder lit `Shared.Ranks` et `Shared.TaskCatalog`. Le profil reste en lecture seule côté client, avec des emplacements pour les données futures.
 
 ## Branch
 
-`UI/BranchView.luau` shares the Departments and Profile menu lifecycle. Its sidebar opens Overview, Company, Workforce, Finances, Growth, Rating and Upgrades. Overview contains Summary, Reports and Projections. `UI/BranchDashboard.luau` renders Summary and supplies the shared card style. On landscape phones, the selected page scrolls beside the fixed navigation and below the Back header. Help opens the directory, and the tier information button opens Growth → Next Tier.
+`UI/BranchView.luau` utilise le volet et le cycle de fermeture de Departments et Profile. Les sections Overview, Plan, Growth, Money et Upgrades s’adaptent à la largeur disponible. Le bouton d’aide affiche le répertoire dans la fenêtre. Le lien « What tiers give » ouvre Growth → Next Tier.
 
-The menu reads `Shared.OfficeDay`, counters from `ReplicatedStorage.DailyQuotas`, Office Hub event attributes, connected players and their departments, and the player's EvilBucks attribute. Available values refresh while Branch is open. Rating, customer totals, profit and historical trends have placeholders pending server data. See [[FEAT-0015 - Menu Branch]].
+Le menu lit `Shared.OfficeDay`, les compteurs de `ReplicatedStorage.DailyQuotas`, les attributs d’annonce de l’Office Hub, la liste des joueurs et l’attribut EvilBucks du joueur. La vue se rafraîchit pendant l’ouverture. Les systèmes de gestion à venir n’ont pas de connexion serveur. Voir [[FEAT-0015 - Menu Branch]].
 
 ## Missions
 
@@ -82,6 +118,18 @@ The menu reads `Shared.OfficeDay`, counters from `ReplicatedStorage.DailyQuotas`
 ## Portefeuille
 
 `WalletHud.luau` affiche les EvilBucks du joueur à partir de son attribut répliqué. Depuis le 26 novembre 2026, le panneau (300 × 152) est dessiné en Frames d'après la maquette validée : cadre cuivre octogonal sur fond bois, ligne Wallet verte avec badge doré « $ », rayures et pastille dorée octogonale du solde, lignes Company funds et Energy cerclées de cuivre, jauge à 10 segments. Il se place en bas à gauche sur ordinateur et en haut à gauche, au-dessus de Menu, sur mobile. Il suit les réglages de taille et de masquage du HUD.
+
+Depuis le 30 novembre 2026 (non testé en Studio), un gain fait défiler le solde vers sa nouvelle valeur. La pastille rebondit et un « +E$ » doré s’élève. La pastille « STREAK ×N +X% XP » apparaît au-dessus du panneau sur ordinateur et en dessous en tactile. Sa jauge se vide jusqu’à la fin de la série et clignote dans les dernières secondes. Voir [[Système de tâches]].
+
+## Carte de récompense
+
+`Controllers/TaskCelebration.luau` (30 novembre 2026, non testé en Studio) écoute `TaskResult` et place la carte dans le fil de notifications (`UI/Feed`), sous le bandeau de carrière. Les cartes reçues en rafale passent en file et accélèrent.
+
+1. La note S/A/B/C s’écrase dans un médaillon, avec des rayons pour S et A. Un ✓ remplace la note si la tâche n’est pas mesurée.
+2. L’XP et les E$ de base défilent, puis grimpent à chaque ligne de bonus : note, prime S, série, missions.
+3. Le record tombe en bandeau. Des confettis saluent les notes S et les nouveaux records.
+
+Tous les montants viennent du serveur.
 
 La jauge « Energy » lit `Player.Energy` et affiche des segments verts, ambre ou rouges selon la réserve. Les boissons affichent le gain réel ou le délai restant via les notifications. « Company funds » reste marqué « Soon ». Voir [[FEAT-0012 - Énergie]].
 

@@ -4,6 +4,7 @@
 -- Les réglages s'appliquent en aperçu ; « Appliquer » sauvegarde, « Fermer »
 -- annule ce qui n'a pas été appliqué, « Réinitialiser » remet les défauts.
 
+local Layers = require(script.Parent.Parent.UI.Theme).Layers
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -32,7 +33,7 @@ function Module.start()
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "SettingsMenu"
 	gui.ResetOnSpawn = false
-	gui.DisplayOrder = 20
+	gui.DisplayOrder = Layers.settings
 	gui.IgnoreGuiInset = true
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.Enabled = false
@@ -347,6 +348,7 @@ function Module.start()
 			build = function()
 				sliderRow(1, "EI_IconMonitor", "Interface size", "UiScale", 0.8, 1.2)
 				checkRow(2, "EI_IconMonitor", "Hide HUD", "HideHud")
+				checkRow(3, "🎞️", "Reduce motion", "ReduceMotion")
 			end,
 		},
 		{

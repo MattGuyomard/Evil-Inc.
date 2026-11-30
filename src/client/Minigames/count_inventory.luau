@@ -4,6 +4,7 @@
 -- Étagère en désordre : compter les canettes Evil Cola (rouges), pas les tasses,
 -- puis taper le total et ENTER. Le serveur compare (GestureRules.count).
 
+local ContextActionService = game:GetService("ContextActionService")
 local TweenService = game:GetService("TweenService")
 
 local Pointer = require(script.Parent.Pointer)
@@ -27,6 +28,9 @@ function Module.start(ctx: any)
 
 	local back = TaskPanel.box(content, { pos = Vector2.new(W / 2, H / 2), size = Vector2.new(W, H), color = Color3.fromRGB(110, 84, 60), z = 1 })
 	TaskPanel.gradient(back, Color3.fromRGB(128, 98, 70), Color3.fromRGB(88, 66, 46))
+	-- objets marquables (mode étagère) et compteur de marques
+	local tagTargets: { { frame: Frame, at: Vector2 } } = {}
+	local tagCounter: TextLabel? = nil
 
 	if codeMode then
 		-- mémo confidentiel avec le code d'expédition
@@ -91,8 +95,11 @@ function Module.start(ctx: any)
 			if isCan then
 				TaskPanel.box(item, { pos = Vector2.new(13, 23), size = Vector2.new(26, 10), color = Color3.fromRGB(250, 240, 220), z = 4 }).Active = false
 			end
+			-- tout objet peut être marqué : le joueur ne sait pas d'avance lesquels sont des canettes
+			table.insert(tagTargets, { frame = item, at = at })
 		end
-		TaskPanel.text(content, "Count the red Evil Cola cans only", Vector2.new(210, 470), Vector2.new(380, 26), 18, nil, 4)
+		tagCounter = TaskPanel.text(content, "", Vector2.new(210, 120), Vector2.new(380, 24), 18, AMBER, 4)
+		TaskPanel.text(content, "Count the red Evil Cola cans only · tap to mark them", Vector2.new(210, 470), Vector2.new(400, 26), 17, nil, 4)
 	end
 
 	-- clavier
@@ -117,6 +124,48 @@ function Module.start(ctx: any)
 
 	local typed = ""
 	local done = false
+	local tags: { [Frame]: TextLabel } = {}
+	local tagCount = 0
+	local function toggleTag(target: { frame: Frame, at: Vector2 })
+		local existing = tags[target.frame]
+		if existing then
+			existing:Destroy()
+			tags[target.frame] = nil
+			tagCount -= 1
+			ctx.sound("keyTap", 0.25, 0.8)
+		else
+			tagCount += 1
+			local badge = TaskPanel.text(content, tostring(tagCount), target.at + Vector2.new(0, -30), Vector2.new(30, 24), 18, AMBER, 8)
+			tags[target.frame] = badge
+			TaskPanel.pop(badge, 0.5)
+			ctx.sound("keyTap", 0.3, 1 + math.min(tagCount, 12) * 0.04)
+		end
+		if tagCounter then
+			tagCounter.Text = if tagCount > 0 then `Marked: {tagCount}` else ""
+		end
+	end
+	local function press(name: string)
+		if done then return end
+		local key = keys[name]
+		if not key then return end
+		ctx.sound("keyTap", 0.5, 1)
+		local color = key.BackgroundColor3
+		key.BackgroundColor3 = AMBER
+		TaskPanel.pop(key, 0.15)
+		task.delay(0.1, function() key.BackgroundColor3 = color end)
+		if name == "OK" then
+			ctx.input("enter")
+		elseif name == "C" then
+			typed = ""
+			readout.Text = ""
+			ctx.input("clear")
+		elseif #typed < 4 then
+			typed ..= name
+			readout.Text = typed
+			TaskPanel.pop(readout, 0.12)
+			ctx.input("key:" .. name)
+		end
+	end
 	local stop = Pointer.listen({
 		down = function(screen)
 			if done then return end
@@ -124,25 +173,58 @@ function Module.start(ctx: any)
 			for name, key in keys do
 				local at = Vector2.new(key.Position.X.Offset, key.Position.Y.Offset)
 				if math.abs(p.X - at.X) < 25 and math.abs(p.Y - at.Y) < 22 then
-					ctx.sound("keyTap", 0.5, 1)
-					local color = key.BackgroundColor3
-					key.BackgroundColor3 = AMBER
-					task.delay(0.1, function() key.BackgroundColor3 = color end)
-					if name == "OK" then
-						ctx.input("enter")
-					elseif name == "C" then
-						typed = ""
-						readout.Text = ""
-						ctx.input("clear")
-					elseif #typed < 4 then
-						typed ..= name
-						readout.Text = typed
-						ctx.input("key:" .. name)
-					end
+					press(name)
+					return
+				end
+			end
+			for _, target in tagTargets do
+				if math.abs(p.X - target.at.X) < 18 and math.abs(p.Y - target.at.Y) < 24 then
+					toggleTag(target)
+					return
 				end
 			end
 		end,
 	})
+	-- clavier physique : chiffres, Retour arrière (effacer), Entrée (valider)
+	local KEYPAD: { [Enum.KeyCode]: string } = {
+		[Enum.KeyCode.Zero] = "0", [Enum.KeyCode.One] = "1", [Enum.KeyCode.Two] = "2", [Enum.KeyCode.Three] = "3",
+		[Enum.KeyCode.Four] = "4", [Enum.KeyCode.Five] = "5", [Enum.KeyCode.Six] = "6", [Enum.KeyCode.Seven] = "7",
+		[Enum.KeyCode.Eight] = "8", [Enum.KeyCode.Nine] = "9",
+		[Enum.KeyCode.KeypadZero] = "0", [Enum.KeyCode.KeypadOne] = "1", [Enum.KeyCode.KeypadTwo] = "2",
+		[Enum.KeyCode.KeypadThree] = "3", [Enum.KeyCode.KeypadFour] = "4", [Enum.KeyCode.KeypadFive] = "5",
+		[Enum.KeyCode.KeypadSix] = "6", [Enum.KeyCode.KeypadSeven] = "7", [Enum.KeyCode.KeypadEight] = "8",
+		[Enum.KeyCode.KeypadNine] = "9",
+		[Enum.KeyCode.Return] = "OK", [Enum.KeyCode.KeypadEnter] = "OK",
+		[Enum.KeyCode.Backspace] = "C", [Enum.KeyCode.Delete] = "C",
+	}
+	local actionName = "TaskKeypad"
+	local codes: { Enum.KeyCode } = {}
+	for code in KEYPAD do
+		table.insert(codes, code)
+	end
+	ContextActionService:BindActionAtPriority(actionName, function(_, inputState, input)
+		local name = KEYPAD[input.KeyCode]
+		if name and inputState == Enum.UserInputState.Begin then
+			press(name)
+		end
+		-- la touche est consommée : pas d'équipement d'outil de la barre Roblox
+		return if name then Enum.ContextActionResult.Sink else Enum.ContextActionResult.Pass
+	end, false, Enum.ContextActionPriority.High.Value, table.unpack(codes))
+	local keyboard = {
+		Disconnect = function()
+			ContextActionService:UnbindAction(actionName)
+		end,
+	}
+	-- curseur clignotant tant que la saisie est ouverte
+	task.spawn(function()
+		while readout.Parent and not done do
+			local blink = (os.clock() % 1) < 0.5
+			if readout.Text == "" or readout.Text == "_" then
+				readout.Text = if blink then "_" else ""
+			end
+			task.wait(0.1)
+		end
+	end)
 
 	local result = {}
 	result.finishDelay = 1.2
@@ -172,6 +254,8 @@ function Module.start(ctx: any)
 		panel.stamp(if ctx.payload.final then "SHIPPED!" elseif codeMode then "LABELED!" elseif quoteMode then "QUOTE SENT!" elseif sheetMode then "FILED!" else "COUNTED!")
 	end
 	function result.stop()
+		done = true
+		keyboard:Disconnect()
 		stop()
 		panel.close()
 	end

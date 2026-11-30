@@ -16,6 +16,7 @@ local GameConfig = require(ReplicatedStorage.Shared.GameConfig)
 local OfficeDay = require(ReplicatedStorage.Shared.OfficeDay)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local TaskCatalog = require(ReplicatedStorage.Shared.TaskCatalog)
+local TaskPerformance = require(ReplicatedStorage.Shared.TaskPerformance)
 local WorkJournal = require(ReplicatedStorage.Shared.WorkJournal)
 local Energy = require(script.Parent.Energy)
 local Career = require(ServerScriptService.Server.Services.Career)
@@ -37,13 +38,24 @@ export type Gesture = {
 	onCancel: ((player: Player) -> ())?,
 	maxDistance: number?,
 	origin: Vector3?,
+	par: number?, -- temps de référence imposé (sinon catalogue, puis geste)
 }
+
+-- Mesure d'une réussite, transmise à Tasks.complete. Sans `elapsed`, la tâche
+-- n'est pas notée (pas de note ni de record) mais compte pour la série.
+export type Performance = { elapsed: number?, par: number?, mistakes: number? }
 
 type Session = Gesture & { openedAt: number, lastInputAt: number, token: string, occurrence: {} }
 
 local MAX_SESSION_TIME = 180
 local occurrences: { [string]: {} } = {}
 local credited: { [{}]: boolean } = setmetatable({}, { __mode = "k" })
+-- Mesure par occurrence : une tâche en plusieurs étapes (sac, trajet, pose)
+-- est chronométrée de la première ouverture à la réussite finale.
+local startedAt: { [{}]: number } = setmetatable({}, { __mode = "k" })
+local parOf: { [{}]: number } = setmetatable({}, { __mode = "k" })
+local mistakesOf: { [{}]: number } = setmetatable({}, { __mode = "k" })
+local streaks: { [Player]: { count: number, last: number } } = {}
 
 local triggerHandlers: { [string]: (source: string) -> () } = {}
 local sessions: { [Player]: Session } = {}
@@ -85,7 +97,8 @@ end
 
 -- Valide une tâche terminée : récompenses, signal, puis tâches en chaîne.
 -- `chain` = false empêche le déclenchement (ex. plusieurs contributeurs).
-function Tasks.complete(player: Player, taskId: string, occurrence: {}, chain: boolean?): boolean
+-- `performance` (temps, erreurs) note la réussite : bonus d'XP, prime S, record.
+function Tasks.complete(player: Player, taskId: string, occurrence: {}, chain: boolean?, performance: Performance?): boolean
 	local definition = TaskCatalog.get(taskId)
 	local data = PlayerData.get(player)
 	if credited[occurrence] or not definition or not data or not ranked(player, taskId) then
@@ -95,30 +108,87 @@ function Tasks.complete(player: Player, taskId: string, occurrence: {}, chain: b
 	-- paie selon l'horaire voté le matin (journée courte, longue ou 24 h)
 	local payout = math.max(1, math.floor(definition.reward * OfficeDay.schedule().pay + 0.5))
 	local now = os.time()
+	local clock = os.clock()
+
+	-- série de travail : enchaîner les tâches sans longue pause
+	local previous = streaks[player]
+	local streak = if previous and clock - previous.last <= TaskPerformance.STREAK_WINDOW
+		then math.min(previous.count + 1, TaskPerformance.STREAK_MAX)
+		else 1
+
+	-- note : temps mesuré par le serveur contre le temps de référence
+	local elapsed = performance and performance.elapsed
+	local measured = typeof(elapsed) == "number" and elapsed >= 0 and elapsed < math.huge
+	local par = TaskPerformance.parFor(definition.gesture, nil, (performance and performance.par) or definition.par)
+	local mistakes = math.max(0, math.floor((performance and performance.mistakes) or 0))
+	local grade: TaskPerformance.Grade? = if measured then TaskPerformance.grade(elapsed :: number, par, mistakes) else nil
+	local gradeXp = math.floor(definition.xp * TaskPerformance.gradeBonus(grade) + 0.5)
+	local streakXp = math.floor(definition.xp * TaskPerformance.streakBonus(streak) + 0.5)
+	local bonusPay = if grade == "S" then math.max(1, math.floor(payout * TaskPerformance.S_PAY + 0.5)) else 0
+	local totalXp = definition.xp + gradeXp + streakXp
+
 	local journalRewards: { WorkJournal.Objective } = {}
 	local journalPay = 0
+	local record: ("first" | "new")? = nil
+	local best: number? = nil
 	local ok = PlayerData.update(player, function(profile)
-		Career.applyXP(profile, definition.xp)
+		Career.applyXP(profile, totalXp)
 		Stats.record(profile, taskId, definition.department)
+		if measured then
+			record, best = Stats.recordBest(profile, taskId, elapsed :: number)
+		end
+		Stats.recordStreak(profile, streak)
 		journalRewards = WorkJournal.record(profile.WorkJournal, taskId, now)
 		for _, objective in journalRewards do
 			journalPay += objective.pay
 		end
-		profile.EvilBucks += payout + journalPay
+		profile.EvilBucks += payout + bonusPay + journalPay
 		credited[occurrence] = true
 	end)
 	if not ok then
 		return false
 	end
+	streaks[player] = { count = streak, last = clock }
+	player:SetAttribute(TaskPerformance.Attributes.streak, streak)
+	player:SetAttribute(TaskPerformance.Attributes.streakEnds, workspace:GetServerTimeNow() + TaskPerformance.STREAK_WINDOW)
+
 	Energy.completeTask(player)
 	PlayerData.publishJournal(player, data)
-	GameEvents.CurrencyChanged:Fire(player, data.EvilBucks, payout + journalPay, taskId)
-	Career.notifyXP(player, oldRank, data.Rank, data.XP, definition.xp, taskId)
-	Notify.send(player, "reward", `{definition.name}  +{definition.xp} XP  +E${payout}`)
+	GameEvents.CurrencyChanged:Fire(player, data.EvilBucks, payout + bonusPay + journalPay, taskId)
+	Career.notifyXP(player, oldRank, data.Rank, data.XP, totalXp, taskId)
+
+	-- bilan affiché par la carte de récompense du client (TaskCelebration)
+	local missions: { TaskPerformance.Mission } = {}
 	for _, objective in journalRewards do
-		Notify.send(player, "reward", `Mission complete: {objective.title}  +E${objective.pay}`)
+		table.insert(missions, { title = objective.title, pay = objective.pay })
 	end
-	GameEvents.TaskCompleted:Fire(player, { taskId = taskId, department = definition.department })
+	local result: TaskPerformance.Result = {
+		taskId = taskId,
+		name = definition.name,
+		department = definition.department,
+		icon = definition.icon,
+		xp = definition.xp,
+		gradeXp = gradeXp,
+		streakXp = streakXp,
+		pay = payout,
+		bonusPay = bonusPay,
+		missions = missions,
+		grade = grade,
+		elapsed = if measured then math.floor((elapsed :: number) * 10 + 0.5) / 10 else nil,
+		par = if measured then par else nil,
+		mistakes = mistakes,
+		streak = streak,
+		record = record,
+		best = best,
+	}
+	Remotes.event("TaskResult"):FireClient(player, result)
+
+	GameEvents.TaskCompleted:Fire(player, {
+		taskId = taskId,
+		department = definition.department,
+		grade = grade,
+		streak = streak,
+	})
 	if chain ~= false then
 		Tasks.trigger(taskId)
 	end
@@ -157,6 +227,12 @@ end
 local function cancel(player: Player)
 	local session = sessions[player]
 	sessions[player] = nil
+	if session then
+		-- abandon : la prochaine tentative repart avec un chrono neuf
+		startedAt[session.occurrence] = nil
+		parOf[session.occurrence] = nil
+		mistakesOf[session.occurrence] = nil
+	end
 	if session and session.onCancel then
 		task.spawn(session.onCancel, player)
 	end
@@ -178,9 +254,20 @@ function Tasks.openGesture(player: Player, gesture: Gesture): boolean
 	session.token = HttpService:GenerateGUID(false)
 	session.occurrence = occurrences[gesture.key] or {}
 	occurrences[gesture.key] = session.occurrence
+	local occurrence = session.occurrence
+	startedAt[occurrence] = startedAt[occurrence] or session.openedAt
+	parOf[occurrence] = parOf[occurrence]
+		or TaskPerformance.parFor(definition.gesture, gesture.payload, gesture.par or definition.par)
 	sessions[player] = session
+	-- le client affiche le chrono de l'occurrence (étapes précédentes comprises)
+	local payload = table.clone(gesture.payload)
+	payload.perf = {
+		elapsed = session.openedAt - startedAt[occurrence],
+		par = parOf[occurrence],
+		mistakes = mistakesOf[occurrence] or 0,
+	}
 	local prompt = Remotes.event("TaskPrompt")
-	prompt:FireClient(player, "open", session.token, definition.gesture, definition.id, gesture.payload)
+	prompt:FireClient(player, "open", session.token, definition.gesture, definition.id, payload)
 	task.delay(MAX_SESSION_TIME, function()
 		if sessions[player] == session then
 			cancel(player)
@@ -205,6 +292,7 @@ function Tasks.start()
 	Players.PlayerRemoving:Connect(function(player)
 		cancel(player)
 		lastAction[player] = nil
+		streaks[player] = nil
 	end)
 	Remotes.event("TaskAction").OnServerEvent:Connect(function(player: Player, key: unknown, result: unknown)
 		local now = os.clock()
@@ -260,6 +348,9 @@ function Tasks.start()
 			local snapshot
 			for i = 1, count do
 				local finished, state = session.step(result[i], dt)
+				if TaskPerformance.isMistake(state) then
+					mistakesOf[session.occurrence] = (mistakesOf[session.occurrence] or 0) + 1
+				end
 				snapshot = state or snapshot
 				if finished then
 					succeeded = true
@@ -279,7 +370,13 @@ function Tasks.start()
 				prompt:FireClient(player, if advanced then "stageDone" else "close", key)
 				return
 			end
-			local ok = Tasks.complete(player, session.taskId, session.occurrence)
+			local occurrence = session.occurrence
+			local performance: Performance = {
+				elapsed = now - (startedAt[occurrence] or session.openedAt),
+				par = parOf[occurrence],
+				mistakes = mistakesOf[occurrence] or 0,
+			}
+			local ok = Tasks.complete(player, session.taskId, occurrence, nil, performance)
 			if ok then
 				session.onSuccess(player)
 				occurrences[session.key] = nil

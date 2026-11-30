@@ -10,13 +10,37 @@ Le catalogue `src/shared/TaskCatalog.luau` est la seule source des règles d'une
 Le service `src/server/Services/Tasks.luau` applique les règles :
 - `Tasks.canDo` / `Tasks.deny` : vérifie que le bureau est ouvert et le rang minimum ; un refus explique la raison au joueur (bureau fermé ou rang requis). Le crédit et la poursuite d'une session ne vérifient que le rang : une tâche commencée avant la fermeture se termine. Voir [[FEAT-0013 - Journée de bureau et quotas]].
 - La récompense en EvilBucks est multipliée par la paie de l'horaire du jour (×0,85, ×1,25 ou ×1,5, arrondie).
-- `Tasks.complete(player, id, occurrence, chain?)` : une seule mutation de profil pour les EvilBucks, l’XP, les promotions éventuelles et les compteurs. La notification de gain, le signal `GameEvents.TaskCompleted` et le déclenchement des chaînes suivent la mise à jour.
+- `Tasks.complete(player, id, occurrence, chain?, performance?)` : une seule mutation de profil pour les EvilBucks, l’XP (bonus compris), les promotions éventuelles, les compteurs et le record personnel. Le bilan `TaskResult`, le signal `GameEvents.TaskCompleted` et le déclenchement des chaînes suivent la mise à jour.
 - `Tasks.onTrigger(id, handler)` : une fonctionnalité déclare comment faire apparaître une tâche déclenchée.
 - `Tasks.openGesture` / `Tasks.closeGestures` : `TaskPrompt` distribue un identifiant par ouverture et renvoie la progression serveur. `TaskAction` reçoit les entrées. Le serveur contrôle l’incident, la session, le rang, la distance, la vie du personnage, la taille des lots et leur cadence. Le joueur a trois minutes pour effectuer le geste.
 
 Les fonctionnalités (`src/server/Features`) gèrent le décor et l'interaction ; elles ne donnent jamais de récompense elles-mêmes.
 
 Après le crédit d’une occurrence par `Tasks.complete`, le service `Energy` prélève 10 points au joueur. Une occurrence refusée, répétée ou annulée ne coûte rien. Le salaire de base et les récompenses des missions continuent d’être crédités séparément de l’énergie. Voir [[FEAT-0012 - Énergie]].
+
+## Performance, note et série (30 novembre 2026)
+
+Proposition non testée en Studio. Décision : [[ADR-0011 - Performance des tâches et série de travail]].
+
+- **Mesure serveur.** `Tasks.openGesture` chronomètre l’occurrence de sa première ouverture à la réussite finale, étapes comprises. Les erreurs sont lues dans les instantanés des règles (`TaskPerformance.isMistake`). Un abandon remet le chrono et les erreurs à zéro. Les trajets de livraison transmettent leur durée à `Tasks.complete`.
+- **Temps de référence.** Chaque geste a un temps de référence dans `Shared/TaskPerformance`, et une tâche peut le remplacer par un champ `par` du catalogue. Les dossiers comptent 10 s par page plus 6 s, les tris 4 s par e-mail plus 8 s, les ajustements 7 s par prix plus 8 s. Les trajets à plusieurs voyages comptent 30 s par voyage. Ces valeurs sont à calibrer en playtest.
+- **Note.** S : aucune erreur et temps de référence respecté. A : au plus une erreur et 1,5 × le temps. B : au plus trois erreurs et 2,5 × le temps. C sinon. Bonus dans [[Économie]].
+- **Série de travail.** Chaque tâche créditée moins de 150 s après la précédente prolonge la série, jusqu’à 10. Les attributs `WorkStreak` et `WorkStreakEnds` (horloge serveur) alimentent la jauge du portefeuille.
+- **Record personnel.** `Stats.BestTimes` garde le meilleur temps par tâche. La carte affiche « FIRST CLEAR » au premier passage noté et « NEW RECORD! » quand il est battu.
+- **Bilan.** Le remote `TaskResult` envoie les gains de base, les bonus de note et de série, la prime S, les missions accomplies, la note, le temps, les erreurs, la série et le record. Il remplace les notifications de gain de tâche et de mission. Carte : [[Interface et paramètres]].
+
+### Retours en cours de tâche
+
+- **Barre de tâche.** Elle affiche le chrono de l’occurrence, coloré par rapport au temps de référence (vert, ambre, rouge), et le nombre d’erreurs. La jauge porte des repères à 25, 50 et 75 %, un pourcentage et un reflet animé, et chaque palier joue une note plus aiguë. En mode panneau, une puce en haut de l’écran reprend le titre, le chrono et les erreurs.
+- **Erreurs.** Une vignette rouge apparaît sur tous les modes. En 3D s’y ajoutent une secousse de caméra et un contour rouge sur l’objet.
+- **Objet 3D.** Un contour ambré apparaît à l’ouverture. À la réussite, l’objet reçoit un contour vert, des étincelles et un léger zoom, avec un double carillon.
+- **Tampon des panneaux.** Le tampon de fin a un cadre encré et s’accompagne de rayons, d’une onde de choc et de confettis. `TaskPanel.float` et `TaskPanel.pop` servent aux « +1 », « ✓ », « ✕ » et aux rebonds.
+- **Mini-jeux de bureau.**
+  - `sales_case` devient une messagerie : avatar et initiales, « en train d’écrire », message révélé lettre par lettre, réponses A/B/C (touches 1 à 3), pastilles d’étape, coche verte ou croix rouge, jauge de pénalité.
+  - `inbox` : la carte se soulève et s’incline pendant le glisser, le dossier survolé s’allume et la note monte avec la série de bons classements.
+  - `catalog` : ligne verte et ligne du mémo grisée quand le prix est juste, ligne orange si une valeur hors mémo a changé, défilement en maintenant − ou +, PUBLISH qui pulse quand tout est prêt.
+  - `count_inventory` : clavier physique pris en charge, touches qui rebondissent, curseur, canettes marquables et numérotées en mode étagère. Ce module sert aussi aux devis et aux feuilles.
+- **Tâches du rang 1.** Le balai fait gicler de la mousse et fait briller les cellules propres, avec une note qui monte avec la propreté. L’arrosage salue chaque zone réussie et rappelle l’éponge en cas d’excès d’eau.
 
 ## Gestes
 

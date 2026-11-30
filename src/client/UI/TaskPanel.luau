@@ -4,12 +4,14 @@
 -- sous le panneau et tampon « TERMINÉ » animé. Les dessins utilisent des aplats
 -- cernés de noir (UIStroke) pour le style cartoon.
 
+local Layers = require(script.Parent.Theme).Layers
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local Assets = require(ReplicatedStorage.Shared.Assets)
+local Motion = require(script.Parent.Motion)
 
 local player = Players.LocalPlayer
 
@@ -127,6 +129,118 @@ function TaskPanel.gradient(frame: GuiObject, top: Color3, bottom: Color3, rotat
 	g.Parent = frame
 end
 
+-- Petit texte qui monte et s'efface (« +1 », symboles), en pixels du contenu.
+function TaskPanel.float(parent: GuiObject, text: string, pos: Vector2, color: Color3?, size: number?)
+	local label = TaskPanel.text(parent, text, pos, Vector2.new(220, 44), size or 28, color or Color3.fromRGB(140, 255, 160), 95)
+	if Motion.reduced() then
+		Motion.tween(label, 0.6, { TextTransparency = 1, TextStrokeTransparency = 1 })
+		task.delay(0.8, function()
+			label:Destroy()
+		end)
+		return
+	end
+	local s = Instance.new("UIScale")
+	s.Scale = 0.5
+	s.Parent = label
+	TweenService:Create(s, TweenInfo.new(0.2, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	TweenService:Create(label, TweenInfo.new(0.75, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+		Position = UDim2.fromOffset(pos.X, pos.Y - 52),
+		TextTransparency = 1,
+		TextStrokeTransparency = 1,
+	}):Play()
+	task.delay(0.8, function()
+		label:Destroy()
+	end)
+end
+
+-- Rebond d'un élément (appui, dépôt réussi). Ne pas l'utiliser sur un objet
+-- qui porte déjà son propre UIScale.
+function TaskPanel.pop(object: GuiObject, amount: number?)
+	Motion.pop(object, amount)
+end
+
+-- Tampon de fin : cadre encré qui s'écrase sur l'écran, rayons tournants,
+-- onde de choc et confettis. Commun au panneau plein écran et à la fenêtre du terminal.
+-- En mouvement réduit, seul le tampon apparaît (fondu court).
+local function stampOn(content: GuiObject, W: number, H: number, text: string, color: Color3?, sound: string?, textSize: number)
+	local ink = color or Color3.fromRGB(110, 236, 120)
+	local center = Vector2.new(W / 2, H / 2)
+	local reduced = Motion.reduced()
+	if not reduced then
+	-- rayons
+	local rays: { Frame } = {}
+	for i = 0, 7 do
+		local ray = TaskPanel.box(content, { name = "StampRay", pos = center, size = Vector2.new(math.max(W, H) * 1.5, 30),
+			color = ink, transparency = 1, rotation = i * 22.5, z = 84 })
+		ray.Active = false
+		table.insert(rays, ray)
+		TweenService:Create(ray, TweenInfo.new(0.25), { BackgroundTransparency = 0.86 }):Play()
+		TweenService:Create(ray, TweenInfo.new(1.6, Enum.EasingStyle.Linear), { Rotation = ray.Rotation + 50 }):Play()
+	end
+	task.delay(0.9, function()
+		for _, ray in rays do
+			if ray.Parent then
+				TweenService:Create(ray, TweenInfo.new(0.6), { BackgroundTransparency = 1 }):Play()
+			end
+		end
+	end)
+	-- onde de choc
+	local ring = TaskPanel.box(content, { name = "StampRing", pos = center, size = Vector2.new(60, 60), color = Color3.new(1, 1, 1),
+		transparency = 0.55, stroke = 0, radius = -1, z = 86 })
+	ring.Active = false
+	local ringStroke = stroke(ring, 6, ink)
+	TweenService:Create(ring, TweenInfo.new(0.55, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+		Size = UDim2.fromOffset(W * 1.3, W * 1.3),
+		BackgroundTransparency = 1,
+	}):Play()
+	TweenService:Create(ringStroke, TweenInfo.new(0.55), { Transparency = 1 }):Play()
+	-- confettis
+	local palette = { ink, Color3.fromRGB(255, 220, 90), Color3.fromRGB(255, 255, 255), Color3.fromRGB(120, 200, 255) }
+	for i = 1, 18 do
+		local angle = math.rad(i * 20 + math.random(-8, 8))
+		local distance = math.random(140, 300)
+		local bit = TaskPanel.box(content, { name = "Confetti", pos = center, size = Vector2.new(math.random(8, 14), math.random(14, 22)),
+			color = palette[(i - 1) % #palette + 1], stroke = 2, radius = 3, rotation = math.random(0, 180), z = 87 })
+		bit.Active = false
+		local goal = center + Vector2.new(math.cos(angle), math.sin(angle)) * distance + Vector2.new(0, 60)
+		TweenService:Create(bit, TweenInfo.new(0.9, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+			Position = UDim2.fromOffset(goal.X, goal.Y),
+			Rotation = bit.Rotation + math.random(-360, 360),
+			BackgroundTransparency = 1,
+		}):Play()
+		task.delay(0.95, function()
+			bit:Destroy()
+		end)
+	end
+	end
+	-- tampon encré
+	local label = TaskPanel.text(content, text, center, Vector2.new(0, 100), textSize, ink, 90)
+	label.Name = "Stamp"
+	label.AutomaticSize = Enum.AutomaticSize.X
+	label.Rotation = -8
+	label.BackgroundColor3 = Color3.fromRGB(20, 22, 26)
+	label.BackgroundTransparency = 1
+	local padding = Instance.new("UIPadding")
+	padding.PaddingLeft = UDim.new(0, 28)
+	padding.PaddingRight = UDim.new(0, 28)
+	padding.Parent = label
+	corner(label, UDim.new(0, 16))
+	local border = stroke(label, 7, ink)
+	border.Transparency = 1
+	local s = Instance.new("UIScale")
+	s.Scale = if reduced then 1 else 2.6
+	s.Parent = label
+	label.TextTransparency = 1
+	label.TextStrokeTransparency = 1
+	Motion.tween(s, 0.28, { Scale = 1 }, Enum.EasingStyle.Back)
+	Motion.tween(label, 0.14, { TextTransparency = 0, TextStrokeTransparency = 0, BackgroundTransparency = 0.35 })
+	Motion.tween(border, 0.14, { Transparency = 0 })
+	Assets.play(sound or "taskDone", nil, 0.6)
+	task.delay(0.2, function()
+		Assets.play("stageDone", nil, 0.35, 1.15)
+	end)
+end
+
 -- Nom de la pièce sous un objet (sol de zone de Workspace.Office), pour la légende.
 local ZONE_NAMES = {
 	OpenSpace = "Open Space", Accueil = "Reception", Technique = "Facilities", ["Créatures"] = "Creature Care",
@@ -218,8 +332,8 @@ local function openWindow(props: OpenProps, desktop: GuiObject): Panel
 	corner(content, UDim.new(0, 6))
 
 	local target = fit()
-	scale.Scale = target * 0.7
-	TweenService:Create(scale, TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = target }):Play()
+	scale.Scale = if Motion.reduced() then target else target * 0.7
+	Motion.tween(scale, 0.22, { Scale = target }, Enum.EasingStyle.Back)
 	Assets.play("toggle", nil, 0.4, 1.2)
 	local resize = desktop:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
 		scale.Scale = fit()
@@ -249,13 +363,7 @@ local function openWindow(props: OpenProps, desktop: GuiObject): Panel
 			return content.AbsolutePosition + point * (content.AbsoluteSize.X / W)
 		end,
 		stamp = function(text, color, sound)
-			local label = TaskPanel.text(content, text, Vector2.new(W / 2, H / 2), Vector2.new(W, 110), 60, color or Color3.fromRGB(110, 236, 120), 90)
-			label.Rotation = -8
-			local s = Instance.new("UIScale")
-			s.Scale = 2.2
-			s.Parent = label
-			TweenService:Create(s, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
-			Assets.play(sound or "taskDone", nil, 0.6)
+			stampOn(content, W, H, text, color, sound, 56)
 		end,
 		flash = function(color)
 			local f = TaskPanel.box(content, { pos = Vector2.new(W / 2, H / 2), size = Vector2.new(W, H), color = color or Color3.new(1, 1, 1), transparency = 0.3, z = 70 })
@@ -263,6 +371,9 @@ local function openWindow(props: OpenProps, desktop: GuiObject): Panel
 			task.delay(0.4, function() f:Destroy() end)
 		end,
 		shake = function(strength)
+			if Motion.reduced() then
+				return
+			end
 			local amount = strength or 6
 			task.spawn(function()
 				for _ = 1, 6 do
@@ -299,7 +410,7 @@ function TaskPanel.open(props: OpenProps): Panel
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "TaskPanel"
 	gui.ResetOnSpawn = false
-	gui.DisplayOrder = 40
+	gui.DisplayOrder = Layers.taskPanel
 	gui.IgnoreGuiInset = false
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.Parent = player:WaitForChild("PlayerGui")
@@ -390,8 +501,8 @@ function TaskPanel.open(props: OpenProps): Panel
 
 	-- Ouverture : rebond
 	local target = fit()
-	scale.Scale = target * 0.55
-	TweenService:Create(scale, TweenInfo.new(0.32, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = target }):Play()
+	scale.Scale = if Motion.reduced() then target else target * 0.55
+	Motion.tween(scale, 0.32, { Scale = target }, Enum.EasingStyle.Back)
 	Assets.play("panelOpen", nil, 0.45)
 	local resize = (Workspace.CurrentCamera :: Camera):GetPropertyChangedSignal("ViewportSize"):Connect(function()
 		scale.Scale = fit()
@@ -425,16 +536,7 @@ function TaskPanel.open(props: OpenProps): Panel
 			return content.AbsolutePosition + point * factor
 		end,
 		stamp = function(text, color, sound)
-			local label = TaskPanel.text(content, text, Vector2.new(W / 2, H / 2), Vector2.new(W, 110), 64, color or Color3.fromRGB(110, 236, 120), 90)
-			label.Rotation = -8
-			local s = Instance.new("UIScale")
-			s.Scale = 2.4
-			s.Parent = label
-			label.TextTransparency = 1
-			label.TextStrokeTransparency = 1
-			TweenService:Create(s, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
-			TweenService:Create(label, TweenInfo.new(0.15), { TextTransparency = 0, TextStrokeTransparency = 0 }):Play()
-			Assets.play(sound or "taskDone", nil, 0.6)
+			stampOn(content, W, H, text, color, sound, 62)
 		end,
 		flash = function(color)
 			local f = TaskPanel.box(content, { pos = Vector2.new(W / 2, H / 2), size = Vector2.new(W, H), color = color or Color3.new(1, 1, 1), transparency = 0.3, z = 70 })
@@ -442,9 +544,12 @@ function TaskPanel.open(props: OpenProps): Panel
 			task.delay(0.4, function() f:Destroy() end)
 		end,
 		shake = function(strength)
+			if Motion.reduced() then
+				return
+			end
 			local s = strength or 6
 			task.spawn(function()
-				for i = 1, 6 do
+				for _ = 1, 6 do
 					holder.Position = UDim2.new(0.5, math.random(-s, s), 0.47, math.random(-s, s))
 					task.wait(0.03)
 				end

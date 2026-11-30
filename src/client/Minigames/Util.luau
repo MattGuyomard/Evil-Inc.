@@ -126,6 +126,29 @@ function Util.burst(at: Vector3, color: Color3, count: number, speed: number?, s
 	end)
 end
 
+-- Gerbe d'étincelles (réussite) : brillantes, légères, retombent doucement.
+function Util.sparkle(at: Vector3, color: Color3, count: number?, spread: number?)
+	local holder = Util.part(workspace, "Sparkle", Vector3.new(0.1, 0.1, 0.1), CFrame.new(at), color, Enum.Material.SmoothPlastic, { Transparency = 1 })
+	local emitter = Instance.new("ParticleEmitter")
+	emitter.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	emitter.Color = ColorSequence.new(color, Color3.new(1, 1, 1))
+	emitter.LightEmission = 1
+	emitter.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.5), NumberSequenceKeypoint.new(1, 0) })
+	emitter.Transparency = NumberSequence.new(0, 1)
+	emitter.Lifetime = NumberRange.new(0.6, 1.2)
+	emitter.Speed = NumberRange.new(4, (spread or 1) * 9)
+	emitter.SpreadAngle = Vector2.new(180, 180)
+	emitter.Acceleration = Vector3.new(0, -9, 0)
+	emitter.Drag = 2
+	emitter.RotSpeed = NumberRange.new(-200, 200)
+	emitter.Rate = 0
+	emitter.Parent = holder
+	emitter:Emit(count or 40)
+	task.delay(1.8, function()
+		holder:Destroy()
+	end)
+end
+
 -- Barre d'outils des tâches 3D (boutons Kit à droite de l'écran, touches 1, 2, 3).
 -- `tools` : { { id, label, color } } ; `onSelect(id)` à chaque changement.
 -- Retourne (select(id), destroy()).

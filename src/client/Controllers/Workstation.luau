@@ -1,4 +1,5 @@
 --!strict
+local Layers = require(script.Parent.Parent.UI.Theme).Layers
 local CollectionService = game:GetService("CollectionService")
 local ContextActionService = game:GetService("ContextActionService")
 local GuiService = game:GetService("GuiService")
@@ -26,7 +27,7 @@ function Workstation.start()
 	gui.ResetOnSpawn = false
 	gui.ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-	gui.DisplayOrder = 22
+	gui.DisplayOrder = Layers.workstation
 	gui.Enabled = false
 	gui.Parent = playerGui
 

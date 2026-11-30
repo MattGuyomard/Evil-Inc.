@@ -4,6 +4,7 @@
 -- tâche : apparition, téléportation, ouverture du geste), Joueurs (argent,
 -- vitesse de marche). Toute action passe par DevAction, revérifiée par le serveur.
 
+local Layers = require(script.Parent.Theme).Layers
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SoundService = game:GetService("SoundService")
@@ -33,7 +34,7 @@ local function build()
 	gui = Instance.new("ScreenGui")
 	gui.Name = "DevPanel"
 	gui.ResetOnSpawn = false
-	gui.DisplayOrder = 21
+	gui.DisplayOrder = Layers.devPanel
 	gui.IgnoreGuiInset = true
 	gui.Enabled = false
 	gui.Parent = player:WaitForChild("PlayerGui")

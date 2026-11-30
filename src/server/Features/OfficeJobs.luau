@@ -454,7 +454,7 @@ local function setupCola(runtime: Folder, map: Instance)
 		if os.clock() - current.pickupTime < 3 then
 			return
 		end
-		if Tasks.complete(player, COLA, current.occurrence) then
+		if Tasks.complete(player, COLA, current.occurrence, nil, { elapsed = os.clock() - current.pickupTime }) then
 			finish(current, true)
 			local stocked = prop(
 				drop,
@@ -972,7 +972,7 @@ local function setupFiles(runtime: Folder, map: Instance)
 		if os.clock() - current.pickupTime < 3 then
 			return
 		end
-		if Tasks.complete(player, FILES, current.occurrence) then
+		if Tasks.complete(player, FILES, current.occurrence, nil, { elapsed = os.clock() - current.pickupTime }) then
 			Assets.play("paperDrop", destination, 0.6)
 			finish(current, true)
 		end
@@ -1351,7 +1351,9 @@ local function setupCarry(runtime: Folder, job: CarryJob)
 		if os.clock() - current.startedAt < 3 * job.trips then
 			return
 		end
-		if Tasks.complete(player, job.id, current.occurrence) then
+		-- chaque voyage du chariot compte dans le temps de référence
+		local performance = { elapsed = os.clock() - current.startedAt, par = job.trips * 30 }
+		if Tasks.complete(player, job.id, current.occurrence, nil, performance) then
 			finish(current, true)
 		end
 	end)

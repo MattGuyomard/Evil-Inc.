@@ -10,6 +10,8 @@ local Signal = require(ReplicatedStorage.Shared.Signal)
 export type TaskInfo = {
 	taskId: string, -- identifiant stable de la définition, ex. "facilities.clean_floor"
 	department: string, -- id de département (voir Shared.Ranks)
+	grade: string?, -- note S/A/B/C (Shared.TaskPerformance), absente sans mesure
+	streak: number?, -- série de travail après cette tâche
 }
 
 local GameEvents = {

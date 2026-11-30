@@ -4,21 +4,35 @@ type: historique
 
 # Changelog
 
-## Non publié — Menu latéral et Daily Rewards
+## Non publié — Interface commune, promotion et accueil des nouveaux employés
 
-- Le volet PC reprend les pictogrammes crème, la sélection rouge et la poignée à chevron doré. Sur mobile, Menu ouvre une grille de trois colonnes dans le style Evil Inc. Skills reste visible et désactivé sur les deux supports.
-- Rétablissement des deux accès après la restauration des pictogrammes. Voir [[BUG-0002 - Menu latéral absent]].
-- Daily Rewards reprend le calendrier de la maquette, avec la carte du jour 7 et le bandeau Claim. La vue tient sur un écran en paysage. Le compte à rebours reste un aperçu.
+- **Notifications.** Elles partagent une seule colonne sous le bandeau de carrière (en haut sur mobile) : plus de chevauchement entre toasts et cartes de récompense. Les toasts adoptent le style cuivre et bois, avec un symbole par type.
+- **Écran de promotion.** Chaque montée de rang ouvre un écran avec le nouveau rang, le titre et les tâches qui s'ouvrent. Il propose de rejoindre un département quand l'un se débloque.
+- **Accueil des nouveaux employés.** Un écran de bienvenue, une liste Orientation et un bouton « Find me a job ». Le HUD se dévoile au fil des trois premiers travaux, avec une astuce à chaque étape. Le tutoriel peut être passé.
+- **Accessibilité.**
+  - Option « Reduce motion » (et respect du réglage Roblox).
+  - Symboles en plus des couleurs (chrono, erreurs, énergie basse, journal Activity).
+  - Boutons qui grossissent à la sélection manette.
+- **Cohérence.** Le thème commun fixe les couleurs, les polices et les couches d'affichage. Les écrans ne se superposent plus de façon aléatoire.
 
-## Non publié — Tableau de bord Profile
+Voir [[ADR-0012 - Système d'interface commun]], [[FEAT-0016 - Accueil des nouveaux employés]] et [[Interface et paramètres]].
 
-- Le profil employé reprend l’en-tête, la navigation et les cartes de la maquette. Statistics regroupe les statistiques de carrière et Career présente l’affectation et les prérequis de retraite.
-- Sur mobile en paysage, la fiche d’identité et le contenu défilent à côté du volet de navigation. Voir [[FEAT-0014 - Profil employé]].
+## Non publié — Tâches notées, série de travail et carte de récompense
 
-## Non publié — Tableau de bord Branch
+- **Note de chaque tâche.** Le serveur chronomètre chaque tâche et compte les erreurs, puis la note S, A, B ou C. Une note S donne +25 % d'XP et une prime en E$, une note A donne +10 % d'XP.
+- **Série de travail.** Enchaîner les tâches en moins de 150 s ajoute +5 % d'XP par tâche, jusqu'à +25 %. Une jauge au-dessus du portefeuille indique le temps restant.
+- **Record personnel.** Chaque tâche garde son meilleur temps, salué par « FIRST CLEAR » puis « NEW RECORD! ». Le profil passe en version 5.
+- **Carte de récompense.** Elle remplace la notification de gain : note, gains qui défilent, bonus un par un, missions, record et confettis. Le solde du portefeuille défile lui aussi.
+- **Pendant la tâche.**
+  - Chrono et erreurs dans la barre de tâche ou en haut de l'écran.
+  - Jauge à paliers sonores.
+  - Vignette rouge et secousse en cas d'erreur.
+  - Contour, étincelles et zoom à la réussite d'une tâche 3D.
+  - Nouveau tampon de fin des panneaux.
+- **Tâches de bureau.** Les dossiers deviennent des conversations (touches 1 à 3). Le tri, le catalogue et le pavé numérique gagnent un retour visuel et sonore à chaque action, et le pavé accepte le clavier.
+- **Tâches de départ.** Le balai et l'arrosoir ont des retours visibles à chaque zone réussie. La consigne de Clean the Floor ne mentionne plus le seau.
 
-- Refonte de Branch avec les cartes de statistiques et sept rubriques. Overview regroupe Summary, Reports et Projections. L’effectif, les horaires et les quotas reflètent les données disponibles du serveur.
-- Sur mobile, le contenu défile à côté de la navigation et sous le bouton Back.
+Voir [[ADR-0011 - Performance des tâches et série de travail]], [[Système de tâches]] et [[Économie]].
 
 ## Non publié — Menus Staff et Quota au style de la maquette
 

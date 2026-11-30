@@ -3,6 +3,7 @@
 -- window. Staff has four sub-tabs: Staff (roster with avatars and ranks),
 -- Activity (timestamped office log), Mail (group invite) and Missions (dailies).
 -- Quota shows today's department quotas with the matching assignments to track.
+local Layers = require(script.Parent.Parent.UI.Theme).Layers
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -276,7 +277,7 @@ function Module.start()
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "OfficeHub"
 	gui.ResetOnSpawn = false
-	gui.DisplayOrder = 12
+	gui.DisplayOrder = Layers.hub
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.Parent = player:WaitForChild("PlayerGui")
 	local root = Kit.frame(gui, { Name = "Hub", AnchorPoint = Vector2.new(1, 0), Size = UDim2.fromOffset(W, TAB_H) })
@@ -782,13 +783,16 @@ function Module.start()
 			end
 			count += 1
 			local kind = entry.kind
+			local loss = kind == "loss" or (kind == nil and entry.positive == false)
 			local color = if kind == "join" or kind == "leave"
 				then BLUE
-				elseif kind == "loss" or (kind == nil and entry.positive == false) then RED
+				elseif loss then RED
 				else MINT
+			-- symbole par type d'entrée : la couleur n'est pas le seul repère
+			local glyph = if kind == "join" then "👋" elseif kind == "leave" then "🚪" elseif loss then "📉" else "✅"
 			local item = row("Activity", 44)
-			local dot = box(item, "Dot", color, nil, 4, 6)
-			place(dot, 12, 18, 8, 8)
+			local mark = text(item, glyph, 14, color, LABEL, Enum.TextXAlignment.Center)
+			place(mark, 4, 0, 22, 44)
 			local label = text(item, entry.text, 15, color, LABEL)
 			label.TextWrapped = true
 			label.TextTruncate = Enum.TextTruncate.AtEnd
@@ -1147,6 +1151,7 @@ function Module.start()
 		player:SetAttribute("OfficeGuideTop", inset)
 		player:SetAttribute("OfficeGuideRight", 10)
 		gui.Enabled = not settings.HideHud and player:GetAttribute("HideHud") ~= true
+			and player:GetAttribute("TutorialHideHub") ~= true
 		if not gui.Enabled and current ~= "" then
 			selectMenu("")
 		else
@@ -1190,6 +1195,7 @@ function Module.start()
 	workspace:GetAttributeChangedSignal(OfficeDay.Attributes.phase):Connect(softRefresh)
 	player:GetAttributeChangedSignal(Journal.attribute):Connect(softRefresh)
 	player:GetAttributeChangedSignal("HideHud"):Connect(resize)
+	player:GetAttributeChangedSignal("TutorialHideHub"):Connect(resize)
 	player:GetAttributeChangedSignal("GuideCardHeight"):Connect(resize)
 	ClientSettings.Changed:Connect(resize)
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize)

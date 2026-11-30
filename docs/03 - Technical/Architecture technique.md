@@ -30,4 +30,4 @@ Les coordonnées, propriétés de collision et seuils proposés figurent dans [[
 
 Les taches de Clean the Floor sont contrôlées par le serveur. Le RemoteEvent `CleanFloorStroke` transmet les positions échantillonnées ; le serveur valide balai, distance, visibilité, appartenance et cadence, puis émet `GameEvents.TaskCompleted`. Le menu Departments lit les lignes du classement, leur périmètre et le compteur personnel par `GetDepartmentBoard`. L’affectation passe par la validation de carrière de `ChangeDepartment`. Voir [[FEAT-0001 - Clean the Floor]] et [[FEAT-0002 - Departments]].
 
-Tâches : [[Système de tâches]]. Remotes ajoutés : `TaskPrompt`, `TaskAction`, `Notify`, `PromotionOffer`, `ChangeDepartment`.
+Tâches : [[Système de tâches]]. Remotes ajoutés : `TaskPrompt`, `TaskAction`, `Notify`, `PromotionOffer`, `ChangeDepartment`, `TaskResult` (bilan d’une tâche créditée, serveur → client, voir [[ADR-0011 - Performance des tâches et série de travail]]).

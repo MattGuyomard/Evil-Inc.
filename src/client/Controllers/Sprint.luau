@@ -6,6 +6,7 @@
 -- La vitesse n'est changée que si elle vaut la marche ou la course : le gel du
 -- mode focus (0) et une vitesse imposée par le Dev Tool sont respectés.
 
+local Layers = require(script.Parent.Parent.UI.Theme).Layers
 local ContextActionService = game:GetService("ContextActionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -43,7 +44,7 @@ function Module.start()
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "SprintButton"
 	gui.ResetOnSpawn = false
-	gui.DisplayOrder = 5
+	gui.DisplayOrder = Layers.sprint
 	gui.Parent = player:WaitForChild("PlayerGui")
 	local button = Instance.new("ImageButton")
 	button.Name = "Sprint"
